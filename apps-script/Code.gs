@@ -1234,3 +1234,78 @@ function simpanPetaSku(isi) {
     return JSON.stringify({ baris: kena });
   });
 }
+
+// ========== Kas & Bank ==========
+// File 02, sheet Konsol: isi buku semua kas dan bank dengan kolom yang sama dengan Konsol di file 02 PRTBL, ditambah nomor, jenis, dan status.
+// Pindah buku ditulis dua baris dengan nomor yang sama: kredit di kas asal, lalu debit di kas tujuan dengan catatan Dropping Dana.
+var JUDUL_KAS = ['Nomor Transaksi', 'Tanggal', 'No Ref', 'Keterangan', 'Sumber Kas', 'Debit', 'Kredit', 'Catatan', 'Akun', 'Akun CF', 'Nama Customer / Vendor', 'Jenis', 'Status'];
+var AWAL_KAS = { 'Kas masuk': 'KM', 'Kas keluar': 'KK', 'Pindah buku': 'PB', 'Saldo awal': 'SA' };
+function kodeAkun_(s) { return teks_(s).split('|')[0].trim(); }
+function dua_(x) { return Math.round(x * 100) / 100; }
+function bacaKas_(ss) {
+  var sh = sheetBerjudul_(ss, 'Konsol', JUDUL_KAS, 'Buku Kas & Bank'), tz = ss.getSpreadsheetTimeZone(), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), peta = {}, l = [];
+  (n ? sh.getRange(AWAL, 1, n, JUDUL_KAS.length).getValues() : []).forEach(function (r, i) {
+    var no = teks_(r[0]); if (!no) return;
+    var d = Number(r[5]) || 0, k = Number(r[6]) || 0, jenis = teks_(r[11]), x = peta[no];
+    if (!AWAL_KAS[jenis]) throw new Error('Jenis transaksi ' + no + ' di sheet Konsol belum benar.');
+    if (!x) { x = peta[no] = { nomor: no, tanggal: tanggal_(r[1], tz), ref: teks_(r[2]), ket: teks_(r[3]), jenis: jenis, akun: '', nominal: 0, lawan: '', cf: cf_(r[9]), nama: teks_(r[10]), status: teks_(r[12]) === 'Batal' ? 'Batal' : 'Aktif', baris: [] }; l.push(x); }
+    x.baris.push(i + 1); if (jenis === 'Pindah buku' && d) return;
+    x.akun = teks_(r[4]); x.lawan = teks_(r[8]); x.nominal = dua_(jenis === 'Saldo awal' ? d - k : jenis === 'Kas masuk' ? d : k);
+  });
+  return { l: l, sh: sh, akhir: n, tz: tz };
+}
+function kirimKas_(l) { return JSON.stringify({ kas: polos_(l, ['nomor', 'tanggal', 'ref', 'ket', 'jenis', 'akun', 'nominal', 'lawan', 'cf', 'nama', 'status']) }); }
+function muatKas() { return kirimKas_(bacaKas_(fileLuar_('Buku Kas & Bank')).l); }
+function capKas_(x) { return [x.tanggal, x.ref, x.ket, x.akun, x.nominal, x.lawan, x.cf, x.nama, x.status].join('~'); } // sama dengan cap di web (src/js/kas.js)
+function periksaKas_(u, coa, tz) {
+  var akun = function (s, kas, apa) { var a = coa.akun.filter(function (a) { return a.account === 'Sub' && a.kode === kodeAkun_(s); })[0]; if (!a) throw new Error(apa + ' tidak ada di COA.'); if (kas !== a.kasbank) throw new Error(kas ? a.nama + ' bukan akun Kas & Bank di COA.' : a.nama + ' adalah kas atau bank. Pakai Pindah buku.'); return a.kode + ' | ' + a.nama; };
+  var x = { tanggal: teks_(u.tanggal), ref: teks_(u.ref), ket: teks_(u.ket), jenis: u.jenis, nominal: u.nominal, lawan: '', cf: '', nama: '', status: 'Aktif' }, pb = x.jenis === 'Pindah buku', sa = x.jenis === 'Saldo awal';
+  if (!AWAL_KAS[x.jenis]) throw new Error('Jenis transaksi belum benar.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(x.tanggal)) throw new Error('Tanggal belum benar.'); cekHari_(x.tanggal, tz, 'transaksi');
+  if (typeof x.nominal !== 'number' || !isFinite(x.nominal) || (sa ? x.nominal === 0 : x.nominal <= 0) || Math.abs(x.nominal) > 1e13) throw new Error('Nominal belum benar.'); x.nominal = dua_(x.nominal);
+  if (sa) x.ket = 'Saldo Awal'; if (!x.ket) throw new Error('Isi keterangan.'); if (x.ket.length > 300 || x.ref.length > 60) throw new Error('Keterangan atau No Ref terlalu panjang.');
+  x.akun = akun(u.akun, true, 'Kas atau bank'); if (sa) return x;
+  x.lawan = akun(u.lawan, pb, pb ? 'Kas atau bank tujuan' : 'Akun'); if (pb) { if (x.lawan === x.akun) throw new Error('Kas asal dan tujuan tidak boleh sama.'); return x; }
+  x.cf = cf_(u.cf); x.nama = teks_(u.nama).slice(0, 150); if (!coa.cf.some(function (c) { return c.kode + ' | ' + c.nama === x.cf; })) throw new Error('Akun CF tidak ada di COA.');
+  return x;
+}
+function periksaAwalKas_(l, kena) { // satu saldo awal per kas, dan tidak ada transaksi sebelum tanggalnya
+  l.forEach(function (s) {
+    if (s.jenis !== 'Saldo awal' || s.status !== 'Aktif' || !kena[kodeAkun_(s.akun)]) return;
+    l.forEach(function (x) {
+      if (x === s || x.status !== 'Aktif' || (kodeAkun_(x.akun) !== kodeAkun_(s.akun) && kodeAkun_(x.lawan) !== kodeAkun_(s.akun))) return;
+      if (x.jenis === 'Saldo awal') throw new Error('Saldo awal ' + s.akun + ' sudah ada. Ubah yang itu.');
+      if (x.tanggal < s.tanggal) throw new Error((x.nomor || 'Transaksi ini') + ' bertanggal ' + balikTgl_(x.tanggal) + ', sebelum saldo awal ' + s.akun + ' (' + balikTgl_(s.tanggal) + ').');
+    });
+  });
+}
+function simpanKas(isi) {
+  return terkunci_(function () {
+    var ubah = JSON.parse(isi).kas || {}, d = bacaKas_(fileLuar_('Buku Kas & Bank')), l = d.l, coa = null, tulis = {}, ringkas = [], kena = {}, ubahan = [];
+    Object.keys(ubah).forEach(function (k) {
+      var u = ubah[k], x = l.filter(function (y) { return y.nomor === teks_(u.nomor); })[0];
+      if (!u.buat && !x) throw new Error(u.nomor + ' tidak ditemukan. Muat ulang halaman.');
+      if (!u.buat && u.cek && capKas_(x) !== u.cek) throw new Error(x.nomor + ' baru saja diubah orang lain. Muat ulang halaman.');
+      if (u.buat || u.isi) {
+        coa = coa || bacaCoa_(sheet_()); if (!u.buat && (u.jenis !== x.jenis || x.status !== 'Aktif')) throw new Error(x.nomor + ' tidak bisa diubah.');
+        var c = periksaKas_(u, coa, d.tz);
+        if (u.buat) { c.nomor = nomorUrut_(AWAL_KAS[c.jenis], c.tanggal, teks_(u.nomor), l); c.baris = [++d.akhir]; if (c.jenis === 'Pindah buku') c.baris.push(++d.akhir); l.push(c); x = c; }
+        else Object.keys(c).forEach(function (f) { x[f] = c[f]; });
+        ringkas.push((u.buat ? 'Tambah ' : 'Ubah ') + x.nomor + ' (' + x.jenis + ' ' + x.nominal + ', ' + x.ket + ')');
+      } else {
+        if (u.status !== 'Aktif' && u.status !== 'Batal') throw new Error('Status belum benar.');
+        x.status = u.status; ringkas.push(x.nomor + ' menjadi ' + u.status);
+      }
+      kena[kodeAkun_(x.akun)] = 1; if (x.jenis === 'Pindah buku') kena[kodeAkun_(x.lawan)] = 1; ubahan.push(x);
+    });
+    periksaAwalKas_(l, kena);
+    ubahan.forEach(function (x) {
+      var t = Utilities.parseDate(x.tanggal, d.tz, 'yyyy-MM-dd'), b = function (akun, db, kr, cat, lawan) { return [x.nomor, t, aman_(x.ref), aman_(x.ket), akun, db || '', kr || '', cat, lawan, x.cf, aman_(x.nama), x.jenis, x.status]; }, n = x.nominal;
+      if (x.jenis === 'Pindah buku') { if (x.baris.length !== 2) throw new Error(x.nomor + ' harus punya dua baris di sheet Konsol.'); tulis[x.baris[0]] = b(x.akun, 0, n, '-', x.lawan); tulis[x.baris[1]] = b(x.lawan, n, 0, 'Dropping Dana', x.akun); }
+      else if (x.jenis === 'Saldo awal') tulis[x.baris[0]] = b(x.akun, n > 0 ? n : 0, n < 0 ? -n : 0, 'Saldo Awal', '');
+      else tulis[x.baris[0]] = x.jenis === 'Kas masuk' ? b(x.akun, n, 0, '-', x.lawan) : b(x.akun, 0, n, '-', x.lawan);
+    });
+    tulisPeta_(d.sh, tulis, JUDUL_KAS.length); catat_('Kas & Bank', ringkas); SpreadsheetApp.flush();
+    return kirimKas_(l);
+  });
+}
