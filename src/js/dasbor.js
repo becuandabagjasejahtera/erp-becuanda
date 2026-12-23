@@ -71,7 +71,7 @@ halaman['dash-gudang']={judul:'Dashboard Gudang',get gagal(){return gagal(SG)},s
     ${bagian('Nilai stok terbesar',peringkat(ada.sort((a,b)=>b.nilai-a.nilai).map(o=>[o.nama,o.nilai,`${Q(o.stok)} ${o.satuan}`]),{kosong:'Belum ada stok.'}))}
     ${bagian('Pesanan pembelian menunggu datang',po.length?`<table class="lr"><tbody>${po.slice(0,6).map(({x,s})=>`<tr><td><button type="button" class="nmb" data-a="po-lihat" data-k="${x.nomor}">${x.nomor}</button><small>${esc(x.vendor)}, dipesan ${tgl(x.tanggal)}</small></td><td class="r">${s.slice(0,2).map(b=>`${Q(b.sisa)} ${esc(b.satuan)}<small>${esc(b.nama)}</small>`).join('')}${s.length>2?`<small>dan ${N(s.length-2)} lainnya</small>`:''}</td></tr>`).join('')}</tbody></table>`:kosong('Tidak ada yang ditunggu.'))}
     ${bagian('Stok lama, lebih dari 90 hari',lama.length?`<table class="lr"><tbody>${lama.slice(0,8).map(x=>`<tr><td><b>${esc(x.nama)}</b><small>Masuk ${tgl(x.tanggal)}, ${Q(x.sisa)} ${esc(x.satuan)}</small></td><td class="r">${N(x.sisaNilai)}</td></tr>`).join('')}</tbody></table><p class="mut" style="margin-top:8px">Total ${rp(jml(lama,x=>x.sisaNilai))}</p>`:kosong('Tidak ada stok yang tersimpan lebih dari 90 hari.'))}</div>`}};
-function ganti(t){if(t.id==='ds-p'){ui.p=t.value;render()}}
+function ganti(t){if(t.id==='ds-p'){ui.p=t.value;ERP.ulangAnim();render()}}
 
 // keterangan saat kursor atau jari menyentuh batang grafik
 const tip=document.createElement('div');tip.id='tip';tip.hidden=true;document.body.append(tip);
