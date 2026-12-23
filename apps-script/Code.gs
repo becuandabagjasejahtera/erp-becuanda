@@ -2,6 +2,8 @@
  * ERP BECUANDA: penghubung web ERP dengan Google Sheets.
  * Dipasang di spreadsheet lewat Extensions > Apps Script.
  * Sheet COA: akun di kolom A sampai Q, akun arus kas di kolom R sampai U, data mulai baris 4.
+ * Baris yang punya kode tetapi belum punya nama adalah slot kosong: tidak tampil di web, dan dipakai
+ * saat akun dengan kode itu dibuat. Rumus, format, dan daftar pilihan di sheet tidak diubah.
  */
 var COA = 'COA', AWAL = 4, LOG = 'Log ERP';
 
@@ -21,8 +23,8 @@ function simpanCoa(isi) {
     var ubah = JSON.parse(isi), sh = sheet_(), d = bacaCoa_(sh), ringkas = [];
     if (ubah.cf) { d.cf = terapkan_(d.cf, ubah.cf, function (c) { return c.id; }, ringkas, periksaCf_); }
     if (ubah.akun) { d.akun = terapkan_(d.akun, ubah.akun, function (a) { return kunci_(a.kode); }, ringkas, function (a) { periksaAkun_(a, d); }); periksaKode_(d.akun); }
-    if (ubah.cf) { tulisCf_(sh, d.cf); SpreadsheetApp.flush(); }
-    if (ubah.akun) tulisAkun_(sh, d.akun);
+    if (ubah.cf) { tulisCf_(sh, ubah.cf, d.cf); SpreadsheetApp.flush(); }
+    if (ubah.akun) tulisAkun_(sh, ubah.akun, d.akun);
     catat_(ringkas);
     SpreadsheetApp.flush();
     return JSON.stringify(bacaCoa_(sh));
@@ -39,11 +41,13 @@ function sheet_() {
 function teks_(x) { return String(x === null || x === undefined ? '' : x).replace(/\s+/g, ' ').trim(); }
 function kunci_(k) { return 'k' + String(k).replace(/\./g, '_'); }
 function cf_(x) { return teks_(x).split('|').map(function (s) { return s.trim(); }).filter(String).join(' | '); }
+function idCf_(kode, nama) { return kunci_(teks_(kode)) + '~' + teks_(nama); }
 function bacaCoa_(sh) {
-  var n = Math.max(1, sh.getLastRow() - AWAL + 1), v = sh.getRange(AWAL, 1, n, 33).getValues(), akun = [], cf = [], type2 = [], analisis = [];
+  var n = Math.max(1, sh.getLastRow() - AWAL + 1), v = sh.getRange(AWAL, 1, n, 33).getValues(), akun = [], cf = [], type2 = [], analisis = [], adaCf = {};
   v.forEach(function (r) {
-    if (teks_(r[2])) akun.push({ kode: teks_(r[2]).replace(/\s/g, ''), nama: teks_(r[3]), account: /^sub/i.test(r[5]) ? 'Sub' : 'Head', tipe: teks_(r[6]), type2: teks_(r[7]), pos: teks_(r[8]).toUpperCase(), saldo: teks_(r[9]).toUpperCase(), kasbank: !!teks_(r[10]), awal: Number(r[11]) || 0, cfd: cf_(r[13]), cfk: cf_(r[14]), analisis: teks_(r[15]), nonaktif: /^nonaktif$/i.test(teks_(r[16])) });
-    if (teks_(r[17])) cf.push({ id: kunci_(teks_(r[17])) + '~' + teks_(r[18]), kode: teks_(r[17]), nama: teks_(r[18]), kelompok: teks_(r[20]) });
+    if (teks_(r[2]) && teks_(r[3])) akun.push({ kode: teks_(r[2]).replace(/\s/g, ''), nama: teks_(r[3]), account: /^sub/i.test(r[5]) ? 'Sub' : 'Head', tipe: teks_(r[6]), type2: teks_(r[7]), pos: teks_(r[8]).toUpperCase(), saldo: teks_(r[9]).toUpperCase(), kasbank: !!teks_(r[10]), awal: Number(r[11]) || 0, cfd: cf_(r[13]), cfk: cf_(r[14]), analisis: teks_(r[15]), nonaktif: /^nonaktif$/i.test(teks_(r[16])) });
+    var id = idCf_(r[17], r[18]);
+    if (teks_(r[17]) && teks_(r[18]) && !adaCf[id]) { adaCf[id] = 1; cf.push({ id: id, kode: teks_(r[17]), nama: teks_(r[18]), kelompok: teks_(r[20]) }); }
     if (teks_(r[24]) && analisis.indexOf(teks_(r[24])) < 0) analisis.push(teks_(r[24]));
     if (teks_(r[31]) && type2.indexOf(teks_(r[31])) < 0) type2.push(teks_(r[31]));
   });
@@ -60,7 +64,7 @@ function terapkan_(daftar, ubah, idDari, ringkas, periksa) {
     var baru = {}; [lama || {}, u].forEach(function (o) { Object.keys(o).forEach(function (f) { baru[f] = o[f]; }); });
     delete baru.hapus; periksa(baru);
     if (!lama && urut.indexOf(k) < 0) urut.push(k);
-    peta[k] = baru; ringkas.push((lama ? 'Ubah ' : 'Tambah ') + baru.kode + ' ' + baru.nama);
+    baru.kunci = k; peta[k] = baru; ringkas.push((lama ? 'Ubah ' : 'Tambah ') + baru.kode + ' ' + baru.nama);
   });
   return urut.filter(function (k) { return peta[k]; }).map(function (k) { return peta[k]; });
 }
@@ -82,32 +86,68 @@ function periksaKode_(l) { var ada = {}; l.forEach(function (a) { if (ada[a.kode
 
 // ---------- tulis ----------
 function aman_(x) { x = teks_(x); return x === '' ? '' : "'" + x; }             // tanda petik: teks tidak dibaca sebagai rumus atau tanggal
-function urutKode_(k) { return (k.match(/\d+|[.\-]/g) || []).map(function (x) { return /\d/.test(x) ? ('00000' + x).slice(-5) : x === '.' ? '!' : '#'; }).join(''); }
-function siapkan_(sh, n) { var kurang = AWAL + n - 1 - sh.getMaxRows(); if (kurang > 0) sh.insertRowsAfter(sh.getMaxRows(), kurang + 50); }
-function barisLama_(sh, kolom) { var v = sh.getRange(AWAL, kolom, Math.max(1, sh.getLastRow() - AWAL + 1), 1).getValues(), n = 0; v.forEach(function (r, i) { if (teks_(r[0])) n = i + 1; }); return n; }
-function tulisAkun_(sh, l) {
-  l.sort(function (a, b) { var x = urutKode_(a.kode), y = urutKode_(b.kode); return x < y ? -1 : x > y ? 1 : 0; });
-  var n = l.length, lama = barisLama_(sh, 3); siapkan_(sh, n);
-  if (!teks_(sh.getRange(3, 17).getValue())) sh.getRange(3, 17).setValue('Status');
-  if (n) {
-    sh.getRange(AWAL, 3, n, 2).setValues(l.map(function (a) { return [aman_(a.kode), aman_(a.nama)]; }));
-    sh.getRange(AWAL, 6, n, 7).setValues(l.map(function (a) { return [a.account + ' Account', aman_(a.tipe), aman_(a.type2), a.pos, a.saldo, a.kasbank ? 'Kas & Bank' : '', a.awal || '']; }));
-    sh.getRange(AWAL, 14, n, 4).setValues(l.map(function (a) { return [aman_(a.cfd), aman_(a.cfk), aman_(a.analisis), a.nonaktif ? 'Nonaktif' : '']; }));
-    sh.getRange(AWAL, 1, n, 2).setFormulas(l.map(function (a, i) { var b = AWAL + i; return ['=ROW(B' + b + ')', '=LEFT(C' + b + ',' + (a.kode.length === 1 ? 1 : 3) + ')&"-"']; }));
-    sh.getRange(AWAL, 5, n, 1).setFormulas(l.map(function (a, i) { var b = AWAL + i; return ['=C' + b + '&" | "&D' + b]; }));
-    sh.getRange(AWAL, 1, n, 17).setFontWeights(l.map(function (a) { var w = []; for (var i = 0; i < 17; i++) w.push(a.account === 'Head' ? 'bold' : 'normal'); return w; }));
-  }
-  if (lama > n) { sh.getRange(AWAL + n, 1, lama - n, 12).clearContent(); sh.getRange(AWAL + n, 14, lama - n, 4).clearContent(); }
+function urutKode_(k) { return (k.match(/[A-Z]|\d+|[.\-]/g) || []).map(function (x) { return /\d/.test(x) ? ('00000' + x).slice(-5) : x === "." ? "!" : x === "-" ? "#" : x; }).join(''); }
+function pas_(sh, kolom, nilai) { // samakan dengan tulisan di daftar pilihan sheet, misalnya "c" dan "C"
+  var v = sh.getRange(AWAL, kolom, 10, 1).getValues();
+  for (var i = 0; i < v.length; i++) if (teks_(v[i][0]).toUpperCase() === String(nilai).toUpperCase()) return teks_(v[i][0]);
+  return nilai;
 }
-function tulisCf_(sh, l) {
-  l.sort(function (a, b) { return a.kode < b.kode ? -1 : a.kode > b.kode ? 1 : 0; });
-  var n = l.length, lama = barisLama_(sh, 18); siapkan_(sh, n);
-  if (n) {
-    sh.getRange(AWAL, 18, n, 2).setValues(l.map(function (c) { return [aman_(c.kode), aman_(c.nama)]; }));
-    sh.getRange(AWAL, 20, n, 1).setFormulas(l.map(function (c, i) { var b = AWAL + i; return ['=R' + b + '&" | "&S' + b]; }));
-    sh.getRange(AWAL, 21, n, 1).setValues(l.map(function (c) { return [aman_(c.kelompok)]; }));
+function tulisan_(x) { return typeof x === 'string' ? aman_(x) : x; }
+function sisip_(baris, kode, kolomKode) { // letak baris baru supaya kode tetap berurutan
+  var u = urutKode_(kode), akhir = 0;
+  for (var i = 0; i < baris.length; i++) { var k = teks_(baris[i][kolomKode]); if (!k) continue; if (urutKode_(k) > u) return i; akhir = i + 1; }
+  return akhir;
+}
+/** Menulis baris yang berubah saja. Kalau ada baris yang disisipkan, semua baris di bawahnya ikut ditulis ulang. blok: [[kolom mulai, jumlah], ...] */
+function tulisBlok_(sh, baris, kena, mulai, blok, asal) {
+  var no = [], n = baris.length;
+  for (var i = 0; i < n; i++) if (kena.indexOf(baris[i]) >= 0 || i >= mulai) no.push(i);
+  if (!no.length) return [];
+  if (AWAL + n - 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), AWAL + n - 1 - sh.getMaxRows());
+  for (var a = 0; a < no.length;) {
+    var b = a; while (b + 1 < no.length && no[b + 1] === no[b] + 1) b++;
+    blok.forEach(function (x) { sh.getRange(AWAL + no[a], x[0], b - a + 1, x[1]).setValues(baris.slice(no[a], no[b] + 1).map(function (r) { return r.slice(x[0] - asal, x[0] - asal + x[1]).map(tulisan_); })); });
+    a = b + 1;
   }
-  if (lama > n) sh.getRange(AWAL + n, 18, lama - n, 4).clearContent();
+  return no;
+}
+function tulisAkun_(sh, ubah, l) {
+  var akhir = 0, kena = [], mulai = Infinity, peta = {}, semua = sh.getRange(AWAL, 1, Math.max(1, sh.getLastRow() - AWAL + 1), 17).getValues();
+  semua.forEach(function (r, i) { if (teks_(r[2])) akhir = i + 1; });
+  var baris = semua.slice(0, akhir); l.forEach(function (a) { peta[kunci_(a.kode)] = a; });
+  Object.keys(ubah).forEach(function (k) {
+    var a = peta[k], cocok = baris.filter(function (r) { return kunci_(teks_(r[2]).replace(/\s/g, '')) === k; });
+    var r = cocok.filter(function (r) { return teks_(r[3]); })[0] || cocok[0];
+    if (!a) { if (r) { r[3] = ''; r[11] = ''; r[16] = ''; kena.push(r); } return; }     // dihapus: kodenya tetap jadi slot kosong
+    if (!r) { r = []; for (var i = 0; i < 17; i++) r.push(''); r[2] = a.kode; var di = sisip_(baris, a.kode, 2); baris.splice(di, 0, r); mulai = Math.min(mulai, di < baris.length - 1 ? di : Infinity); }
+    r[3] = a.nama; r[5] = a.account + ' Account'; r[6] = a.tipe; r[7] = a.type2; r[8] = a.pos; r[9] = pas_(sh, 26, a.saldo); r[10] = a.kasbank ? 'Kas & Bank' : ''; r[11] = a.awal || '';
+    r[13] = a.cfd; r[14] = a.cfk; r[15] = a.analisis; r[16] = a.nonaktif ? 'Nonaktif' : ''; kena.push(r);
+  });
+  if (l.some(function (a) { return a.nonaktif; }) && !teks_(sh.getRange(3, 17).getValue())) sh.getRange(3, 17).setValue('Status');
+  tulisBlok_(sh, baris, kena, mulai, [[3, 2], [6, 7], [14, 4]], 1);
+  for (var i = akhir; i < baris.length; i++) { // baris yang baru dipakai: lengkapi rumusnya
+    var b = AWAL + i;
+    sh.getRange(b, 1, 1, 2).setFormulas([['=ROW(B' + b + ')', '=LEFT(C' + b + ',3)&"-"']]); sh.getRange(b, 5).setFormula('=C' + b + '&" | "&D' + b);
+  }
+}
+function tulisCf_(sh, ubah, l) {
+  var akhir = 0, kena = [], mulai = Infinity, semua = sh.getRange(AWAL, 18, Math.max(1, sh.getLastRow() - AWAL + 1), 4).getValues();
+  semua.forEach(function (r, i) { if (teks_(r[0])) akhir = i + 1; });
+  var baris = semua.slice(0, akhir), asal = baris.map(function (r) { return idCf_(r[0], r[1]); }), awal = baris.slice(), pakai = {};
+  l.forEach(function (c) { pakai[c.kunci] = c; });
+  Object.keys(ubah).forEach(function (k) {
+    var c = pakai[k], ada = awal.filter(function (r, i) { return teks_(r[1]) && asal[i] === k; });   // satu akun bisa tertulis di beberapa baris
+    if (!c) { ada.forEach(function (r) { r[1] = ''; kena.push(r); }); return; }
+    if (!ada.length) {
+      var r = baris.filter(function (r) { return teks_(r[0]) === c.kode && !teks_(r[1]); })[0];
+      if (!r) { r = ['', '', '', '']; var di = sisip_(baris, c.kode, 0); baris.splice(di, 0, r); mulai = Math.min(mulai, di < baris.length - 1 ? di : Infinity); }
+      ada = [r];
+    }
+    ada.forEach(function (r) { r[0] = c.kode; r[1] = c.nama; r[3] = c.kelompok; kena.push(r); });
+  });
+  tulisBlok_(sh, baris, kena, mulai, [[18, 2], [21, 1]], 18).forEach(function (i) {
+    var b = AWAL + i, sel = sh.getRange(b, 20); if (teks_(baris[i][0])) sel.setFormula('=R' + b + '&" | "&S' + b); else sel.clearContent();
+  });
 }
 function catat_(ringkas) {
   if (!ringkas.length) return;
