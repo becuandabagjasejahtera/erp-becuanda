@@ -7,7 +7,7 @@ const nk=s=>String(s).toLowerCase().replace(/\s+/g,'');
 const IK={master:'M5 4h14v16H5zM8 9h8M8 13h8M8 17h4',plus:'M12 5v14M5 12h14',panah:'M9 6l6 6-6 6',burger:'M4 7h16M4 12h16M4 17h16',unduh:'M12 4v11M7 11l5 5 5-5M5 20h14',impor:'M12 16V5M7 9l5-5 5 5M5 20h14'};
 const ik=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IK[k]}"/></svg>`;
 // Submenu mengikuti sheet di file 01. Yang belum punya halaman ditandai "Nanti".
-const MENU=[{id:'master',nama:'Master Data',ikon:'master',sub:[['coa','COA'],['produk','Database Produk'],['customer','Database Customer'],['vendor','Database Vendor'],['material','Database Material'],['karyawan','Database Karyawan'],['harga','Database Harga'],['harga-makloon','Harga Makloon'],['gaji-makloon','Gaji & Makloon']]}];
+const MENU=[{id:'master',nama:'Master Data',ikon:'master',sub:[['coa','COA'],['proses','Proses Produksi'],['produk','Database Produk'],['customer','Database Customer'],['vendor','Database Vendor'],['material','Database Material'],['karyawan','Database Karyawan'],['harga','Database Harga'],['harga-makloon','Harga Makloon'],['gaji-makloon','Gaji & Makloon']]}];
 const halaman={}, aksi={}, form={}, buka=new Set(['master']);
 const st={db:null,dl:null,siap:false,F:null,doc:{}};
 const btn=(a,t,k='',x='')=>`<button type="button" class="${k}" data-a="${a}" ${x}>${t}</button>`, plus=t=>ik('plus')+t, pill=(t,w)=>`<span class="pill t-${w}">${esc(t)}</span>`;

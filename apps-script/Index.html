@@ -140,6 +140,11 @@ table,.pohon,.pratinjau table{font-size:13px}th{font-size:12.5px;padding-block:6
 @media(max-width:640px){.kdnm{grid-template-columns:minmax(0,1fr)}.produk thead{display:none}.produk tr{display:grid;grid-template-columns:1fr 1fr auto;gap:0 12px;padding-block:8px;border-bottom:1px solid var(--line)}.produk td{border:0;padding:2px 0;text-align:left}.produk .kdp{grid-column:1/3;grid-row:1}.produk .kn{grid-column:3;grid-row:1/3}.produk .nmp{grid-column:1/3;grid-row:2}.produk td[data-l]::before{content:attr(data-l);display:block;font-size:12.5px;color:var(--mut)}.produk td[data-l=Proses]{display:none}.produk td[data-l]{white-space:normal}.produk td[data-l="Harga jual"],.produk td[data-l=Margin]{grid-column:1}.produk td[data-l=HPP],.produk td[data-l=Marketplace]{grid-column:2}.produk .kosongr{display:block}}
 .br .kd{flex:none}.r .ur{position:relative}.r .ur i{position:absolute;left:100%;margin:0;width:auto}
 @media(max-width:640px){.grup{flex-wrap:nowrap;overflow-x:auto;margin-inline:-14px;padding-inline:14px;scrollbar-width:none}.grup button{flex:none}#toast{max-width:calc(100vw - 28px);width:max-content}}
+/* proses produksi */
+.gs{border:0;background:none;min-height:36px;width:34px;padding:0;font-size:16px;color:var(--mut)}.gs:hover{color:var(--ink);background:var(--pan)}.gs:disabled{opacity:.25}.nop{min-width:3em}.proses .kn .titik{display:inline-block}.aksi p.mut{flex:1 1 260px}
+@media(min-width:961px){.gs{min-height:26px;height:26px;width:28px;font-size:15px}.proses td:first-child{width:45%}.proses .kn .bulat{margin-right:4px}}
+.proses td.kn>*{vertical-align:middle}.proses .n{align-items:baseline;min-height:26px;padding-top:3px}
+@media(max-width:640px){.proses td:not(:first-child):not(.kn){display:none}.proses td{align-self:center}}
 </style>
 </head><body>
 <div id="app">
@@ -160,9 +165,9 @@ table,.pohon,.pratinjau table{font-size:13px}th{font-size:12.5px;padding-block:6
 <script>
 (()=>{
 const panggil=(f,...a)=>new Promise((ok,gagal)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>gagal({code:'gsheet',pesan:String(e?.message||e).replace(/^(Exception|Error):\s*/,'')}))[f](...a));
-const M={coa:'Coa',produk:'Produk'},data={},kapan={},dengar={};       // halaman -> akhiran nama fungsi muat/simpan di Code.gs
+const M={coa:'Coa',proses:'Proses',produk:'Produk'},data={},kapan={},dengar={};       // halaman -> akhiran nama fungsi muat/simpan di Code.gs
 const potret=()=>({exists:true,data:()=>({}),metadata:{fromCache:false}});
-const terima=async(k,s)=>{data[k]=JSON.parse(s);kapan[k]=Date.now();await ERP.halaman[k].muat();(dengar[k]||[]).forEach(f=>f(potret()))};
+const terima=async(k,s)=>{data[k]=JSON.parse(s);kapan[k]=Date.now();if(k==='proses'){data.produk=JSON.parse(await panggil('muatProduk'));kapan.produk=Date.now();await ERP.halaman.produk.muat()}await ERP.halaman[k].muat();(dengar[k]||[]).forEach(f=>f(potret()))};
 const asli=globalThis.fetch;globalThis.fetch=async(u,...x)=>{const k=/^data\/(\w+)\.json$/.exec(u)?.[1];if(!M[k])return asli(u,...x);if(!data[k]){data[k]=JSON.parse(await panggil('muat'+M[k]));kapan[k]=Date.now()}return{ok:true,json:async()=>data[k]}};
 const dok=p=>{const k=p.split('/')[1],tulis=async isi=>terima(k,await panggil('simpan'+M[k],JSON.stringify(isi)));return{get:async()=>potret(),onSnapshot:f=>{(dengar[k]??=[]).push(f);setTimeout(()=>f(potret()),0)},update:tulis,set:tulis}};
 const unduh={async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}};
@@ -180,7 +185,7 @@ const num=s=>{s=String(s??'').trim();const g=/^\(.*\)$/.test(s)||/^[-−]/.test(
 const nk=s=>String(s).toLowerCase().replace(/\s+/g,'');
 const IK={master:'M5 4h14v16H5zM8 9h8M8 13h8M8 17h4',plus:'M12 5v14M5 12h14',panah:'M9 6l6 6-6 6',burger:'M4 7h16M4 12h16M4 17h16',unduh:'M12 4v11M7 11l5 5 5-5M5 20h14',impor:'M12 16V5M7 9l5-5 5 5M5 20h14'};
 const ik=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IK[k]}"/></svg>`;
-const MENU=[{id:'master',nama:'Master Data',ikon:'master',sub:[['coa','COA'],['produk','Database Produk'],['customer','Database Customer'],['vendor','Database Vendor'],['material','Database Material'],['karyawan','Database Karyawan'],['harga','Database Harga'],['harga-makloon','Harga Makloon'],['gaji-makloon','Gaji & Makloon']]}];
+const MENU=[{id:'master',nama:'Master Data',ikon:'master',sub:[['coa','COA'],['proses','Proses Produksi'],['produk','Database Produk'],['customer','Database Customer'],['vendor','Database Vendor'],['material','Database Material'],['karyawan','Database Karyawan'],['harga','Database Harga'],['harga-makloon','Harga Makloon'],['gaji-makloon','Gaji & Makloon']]}];
 const halaman={}, aksi={}, form={}, buka=new Set(['master']);
 const st={db:null,dl:null,siap:false,F:null,doc:{}};
 const btn=(a,t,k='',x='')=>`<button type="button" class="${k}" data-a="${a}" ${x}>${t}</button>`, plus=t=>ik('plus')+t, pill=(t,w)=>`<span class="pill t-${w}">${esc(t)}</span>`;
@@ -417,8 +422,56 @@ function kecilkan(l){const m=new Map(l.map(x=>[x.toLowerCase(),x]));return s=>m.
 </script>
 <script>
 {
+const{$,esc,N,nk,plus,btn,halaman,aksi,form,st,render,bisa,simpan,bukaForm,tutup}=ERP;
+const DOK='master/proses', MAKS=26, POLA=/^[1-9]\d?(_\d{2})?$/;
+let A=null, S;
+const utama=k=>k.split('_')[0], anak=k=>+(k.split('_')[1]||0), dua=n=>String(n).padStart(2,'0'), penuh=p=>`${p.kode}_${p.nama}`;
+const urut=(a,b)=>utama(a.kode)-utama(b.kode)||anak(a.kode)-anak(b.kode);
+function data(){const m=new Map(A.proses.map(x=>[x.id||'x'+x.kode,x]));for(const[k,v]of Object.entries(st.doc[DOK]?.isi?.proses||{}))v.hapus?m.delete(k):m.set(k,{...(m.get(k)||{}),...v});
+  const l=[...m].map(([id,p])=>({...p,id})).sort(urut),T=[];for(const p of l){const u=utama(p.kode);if(T.at(-1)?.u!==u)T.push({u,l:[]});T.at(-1).l.push(p)}
+  for(const t of T){const k=t.l.map(p=>p.nama.split(' ')),s=[];if(t.l.length>1)for(let i=0;i<k[0].length&&k.every(x=>x[i]===k[0][i]);i++)s.push(k[0][i]);t.nama=t.l.find(p=>!anak(p.kode))?.nama||s.join(' ')||(t.l.length>1?'Tahap '+t.u:t.l[0].nama)}
+  return{l,T}}
+const pakai=p=>halaman.produk?.pakaiProses?.(penuh(p))||0;
+const panah=(id,ke,mati,nama)=>`<button type="button" class="gs" id="gs-${id}-${ke}" data-a="pr-geser" data-k="${id}" data-ke="${ke}" ${mati?'disabled':''} aria-label="${ke<0?'Naikkan':'Turunkan'} ${esc(nama)}">${ke<0?'↑':'↓'}</button>`;
+halaman.proses={judul:'Proses Produksi',dok:DOK,siap:()=>!!A,daftar:()=>A?data().l.map(penuh):null,
+  async muat(){const r=await fetch('data/proses.json');if(!r.ok)throw 0;A=await r.json()},
+  tampil(){S=data();
+    const br=(p,d,t,i)=>{const n=pakai(p);return `<tr class="s"><td><div class="n" style="--d:${d}"><span class="kd nop">${esc(p.kode)}</span><b>${esc(p.nama)}</b></div></td><td class="sm mut">${esc(penuh(p))}</td><td class="r sm">${n?N(n)+' produk':'–'}</td><td class="kn">${d?panah(p.id,-1,!i,p.nama)+panah(p.id,1,i===t.l.length-1,p.nama):panah('t'+t.u,-1,t===S.T[0],p.nama)+panah('t'+t.u,1,t===S.T.at(-1),p.nama)}<button type="button" class="titik" data-a="titik" aria-label="Aksi ${esc(p.nama)}">⋯</button><template>${btn('pr-ubah','Ubah','',`data-k="${p.id}"`)}${n?'':btn('pr-hapus','Hapus','bhy',`data-k="${p.id}"`)}</template></td></tr>`};
+    const isi=S.T.map(t=>t.l.length===1&&!anak(t.l[0].kode)?br(t.l[0],0,t,0):`<tr class="hd2"><td><div class="n" style="--d:0"><span class="kd nop">${t.u}</span><b>${esc(t.nama)}</b></div></td><td class="sm mut">${N(t.l.length)} bagian</td><td class="sm"></td><td class="kn">${btn('pr-tambah',plus('').trim(),'bulat',`data-u="${t.u}" aria-label="Tambah bagian ${esc(t.nama)}" title="Tambah bagian ${esc(t.nama)}"`)}${panah('t'+t.u,-1,t===S.T[0],t.nama)}${panah('t'+t.u,1,t===S.T.at(-1),t.nama)}<span class="titik"></span></td></tr>`+t.l.map((p,i)=>br(p,1,t,i)).join('')).join('');
+    return `<div class="aksi">${btn('pr-tambah',plus('Proses'),'u')}<p class="mut">Urutan di sini menjadi pilihan proses di Database Produk dan Harga Makloon.</p></div>
+    <section><div class="kpala"><h2>Daftar proses<span class="jm">${N(S.l.length)}</span></h2></div>${S.l.length?`<div class="scroll"><table class="pohon proses"><thead><tr><th>No dan nama proses</th><th>Nama lengkap</th><th class="r">Dipakai</th><th></th></tr></thead><tbody>${isi}</tbody></table></div>`:'<p class="kosong">Belum ada proses. Klik tombol Proses untuk menambah, misalnya Cutting.</p>'}</section>`}};
+const tulis=(ubah,ok,undo)=>{const l=data().l,isi={};for(const[k,x]of ubah){const p=l.find(p=>p.kode===k);let id=p?.id||'x'+x.kode;if(!p&&(l.some(q=>q.id===id)||isi[id]))id+='n'+Date.now().toString(36);if(p||!x.hapus)isi[id]=x.hapus?{hapus:true,cek:p.nama}:{kode:x.kode,nama:x.nama,hapus:false,buat:!p,...(p?{cek:p.nama}:{})}}return simpan(DOK,{proses:isi},ok,undo)};
+const ambil=id=>S.l.find(p=>p.id===id);
+aksi['pr-geser']=async b=>{if(!bisa())return;const k=b.dataset.k,ke=+b.dataset.ke,ubah=[];
+  if(k[0]==='t'){const i=S.T.findIndex(t=>'t'+t.u===k),a=S.T[i],c=S.T[i+ke];if(!c)return;for(const[t,u]of[[a,c.u],[c,a.u]])for(const p of t.l)ubah.push([p.kode,{kode:p.kode.replace(/^\d+/,u),nama:p.nama}])}
+  else{const p=ambil(k),t=S.T.find(t=>t.l.includes(p)),q=t.l[t.l.indexOf(p)+ke];if(!q)return;ubah.push([p.kode,{kode:q.kode,nama:p.nama}],[q.kode,{kode:p.kode,nama:q.nama}])}
+  document.querySelectorAll('.gs').forEach(x=>x.disabled=true);const balik=ubah.map(([k,x])=>[x.kode,{kode:k,nama:x.nama}]);if(!await tulis(ubah,'Urutan diubah.',()=>tulis(balik,'Urutan dikembalikan.')))render()};
+aksi['pr-hapus']=b=>{const p=ambil(b.dataset.k);tulis([[p.kode,{hapus:true}]],`${p.nama} dihapus.`,()=>tulis([['',{kode:p.kode,nama:p.nama}]],'Proses dikembalikan.'))};
+const baru=u=>u?`${u}_${dua(Math.max(0,...(S.T.find(t=>t.u===u)?.l||[]).map(p=>anak(p.kode)))+1)}`:String(Math.max(0,...S.T.map(t=>+t.u))+1);
+aksi['pr-tambah']=b=>{if(bisa())bukaForm('proses',{u:b.dataset.u||''})};aksi['pr-ubah']=b=>{if(bisa())bukaForm('proses',{id:b.dataset.k})};
+aksi['pr-letak']=b=>{const F=st.F,n=$('i-nama').value,lama=S.T.find(t=>t.u===F.u);F.u=b.dataset.u;$('i-kode').value=baru(F.u);const t=S.T.find(t=>t.u===F.u);let x=n;if(lama&&x.startsWith(lama.nama+' '))x=x.slice(lama.nama.length+1);if(t&&!x.startsWith(t.nama))x=t.nama+' '+x;$('i-nama').value=x;form.proses.hidup();$('i-nama').focus()};
+form.proses={
+  isi(F){const p=F.id?ambil(F.id):{kode:baru(F.u),nama:F.u?S.T.find(t=>t.u===F.u).nama+' ':''},f=(l,x)=>`<label class="f">${l}${x}</label>`;
+    return `<div class="kepala"><h2 id="dj">${F.id?'Ubah proses':'Proses baru'}</h2><button type="button" class="bulat" data-a="tutup" aria-label="Tutup">×</button></div>
+    ${F.id?'':`<div class="f langkah" role="group" aria-label="Letak"><span>Letak</span><div class="chips" id="letak"><button type="button" data-a="pr-letak" data-u="">Tahap baru</button>${S.T.map(t=>`<button type="button" data-a="pr-letak" data-u="${t.u}">Bagian dari ${t.u}. ${esc(t.nama)}</button>`).join('')}</div></div>`}
+    <div class="grid kdnm">${f('No',`<input id="i-kode" value="${esc(p.kode)}" autocomplete="off">`)}${f('Nama proses',`<input id="i-nama" value="${esc(p.nama)}" autocomplete="off">`)}</div><p class="lengkap">Nama lengkap<b id="lk"></b></p>
+    ${F.id&&pakai(p)?`<p class="mut ket">Dipakai ${N(pakai(p))} produk. Kalau nama atau nomornya diubah, produk itu ikut diperbarui.</p>`:''}<p class="salah" id="salah" role="alert"></p><div class="kaki">${F.id?'':'<button type="submit" value="lagi">Simpan &amp; tambah lagi</button>'}<button type="submit" class="u" id="simpan">Simpan</button></div>`},
+  hidup(){const F=st.F;$('lk').textContent=($('i-kode').value.trim()||'…')+'_'+($('i-nama').value.trim()||'…');$('letak')?.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===(F.u||'')))},
+  input(){this.hidup()},
+  async simpan(F,lagi){const kode=$('i-kode').value.trim(),nama=$('i-nama').value.trim().replace(/\s+/g,' '),salah=t=>{$('salah').textContent=t},l=S.l.filter(p=>p.id!==F.id);salah('');
+    if(!POLA.test(kode))return salah('No harus seperti 4 untuk tahap utama, atau 4_01 untuk bagiannya.');if(!nama)return salah('Isi nama proses.');if(nama.length>60)return salah('Nama proses terlalu panjang.');
+    const k=l.find(p=>p.kode===kode),n=l.find(p=>nk(p.nama)===nk(nama));if(k)return salah(`No ${kode} sudah dipakai ${k.nama}. Pakai tombol panah di daftar untuk menukar urutan.`);if(n)return salah(`Nama ini sudah ada di No ${n.kode}.`);
+    if(!F.id&&l.length>=MAKS)return salah(`Maksimal ${MAKS} proses, sesuai jumlah kolom di sheet Database Produk.`);
+    const p=F.id&&ambil(F.id);if(!await tulis([[p?p.kode:'',{kode,nama}]],p?'Perubahan tersimpan.':`${nama} tersimpan.`,()=>p?tulis([[kode,{kode:p.kode,nama:p.nama}]],'Dikembalikan seperti semula.'):tulis([[kode,{hapus:true}]],'Proses baru dibatalkan.')))return;
+    const u=F.u;tutup();render();if(lagi){S=data();bukaForm('proses',{u:u&&S.T.some(t=>t.u===u)?u:''});const e=$('i-nama');e.focus();e.setSelectionRange(99,99)}}};
+}
+
+</script>
+<script>
+{
 const{$,esc,N,num,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,csv}=ERP;
 const DOK='master/produk', PER=100;
+const PR=()=>st.doc['master/proses']?.isi?.proses?ERP.halaman.proses.daftar():A.proses;
 let A=null, S, ui={cari:'',kel:'',cek:'',urut:'',turun:false,hlm:0};
 const rapat=k=>String(k).toUpperCase().replace(/\s+/g,'');
 const kunci=k=>'p'+rapat(k).replace(/[^A-Z0-9]/g,c=>'_'+c.charCodeAt(0).toString(16));   // TBR - 0001 -> pTBR_2d0001
@@ -435,7 +488,7 @@ const th=(k,t,r)=>`<th class="${r?'r':''}" ${ui.urut===k?`aria-sort="${ui.turun?
 const teksMargin=p=>{const m=margin(p);return m===null?'<span class="mut">–</span>':`<span class="${m<=0?'neg':''}">${N(m)} <small class="ps">${persen(p)}%</small></span>`};
 const baris=p=>`<tr><td class="kdp">${esc(p.kode)}</td><td class="nmp"><b>${esc(p.nama)}</b></td><td class="r" data-l="Harga jual">${rp(p.jual)}</td><td class="r" data-l="HPP">${rp(p.hpp)}</td><td class="r" data-l="Margin">${teksMargin(p)}</td><td class="r" data-l="Marketplace">${rp(p.mp)}</td><td class="r" data-l="Proses" title="${esc(p.proses.join(', '))}">${p.proses.length||'–'}</td>
   <td class="kn"><button type="button" class="titik" data-a="titik" aria-label="Aksi ${esc(p.nama)}">⋯</button><template>${btn('pd-ubah','Ubah','',`data-k="${esc(p.kode)}"`)}${btn('pd-salin','Buat yang mirip','',`data-k="${esc(p.kode)}"`)}${btn('pd-hapus','Hapus','bhy',`data-k="${esc(p.kode)}"`)}</template></td></tr>`;
-halaman.produk={judul:'Database Produk',dok:DOK,siap:()=>!!A,
+halaman.produk={pakaiProses:n=>A?data().produk.filter(p=>p.proses.includes(n)).length:0,judul:'Database Produk',dok:DOK,siap:()=>!!A,
   async muat(){const r=await fetch('data/produk.json');if(!r.ok)throw 0;A=await r.json()},
   tampil(){S=data();const jm=S.produk.length;if(ui.kel&&!S.kel.some(k=>k[0]===ui.kel))ui.kel='';
     const alat=`<div class="aksi">${btn('pd-tambah',plus('Produk'),'u')}${jm?`<input id="q-pd" type="search" placeholder="Cari kode atau nama barang" aria-label="Cari produk" value="${esc(ui.cari)}">`:''}${btn('impor',ik('impor')+'Import','','data-k="produk"')}${st.dl&&jm?btn('pd-csv',ik('unduh')+'Unduh CSV'):''}</div>`;
@@ -449,7 +502,7 @@ halaman.produk={judul:'Database Produk',dok:DOK,siap:()=>!!A,
   input(t){if(t.id==='q-pd'){ui.cari=t.value;ui.hlm=0;render()}}};
 aksi['pd-cek']=b=>{ui.cek=b.dataset.k;ui.hlm=0;if(!ui.cek){ui.kel='';ui.cari=''}render()};aksi['pd-kel']=b=>{ui.kel=b.dataset.k;ui.hlm=0;render()};aksi['pd-hlm']=b=>{ui.hlm+=+b.dataset.k;render();scrollTo(0,0)};
 aksi['pd-urut']=b=>{const k=b.dataset.k;if(ui.urut!==k){ui.urut=k;ui.turun=false}else if(!ui.turun)ui.turun=true;else{ui.urut='';ui.turun=false}ui.hlm=0;render()};
-aksi['pd-csv']=()=>csv('produk-becuanda.csv',[['Nama Barang','Kode Produk',...A.proses,'Harga Jual','HPP','Harga Jual Marketplace'],...S.produk.map(p=>[p.nama,p.kode,...A.proses.map(x=>p.proses.includes(x)?'TRUE':'FALSE'),p.jual||'',p.hpp||'',p.mp||''])]);
+aksi['pd-csv']=()=>csv('produk-becuanda.csv',[['Nama Barang','Kode Produk',...PR(),'Harga Jual','HPP','Harga Jual Marketplace'],...S.produk.map(p=>[p.nama,p.kode,...PR().map(x=>p.proses.includes(x)?'TRUE':'FALSE'),p.jual||'',p.hpp||'',p.mp||''])]);
 const tulis=(k,isi,ok,undo)=>simpan(DOK,{produk:{[kunci(k)]:isi}},ok,undo), salin=p=>Object.fromEntries(KOL.map(k=>[k,p[k]])), ambil=k=>S.P.get(kunci(k));
 aksi['pd-hapus']=b=>{const p=salin(ambil(b.dataset.k));tulis(p.kode,{hapus:true},`${p.nama} dihapus.`,()=>tulis(p.kode,{...p,hapus:false},'Produk dikembalikan.'))};
 aksi['pd-tambah']=()=>{if(bisa())bukaForm('produk',{awal:ui.kel&&ui.kel!=='Lainnya'?ui.kel:''})};aksi['pd-ubah']=b=>{if(bisa())bukaForm('produk',{kode:b.dataset.k})};
@@ -468,7 +521,7 @@ form.produk={
     <div class="grid kdnm">${f('Kode produk',`<input id="i-kode" value="${esc(kode)}" ${F.kode?'readonly':'placeholder="TBR - 0001"'} autocomplete="off">`)}${f('Nama barang',`<input id="i-nama" value="${esc(p.nama||'')}" autocomplete="off">`)}</div>
     ${F.kode?'':'<p class="mut ket">Untuk kelompok baru, ketik singkatannya saja, misalnya TBR. Nomornya dibuat otomatis.</p>'}
     <div class="grid">${f('Harga jual (Rp)',uang('i-jual',p.jual))}${f('HPP (Rp)',uang('i-hpp',p.hpp))}${f('Harga jual marketplace (Rp)',uang('i-mp',p.mp))}</div><p class="lengkap" id="mg"></p>
-    <details ${p.proses.length?'open':''}><summary>Proses produksi<span class="jm" id="jp"></span></summary><div class="prs">${A.proses.map(x=>`<label class="f c"><input type="checkbox" data-proses="${esc(x)}" ${p.proses.includes(x)?'checked':''}>${esc(x)}</label>`).join('')}</div></details></div>${F.kode?'':'<div class="ada" id="ada"></div>'}</div>
+    <details ${p.proses.length?'open':''}><summary>Proses produksi<span class="jm" id="jp"></span></summary><div class="prs">${PR().map(x=>`<label class="f c"><input type="checkbox" data-proses="${esc(x)}" ${p.proses.includes(x)?'checked':''}>${esc(x)}</label>`).join('')}</div></details></div>${F.kode?'':'<div class="ada" id="ada"></div>'}</div>
     <p class="salah" id="salah" role="alert"></p><div class="kaki">${F.kode?'':'<button type="submit" value="lagi">Simpan &amp; tambah lagi</button>'}<button type="submit" class="u" id="simpan">Simpan</button></div>`},
   ada(F){const w=$('ada');if(!w)return;const k=v('i-kode'),d=k?depan(/\d$/.test(k)?k:k+'0'):'',n=nk(v('i-nama')),kata=v('i-nama').toLowerCase().split(/\s+/).filter(x=>x.length>2);
     const mirip=n.length>2?S.produk.map(p=>[p,nk(p.nama)===n?99:kata.filter(x=>p.nama.toLowerCase().includes(x)).length]).filter(x=>x[1]&&x[1]>=Math.max(1,Math.ceil(kata.length*.6))).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]):[];
@@ -494,9 +547,9 @@ document.addEventListener('change',e=>{if(st.F?.k==='produk'){if(e.target.id==='
 const angka=x=>{if(typeof x==='number')return x;const s=String(x||'').replace(/rp|\s/gi,'');if(!s||s==='-')return 0;if(/^\d{1,3}([.,]\d{3})+$/.test(s))return +s.replace(/[.,]/g,'');if(/^\d+([.,]\d{1,2})?$/.test(s))return +s.replace(',','.');return /^\d{1,3}(\.\d{3})+,\d+$/.test(s)?+s.replace(/\./g,'').replace(',','.'):/^\d{1,3}(,\d{3})+\.\d+$/.test(s)?+s.replace(/,/g,''):NaN};
 const NAMA={jual:'Harga jual',hpp:'HPP',mp:'Harga marketplace'};
 ERP.impor.produk={judul:'Database Produk',sheet:['Database Produk','Produk'],wajib:['Nama Barang','Kode Produk'],file:'template-produk-becuanda.xlsx',
-  periksa(R){const kol={nama:'Nama Barang',kode:'Kode Produk',jual:'Harga Jual',hpp:'HPP',mp:'Harga Jual Marketplace'};A.proses.forEach((x,i)=>kol['x'+i]=x);const T=ERP.bacaTabel(R,kol,this.wajib);if(!T)return null;
+  periksa(R){const kol={nama:'Nama Barang',kode:'Kode Produk',jual:'Harga Jual',hpp:'HPP',mp:'Harga Jual Marketplace'};PR().forEach((x,i)=>kol['x'+i]=x);const T=ERP.bacaTabel(R,kol,this.wajib);if(!T)return null;
     const ada=new Map(),out=[];let kosong=0;for(const b of T.baris){const kode=String(b.kode).trim(),nama=String(b.nama).trim();if(!kode&&!nama)continue;if(kode&&!nama){kosong++;continue}
-      const isi={kode,nama,proses:A.proses.filter((x,i)=>/^(true|1|ya|v|x)$/i.test(String(b['x'+i])))},ket=[];if(!kode)ket.push('Kode kosong');else if(kode.length>40||!/^[A-Za-z0-9 ._\/-]+$/.test(kode))ket.push('Format kode belum benar');if(nama.length>200)ket.push('Nama terlalu panjang');
+      const isi={kode,nama,proses:PR().filter((x,i)=>/^(true|1|ya|v|x)$/i.test(String(b['x'+i])))},ket=[];if(!kode)ket.push('Kode kosong');else if(kode.length>40||!/^[A-Za-z0-9 ._\/-]+$/.test(kode))ket.push('Format kode belum benar');if(nama.length>200)ket.push('Nama terlalu panjang');
       for(const k in NAMA){isi[k]=angka(b[k]);if(!(isi[k]>=0)){ket.push(`${NAMA[k]} bukan angka: ${b[k]}`)}}
       const q=kunci(kode);if(kode&&ada.has(q))ket.push(`Kode sama dengan baris ${ada.get(q)}`);else ada.set(q,b.no);
       let status='baru';const l=S.P.get(q);if(ket.length)status='salah';else if(l){for(const k in NAMA)if(T.ix[k]>=0&&l[k]!==isi[k])ket.push(`${NAMA[k]}: ${rp(l[k])} → ${rp(isi[k])}`);if(nk(l.nama)!==nk(nama))ket.push(`Nama: ${l.nama} → ${nama}`);if(T.ix.x0>=0&&l.proses.join()!==isi.proses.join())ket.push('Proses produksi berbeda');status=ket.length?'ubah':'sama';isi.kode=l.kode;for(const k in NAMA)if(T.ix[k]<0)isi[k]=l[k];if(T.ix.x0<0)isi.proses=l.proses}
@@ -504,7 +557,7 @@ ERP.impor.produk={judul:'Database Produk',sheet:['Database Produk','Produk'],waj
       out.push({no:b.no,kode,nama,status,ket,isi})}
     return out.length||kosong?{baris:out,kosong}:{baris:[],kosong:0}},
   simpan(l){const isi={},balik={};for(const b of l){const k=kunci(b.isi.kode),x=S.P.get(k);isi[k]={...b.isi,hapus:false,buat:!x};balik[k]=x?salin(x):{hapus:true}}return simpan(DOK,{produk:isi},`${N(l.length)} produk diimport.`,()=>simpan(DOK,{produk:balik},'Import dibatalkan.'))},
-  template(){return[['Database Produk',[['Database Produk'],['Produk'],['Nama Barang','Kode Produk',...A.proses,'Harga Jual','HPP','Harga Jual Marketplace'],['Contoh Produk (hapus baris ini)','CTH - 0001',...A.proses.map(()=>false),135000,65000,225000]]]]}};
+  template(){return[['Database Produk',[['Database Produk'],['Produk'],['Nama Barang','Kode Produk',...PR(),'Harga Jual','HPP','Harga Jual Marketplace'],['Contoh Produk (hapus baris ini)','CTH - 0001',...PR().map(()=>false),135000,65000,225000]]]]}};
 }
 
 </script>

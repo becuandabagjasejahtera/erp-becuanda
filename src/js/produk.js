@@ -2,6 +2,8 @@
 {
 const{$,esc,N,num,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,csv}=ERP;
 const DOK='master/produk', PER=100;
+// di web, daftar proses = judul kolom di sheet; di versi Claude, dari halaman Proses Produksi
+const PR=()=>st.doc['master/proses']?.isi?.proses?ERP.halaman.proses.daftar():A.proses;
 let A=null, S, ui={cari:'',kel:'',cek:'',urut:'',turun:false,hlm:0};
 const rapat=k=>String(k).toUpperCase().replace(/\s+/g,'');
 const kunci=k=>'p'+rapat(k).replace(/[^A-Z0-9]/g,c=>'_'+c.charCodeAt(0).toString(16));   // TBR - 0001 -> pTBR_2d0001
@@ -18,7 +20,7 @@ const th=(k,t,r)=>`<th class="${r?'r':''}" ${ui.urut===k?`aria-sort="${ui.turun?
 const teksMargin=p=>{const m=margin(p);return m===null?'<span class="mut">–</span>':`<span class="${m<=0?'neg':''}">${N(m)} <small class="ps">${persen(p)}%</small></span>`};
 const baris=p=>`<tr><td class="kdp">${esc(p.kode)}</td><td class="nmp"><b>${esc(p.nama)}</b></td><td class="r" data-l="Harga jual">${rp(p.jual)}</td><td class="r" data-l="HPP">${rp(p.hpp)}</td><td class="r" data-l="Margin">${teksMargin(p)}</td><td class="r" data-l="Marketplace">${rp(p.mp)}</td><td class="r" data-l="Proses" title="${esc(p.proses.join(', '))}">${p.proses.length||'–'}</td>
   <td class="kn"><button type="button" class="titik" data-a="titik" aria-label="Aksi ${esc(p.nama)}">⋯</button><template>${btn('pd-ubah','Ubah','',`data-k="${esc(p.kode)}"`)}${btn('pd-salin','Buat yang mirip','',`data-k="${esc(p.kode)}"`)}${btn('pd-hapus','Hapus','bhy',`data-k="${esc(p.kode)}"`)}</template></td></tr>`;
-halaman.produk={judul:'Database Produk',dok:DOK,siap:()=>!!A,
+halaman.produk={pakaiProses:n=>A?data().produk.filter(p=>p.proses.includes(n)).length:0,judul:'Database Produk',dok:DOK,siap:()=>!!A,
   async muat(){const r=await fetch('data/produk.json');if(!r.ok)throw 0;A=await r.json()},
   tampil(){S=data();const jm=S.produk.length;if(ui.kel&&!S.kel.some(k=>k[0]===ui.kel))ui.kel='';
     const alat=`<div class="aksi">${btn('pd-tambah',plus('Produk'),'u')}${jm?`<input id="q-pd" type="search" placeholder="Cari kode atau nama barang" aria-label="Cari produk" value="${esc(ui.cari)}">`:''}${btn('impor',ik('impor')+'Import','','data-k="produk"')}${st.dl&&jm?btn('pd-csv',ik('unduh')+'Unduh CSV'):''}</div>`;
@@ -32,7 +34,7 @@ halaman.produk={judul:'Database Produk',dok:DOK,siap:()=>!!A,
   input(t){if(t.id==='q-pd'){ui.cari=t.value;ui.hlm=0;render()}}};
 aksi['pd-cek']=b=>{ui.cek=b.dataset.k;ui.hlm=0;if(!ui.cek){ui.kel='';ui.cari=''}render()};aksi['pd-kel']=b=>{ui.kel=b.dataset.k;ui.hlm=0;render()};aksi['pd-hlm']=b=>{ui.hlm+=+b.dataset.k;render();scrollTo(0,0)};
 aksi['pd-urut']=b=>{const k=b.dataset.k;if(ui.urut!==k){ui.urut=k;ui.turun=false}else if(!ui.turun)ui.turun=true;else{ui.urut='';ui.turun=false}ui.hlm=0;render()};
-aksi['pd-csv']=()=>csv('produk-becuanda.csv',[['Nama Barang','Kode Produk',...A.proses,'Harga Jual','HPP','Harga Jual Marketplace'],...S.produk.map(p=>[p.nama,p.kode,...A.proses.map(x=>p.proses.includes(x)?'TRUE':'FALSE'),p.jual||'',p.hpp||'',p.mp||''])]);
+aksi['pd-csv']=()=>csv('produk-becuanda.csv',[['Nama Barang','Kode Produk',...PR(),'Harga Jual','HPP','Harga Jual Marketplace'],...S.produk.map(p=>[p.nama,p.kode,...PR().map(x=>p.proses.includes(x)?'TRUE':'FALSE'),p.jual||'',p.hpp||'',p.mp||''])]);
 const tulis=(k,isi,ok,undo)=>simpan(DOK,{produk:{[kunci(k)]:isi}},ok,undo), salin=p=>Object.fromEntries(KOL.map(k=>[k,p[k]])), ambil=k=>S.P.get(kunci(k));
 aksi['pd-hapus']=b=>{const p=salin(ambil(b.dataset.k));tulis(p.kode,{hapus:true},`${p.nama} dihapus.`,()=>tulis(p.kode,{...p,hapus:false},'Produk dikembalikan.'))};
 aksi['pd-tambah']=()=>{if(bisa())bukaForm('produk',{awal:ui.kel&&ui.kel!=='Lainnya'?ui.kel:''})};aksi['pd-ubah']=b=>{if(bisa())bukaForm('produk',{kode:b.dataset.k})};
@@ -52,7 +54,7 @@ form.produk={
     <div class="grid kdnm">${f('Kode produk',`<input id="i-kode" value="${esc(kode)}" ${F.kode?'readonly':'placeholder="TBR - 0001"'} autocomplete="off">`)}${f('Nama barang',`<input id="i-nama" value="${esc(p.nama||'')}" autocomplete="off">`)}</div>
     ${F.kode?'':'<p class="mut ket">Untuk kelompok baru, ketik singkatannya saja, misalnya TBR. Nomornya dibuat otomatis.</p>'}
     <div class="grid">${f('Harga jual (Rp)',uang('i-jual',p.jual))}${f('HPP (Rp)',uang('i-hpp',p.hpp))}${f('Harga jual marketplace (Rp)',uang('i-mp',p.mp))}</div><p class="lengkap" id="mg"></p>
-    <details ${p.proses.length?'open':''}><summary>Proses produksi<span class="jm" id="jp"></span></summary><div class="prs">${A.proses.map(x=>`<label class="f c"><input type="checkbox" data-proses="${esc(x)}" ${p.proses.includes(x)?'checked':''}>${esc(x)}</label>`).join('')}</div></details></div>${F.kode?'':'<div class="ada" id="ada"></div>'}</div>
+    <details ${p.proses.length?'open':''}><summary>Proses produksi<span class="jm" id="jp"></span></summary><div class="prs">${PR().map(x=>`<label class="f c"><input type="checkbox" data-proses="${esc(x)}" ${p.proses.includes(x)?'checked':''}>${esc(x)}</label>`).join('')}</div></details></div>${F.kode?'':'<div class="ada" id="ada"></div>'}</div>
     <p class="salah" id="salah" role="alert"></p><div class="kaki">${F.kode?'':'<button type="submit" value="lagi">Simpan &amp; tambah lagi</button>'}<button type="submit" class="u" id="simpan">Simpan</button></div>`},
   // produk yang sudah ada: yang namanya mirip di atas, lalu yang sekelompok dengan kode yang sedang diisi
   ada(F){const w=$('ada');if(!w)return;const k=v('i-kode'),d=k?depan(/\d$/.test(k)?k:k+'0'):'',n=nk(v('i-nama')),kata=v('i-nama').toLowerCase().split(/\s+/).filter(x=>x.length>2);
@@ -80,9 +82,9 @@ document.addEventListener('change',e=>{if(st.F?.k==='produk'){if(e.target.id==='
 const angka=x=>{if(typeof x==='number')return x;const s=String(x||'').replace(/rp|\s/gi,'');if(!s||s==='-')return 0;if(/^\d{1,3}([.,]\d{3})+$/.test(s))return +s.replace(/[.,]/g,'');if(/^\d+([.,]\d{1,2})?$/.test(s))return +s.replace(',','.');return /^\d{1,3}(\.\d{3})+,\d+$/.test(s)?+s.replace(/\./g,'').replace(',','.'):/^\d{1,3}(,\d{3})+\.\d+$/.test(s)?+s.replace(/,/g,''):NaN};
 const NAMA={jual:'Harga jual',hpp:'HPP',mp:'Harga marketplace'};
 ERP.impor.produk={judul:'Database Produk',sheet:['Database Produk','Produk'],wajib:['Nama Barang','Kode Produk'],file:'template-produk-becuanda.xlsx',
-  periksa(R){const kol={nama:'Nama Barang',kode:'Kode Produk',jual:'Harga Jual',hpp:'HPP',mp:'Harga Jual Marketplace'};A.proses.forEach((x,i)=>kol['x'+i]=x);const T=ERP.bacaTabel(R,kol,this.wajib);if(!T)return null;
+  periksa(R){const kol={nama:'Nama Barang',kode:'Kode Produk',jual:'Harga Jual',hpp:'HPP',mp:'Harga Jual Marketplace'};PR().forEach((x,i)=>kol['x'+i]=x);const T=ERP.bacaTabel(R,kol,this.wajib);if(!T)return null;
     const ada=new Map(),out=[];let kosong=0;for(const b of T.baris){const kode=String(b.kode).trim(),nama=String(b.nama).trim();if(!kode&&!nama)continue;if(kode&&!nama){kosong++;continue}
-      const isi={kode,nama,proses:A.proses.filter((x,i)=>/^(true|1|ya|v|x)$/i.test(String(b['x'+i])))},ket=[];if(!kode)ket.push('Kode kosong');else if(kode.length>40||!/^[A-Za-z0-9 ._\/-]+$/.test(kode))ket.push('Format kode belum benar');if(nama.length>200)ket.push('Nama terlalu panjang');
+      const isi={kode,nama,proses:PR().filter((x,i)=>/^(true|1|ya|v|x)$/i.test(String(b['x'+i])))},ket=[];if(!kode)ket.push('Kode kosong');else if(kode.length>40||!/^[A-Za-z0-9 ._\/-]+$/.test(kode))ket.push('Format kode belum benar');if(nama.length>200)ket.push('Nama terlalu panjang');
       for(const k in NAMA){isi[k]=angka(b[k]);if(!(isi[k]>=0)){ket.push(`${NAMA[k]} bukan angka: ${b[k]}`)}}
       const q=kunci(kode);if(kode&&ada.has(q))ket.push(`Kode sama dengan baris ${ada.get(q)}`);else ada.set(q,b.no);
       let status='baru';const l=S.P.get(q);if(ket.length)status='salah';else if(l){for(const k in NAMA)if(T.ix[k]>=0&&l[k]!==isi[k])ket.push(`${NAMA[k]}: ${rp(l[k])} → ${rp(isi[k])}`);if(nk(l.nama)!==nk(nama))ket.push(`Nama: ${l.nama} → ${nama}`);if(T.ix.x0>=0&&l.proses.join()!==isi.proses.join())ket.push('Proses produksi berbeda');status=ket.length?'ubah':'sama';isi.kode=l.kode;for(const k in NAMA)if(T.ix[k]<0)isi[k]=l[k];if(T.ix.x0<0)isi.proses=l.proses}
@@ -90,5 +92,5 @@ ERP.impor.produk={judul:'Database Produk',sheet:['Database Produk','Produk'],waj
       out.push({no:b.no,kode,nama,status,ket,isi})}
     return out.length||kosong?{baris:out,kosong}:{baris:[],kosong:0}},
   simpan(l){const isi={},balik={};for(const b of l){const k=kunci(b.isi.kode),x=S.P.get(k);isi[k]={...b.isi,hapus:false,buat:!x};balik[k]=x?salin(x):{hapus:true}}return simpan(DOK,{produk:isi},`${N(l.length)} produk diimport.`,()=>simpan(DOK,{produk:balik},'Import dibatalkan.'))},
-  template(){return[['Database Produk',[['Database Produk'],['Produk'],['Nama Barang','Kode Produk',...A.proses,'Harga Jual','HPP','Harga Jual Marketplace'],['Contoh Produk (hapus baris ini)','CTH - 0001',...A.proses.map(()=>false),135000,65000,225000]]]]}};
+  template(){return[['Database Produk',[['Database Produk'],['Produk'],['Nama Barang','Kode Produk',...PR(),'Harga Jual','HPP','Harga Jual Marketplace'],['Contoh Produk (hapus baris ini)','CTH - 0001',...PR().map(()=>false),135000,65000,225000]]]]}};
 }

@@ -157,7 +157,7 @@ function catat_(menu, ringkas) {
   if (!ringkas.length) return;
   var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(LOG);
   if (!sh) { sh = ss.insertSheet(LOG, ss.getNumSheets()); sh.appendRow(['Waktu', 'Pengguna', 'Menu', 'Perubahan']); sh.setFrozenRows(1); }
-  var siapa = ''; try { siapa = Session.getActiveUser().getEmail(); } catch (e) { }
+  var siapa = ''; try { siapa = Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail(); } catch (e) { }
   sh.appendRow([new Date(), siapa || 'Tidak diketahui', menu, aman_(ringkas.slice(0, 20).join('; ') + (ringkas.length > 20 ? '; dan ' + (ringkas.length - 20) + ' lainnya' : ''))]);
 }
 
@@ -226,4 +226,77 @@ function tulisProduk_(sh, ubah, l) {
   if (!baru.length) return;
   var a = Math.min.apply(null, baru), z = Math.max.apply(null, baru), f = sh.getRange(AWAL + a, 29, z - a + 1, 1).getFormulas(); // rumus barcode
   baru.forEach(function (i) { if (!f[i - a][0]) sh.getRange(AWAL + i, 29).setFormula('="*"&B' + (AWAL + i) + '&"*"'); });
+}
+
+// ========== Proses Produksi ==========
+// Sheet Nama Proses: A no, B nama, D gabungan (rumus). Judul kolom C3 sampai AB3 di Database Produk dan daftar I5 di database_harga_makloon mengikuti sheet ini.
+var PROSES = 'Nama Proses', MAKLOON = 'database_harga_makloon', MAKS_PROSES = 26;
+function muatProses() { return JSON.stringify({ proses: bacaProses_(sheetProses_()) }); }
+function simpanProses(isi) {
+  return terkunci_(function () {
+    var ubah = JSON.parse(isi).proses || {}, sh = sheetProses_(), lama = bacaProses_(sh), ringkas = [], dari = {};
+    lama.forEach(function (p) { dari['x' + p.kode] = penuhProses_(p); });
+    Object.keys(ubah).forEach(function (k) { var u = ubah[k]; if (u.cek && !lama.some(function (p) { return 'x' + p.kode === k && p.nama === u.cek; })) throw new Error('Daftar proses baru saja diubah orang lain. Muat ulang halaman, lalu coba lagi.'); });
+    var baru = terapkan_(lama, ubah, function (p) { return 'x' + p.kode; }, ringkas, periksaNamaProses_);
+    var kode = {}, nama = {};
+    baru.forEach(function (p) {
+      p.nama = teks_(p.nama); p.asal = dari[p.kunci || 'x' + p.kode] || '';
+      if (kode[p.kode]) throw new Error('No ' + p.kode + ' dipakai dua kali.'); kode[p.kode] = 1;
+      if (nama[p.nama.toLowerCase()]) throw new Error('Nama proses ' + p.nama + ' dipakai dua kali.'); nama[p.nama.toLowerCase()] = 1;
+    });
+    if (baru.length > MAKS_PROSES) throw new Error('Maksimal ' + MAKS_PROSES + ' proses.');
+    baru.sort(function (a, b) { var x = a.kode.split('_'), y = b.kode.split('_'); return x[0] - y[0] || (x[1] || 0) - (y[1] || 0); });
+    var makloon = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(MAKLOON), nm = makloon ? Math.max(0, makloon.getLastRow() - 4) : 0, tarif = nm ? makloon.getRange(5, 5, nm, 1).getValues() : [];
+    prosesDiProduk_(baru, tarif); // diperiksa dulu, baru semuanya ditulis
+    tulisProses_(sh, baru);
+    if (makloon) {
+      var ke = {}, ganti = false; baru.forEach(function (p) { if (p.asal) ke[p.asal] = penuhProses_(p); });
+      tarif.forEach(function (r) { var t = ke[teks_(r[0])]; if (t && t !== r[0]) { r[0] = t; ganti = true; } });
+      var daftar = []; for (var i = 0; i < MAKS_PROSES; i++) daftar.push([baru[i] ? aman_(penuhProses_(baru[i])) : '']);
+      if (makloon.getMaxRows() < 4 + MAKS_PROSES) makloon.insertRowsAfter(makloon.getMaxRows(), MAKS_PROSES);
+      makloon.getRange(5, 9, MAKS_PROSES, 1).setValues(daftar); SpreadsheetApp.flush();
+      if (ganti) makloon.getRange(5, 5, nm, 1).setValues(tarif.map(function (r) { return [aman_(r[0])]; }));
+    }
+    catat_('Proses Produksi', ringkas);
+    SpreadsheetApp.flush();
+    return JSON.stringify({ proses: bacaProses_(sh) });
+  });
+}
+function penuhProses_(p) { return p.kode + '_' + teks_(p.nama); }
+function sheetProses_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PROSES);
+  if (!sh) throw new Error('Sheet Nama Proses tidak ditemukan.');
+  if (teks_(sh.getRange(3, 1).getValue()) !== 'No' || teks_(sh.getRange(3, 2).getValue()) !== 'Nama Proses') throw new Error('Judul kolom sheet Nama Proses berubah. No harus di A3 dan Nama Proses di B3.');
+  return sh;
+}
+function bacaProses_(sh) {
+  return sh.getRange(AWAL, 1, Math.max(1, sh.getLastRow() - AWAL + 1), 2).getValues().filter(function (r) { return teks_(r[0]) && teks_(r[1]); }).map(function (r) { return { kode: teks_(r[0]), nama: teks_(r[1]) }; });
+}
+function periksaNamaProses_(p) {
+  if (!/^[1-9]\d?(_\d{2})?$/.test(p.kode || '')) throw new Error('No proses harus seperti 4 atau 4_01.');
+  if (!teks_(p.nama) || String(p.nama).length > 60) throw new Error('Nama proses kosong atau terlalu panjang.');
+}
+function tulisProses_(sh, l) {
+  var lama = 0, n = l.length;
+  sh.getRange(AWAL, 1, Math.max(1, sh.getLastRow() - AWAL + 1), 2).getValues().forEach(function (r, i) { if (teks_(r[0]) || teks_(r[1])) lama = i + 1; });
+  if (n) {
+    sh.getRange(AWAL, 1, n, 2).setValues(l.map(function (p) { return [aman_(p.kode), aman_(p.nama)]; }));
+    sh.getRange(AWAL, 4, n, 1).setFormulas(l.map(function (p, i) { return ['=A' + (AWAL + i) + '&"_"&B' + (AWAL + i)]; }));
+  }
+  if (lama > n) { sh.getRange(AWAL + n, 1, lama - n, 2).clearContent(); sh.getRange(AWAL + n, 4, lama - n, 1).clearContent(); }
+}
+/** Menata ulang kolom proses di Database Produk. Centang setiap produk ikut pindah ke kolom proses yang sama. */
+function prosesDiProduk_(baru, tarif) {
+  var sh = sheetProduk_(), j = judulProses_(sh), n = barisProduk_(sh), v = n ? sh.getRange(AWAL, 3, n, MAKS_PROSES).getValues() : [], i;
+  var tetap = {}; baru.forEach(function (p) { if (p.asal) tetap[p.asal] = 1; });
+  j.forEach(function (x, k) {
+    if (!x || tetap[x]) return;
+    var jumlah = v.filter(function (r) { return r[k] === true; }).length;
+    if (jumlah) throw new Error('Proses ' + x + ' masih dipakai ' + jumlah + ' produk, jadi tidak bisa dihapus.');
+    if (tarif.some(function (r) { return teks_(r[0]) === x; })) throw new Error('Proses ' + x + ' masih dipakai di harga makloon, jadi tidak bisa dihapus.');
+  });
+  var judul = [], asal = [];
+  for (i = 0; i < MAKS_PROSES; i++) { judul.push(baru[i] ? aman_(penuhProses_(baru[i])) : ''); asal.push(baru[i] && baru[i].asal ? j.indexOf(baru[i].asal) : -1); }
+  sh.getRange(3, 3, 1, MAKS_PROSES).setValues([judul]);
+  if (n && asal.some(function (x, k) { return x !== k && (x >= 0 || j[k]); })) sh.getRange(AWAL, 3, n, MAKS_PROSES).setValues(v.map(function (r) { return asal.map(function (x) { return x >= 0 && r[x] === true; }); }));
 }
