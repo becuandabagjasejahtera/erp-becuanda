@@ -177,7 +177,7 @@ table,.pohon,.pratinjau table{font-size:13px}th{font-size:12.5px;padding-block:6
 .op small{margin-left:auto;color:var(--mut);font-weight:400;font-size:12.5px;padding-left:10px;text-align:right}.cust .al{min-width:180px}.cust td small{line-height:1.3}
 #wil .ddp{top:auto;bottom:calc(100% + 4px)}
 #simpanan{font-size:13px;font-weight:600;color:var(--aks);background:light-dark(#e9eeff,#1d2748);border-radius:99px;padding:4px 12px}
-.logo.merek{display:block;padding:14px 14px 10px}.logo.merek svg{display:block;width:100%;height:auto;fill:currentColor;stroke:none;margin:0}.logo.merek small{display:block;margin-top:8px}
+.logo.merek{display:block;padding:13px 14px 11px}.logo.merek b{font-size:25px;font-weight:800;letter-spacing:.035em;line-height:1.1}.logo.merek small{display:block;margin-top:3px}
 /* pembelian */
 .pr .brg{min-width:240px;line-height:1.45}.pr .nmb{color:var(--aks);font-variant-numeric:tabular-nums;white-space:nowrap}.nop{white-space:nowrap}.pr tbody td{padding-block:6px!important}
 .rinci{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 18px;margin:0 0 14px}.rinci dt{color:var(--mut);font-size:13px}.rinci dd{margin:2px 0 0;font-weight:600}
@@ -227,3 +227,5 @@ dialog:has(.gerak){width:min(1240px,calc(100vw - 20px))}
 @media(max-width:640px){.bkl th:first-child,.bkl td:first-child{min-width:120px;max-width:150px;font-size:13px}.bkt .cfk{min-width:0}}
 .kpi.kasb>button{display:block}.kpi.kasb .angka{margin-top:2px}.bkt .akk{min-width:150px}.bkt td:nth-child(2):empty{padding-right:0}
 @media(max-width:640px){.bkt .akk,.bkt .ktr{min-width:0}.kpi.kasb{grid-template-columns:1fr 1fr;gap:8px}.kpi.kasb>button{padding:10px 12px}.kpi.kasb .angka{font-size:17px}}
+.cfo{background:var(--pan);border-radius:9px;padding:7px 11px;min-height:36px;font-weight:500}.cfo small{display:block;color:var(--mut);font-size:12.5px}
+@media(max-width:960px){.cfo{min-height:44px;padding:11px 12px}}

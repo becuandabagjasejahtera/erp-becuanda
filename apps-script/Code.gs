@@ -9,7 +9,7 @@ var COA = 'COA', AWAL = 4, LOG = 'Log ERP';
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('ERP BECUANDA')
+    .setTitle('BECUANDA System')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -19,7 +19,7 @@ function induk_() {
   if (INDUK_) return INDUK_;
   var ss = null, p = PropertiesService.getScriptProperties(), id = p.getProperty('FILE_01'); try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) {}
   if (ss) { if (id !== ss.getId()) p.setProperty('FILE_01', ss.getId()); }
-  else if (!id) throw new Error('Buka ERP lewat link lama satu kali dulu, supaya file 01 dikenali.');
+  else if (!id) throw new Error('Buka web lewat link lama satu kali dulu, supaya file 01 dikenali.');
   else try { ss = SpreadsheetApp.openById(id); } catch (e) { throw new Error('File 01 tidak bisa dibuka. Pastikan akun ini punya akses Editor ke file itu.'); }
   return INDUK_ = ss;
 }
