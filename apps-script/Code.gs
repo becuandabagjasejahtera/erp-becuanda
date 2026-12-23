@@ -1008,13 +1008,14 @@ function simpanRetur(isi) {
 // ========== Penjualan: Non Marketplace ==========
 // File 06. Penjualan (Link Data baris "Sales Order"), sheet SO Non Marketplace. Satu baris satu barang. Kolom Sumber: Manual, atau POS kalau nanti dari kasir.
 // Pesanan belum menjadi jurnal.
-var JUDUL_SO = ['Nomor SO', 'Tanggal', 'Channel Penjualan', 'Kode Customer', 'Nama Customer', 'Kode Produk', 'Nama Barang', 'Qty', 'Satuan', 'Harga / Unit', 'Diskon / Unit', 'Total Bruto', 'Total Diskon', 'Total Netto', 'Metode Pembayaran', 'Catatan', 'Sumber', 'Status'];
+var JUDUL_SO = ['Nomor SO', 'Tanggal', 'Channel Penjualan', 'Kode Customer', 'Nama Customer', 'Kode Produk', 'Nama Barang', 'Qty', 'Satuan', 'Harga / Unit', 'Diskon / Unit', 'Total Bruto', 'Total Diskon', 'Total Netto', 'PPN %', 'PPN', 'Total', 'Metode Pembayaran', 'Catatan', 'Sumber', 'Status'];
 var BAYAR_SO = ['Cash', 'QRIS', 'Transfer', 'Debit', 'Tempo'];
 function bacaSo_(ss) {
   return bacaBaris_(ss, 'SO Non Marketplace', JUDUL_SO, function (r, tz) { return {
-    x: { tanggal: tanggal_(r[1], tz), channel: teks_(r[2]), ck: teks_(r[3]), customer: teks_(r[4]), bayar: teks_(r[14]), catatan: teks_(r[15]), sumber: teks_(r[16]) || 'Manual', status: teks_(r[17]) === 'Batal' ? 'Batal' : 'Baru' },
-    b: { kode: teks_(r[5]), nama: teks_(r[6]), qty: Number(r[7]) || 0, satuan: teks_(r[8]), harga: Number(r[9]) || 0, diskon: Number(r[10]) || 0 } }; });
+    x: { tanggal: tanggal_(r[1], tz), channel: teks_(r[2]), ck: teks_(r[3]), customer: teks_(r[4]), bayar: teks_(r[17]), catatan: teks_(r[18]), sumber: teks_(r[19]) || 'Manual', status: teks_(r[20]) === 'Batal' ? 'Batal' : 'Baru' },
+    b: { kode: teks_(r[5]), nama: teks_(r[6]), qty: Number(r[7]) || 0, satuan: teks_(r[8]), harga: Number(r[9]) || 0, diskon: Number(r[10]) || 0, ppnp: Number(r[14]) || 0 } }; });
 }
+function hitungSo_(b) { var br = Math.round(b.qty * b.harga), ds = Math.round(b.qty * b.diskon); return { bruto: br, diskon: ds, netto: br - ds, ppn: Math.round((br - ds) * b.ppnp / 100) }; } // sama dengan hitung di web (src/js/so.js)
 function kirimSo_(l) { return JSON.stringify({ so: polos_(l, ['nomor', 'tanggal', 'channel', 'ck', 'customer', 'bayar', 'catatan', 'sumber', 'status', 'barang']) }); }
 function muatSo() { return kirimSo_(bacaSo_(fileLuar_('Sales Order')).l); }
 function simpanSo(isi) {
@@ -1030,14 +1031,14 @@ function simpanSo(isi) {
       } else {
         if (!u.buat && x.status === 'Batal') throw new Error(x.nomor + ' sudah dibatalkan, jadi tidak bisa diubah.');
         var c = { nomor: teks_(u.nomor), tanggal: teks_(u.tanggal), channel: teks_(u.channel), ck: teks_(u.ck), customer: teks_(u.customer), bayar: teks_(u.bayar), catatan: teks_(u.catatan), sumber: u.buat ? 'Manual' : x.sumber, status: 'Baru', baris: u.buat ? [] : x.baris,
-          barang: u.barang.map(function (b) { return { kode: teks_(b.kode), nama: teks_(b.nama), qty: b.qty, satuan: teks_(b.satuan), harga: b.harga, diskon: b.diskon || 0 }; }) };
+          barang: u.barang.map(function (b) { return { kode: teks_(b.kode), nama: teks_(b.nama), qty: b.qty, satuan: teks_(b.satuan), harga: b.harga, diskon: b.diskon || 0, ppnp: b.ppnp || 0 }; }) };
         periksaSo_(c);
         if (u.buat) { c.nomor = nomorUrut_('SO', c.tanggal, c.nomor, l); l.push(c); } else l[l.indexOf(x)] = c;
         while (c.baris.length > c.barang.length) tulis[c.baris.pop()] = null;
         while (c.baris.length < c.barang.length) c.baris.push(++d.akhir);
         x = c; ringkas.push((u.buat ? 'Tambah ' : 'Ubah ') + c.nomor + ' (' + (c.customer || 'Umum') + ', ' + c.barang.length + ' barang)');
       }
-      x.barang.forEach(function (b, i) { var br = Math.round(b.qty * b.harga), ds = Math.round(b.qty * b.diskon); tulis[x.baris[i]] = [aman_(x.nomor), Utilities.parseDate(x.tanggal, d.tz, 'yyyy-MM-dd'), aman_(x.channel), aman_(x.ck), aman_(x.customer), aman_(b.kode), aman_(b.nama), b.qty, aman_(b.satuan), b.harga, b.diskon || '', br, ds || '', br - ds, aman_(x.bayar), aman_(x.catatan), aman_(x.sumber), x.status]; });
+      x.barang.forEach(function (b, i) { var h = hitungSo_(b); tulis[x.baris[i]] = [aman_(x.nomor), Utilities.parseDate(x.tanggal, d.tz, 'yyyy-MM-dd'), aman_(x.channel), aman_(x.ck), aman_(x.customer), aman_(b.kode), aman_(b.nama), b.qty, aman_(b.satuan), b.harga, b.diskon || '', h.bruto, h.diskon || '', h.netto, b.ppnp || '', h.ppn || '', h.netto + h.ppn, aman_(x.bayar), aman_(x.catatan), aman_(x.sumber), x.status]; });
     });
     tulisPeta_(d.sh, tulis, JUDUL_SO.length);
     catat_('Pesanan Non Marketplace', ringkas);
@@ -1052,7 +1053,7 @@ function periksaSo_(c) {
   if (BAYAR_SO.indexOf(c.bayar) < 0) throw new Error('Metode pembayaran belum benar.');
   if (c.bayar === 'Tempo' && !c.ck) throw new Error('Pembayaran tempo harus memilih customer dari Database Customer.');
   if (!c.barang.length || c.barang.length > 300) throw new Error('Pesanan harus berisi 1 sampai 300 barang.');
-  c.barang.forEach(function (b) { if (!b.kode || !b.nama || !ok(b.qty, 1e9) || !b.qty || !ok(b.harga, 1e12) || !b.harga || !ok(b.diskon, b.harga)) throw new Error('Qty, harga, atau diskon ' + (b.nama || b.kode) + ' belum benar.'); });
+  c.barang.forEach(function (b) { if (!b.kode || !b.nama || !ok(b.qty, 1e9) || !b.qty || !ok(b.harga, 1e12) || !b.harga || !ok(b.diskon, b.harga) || !ok(b.ppnp, 100)) throw new Error('Qty, harga, diskon, atau PPN ' + (b.nama || b.kode) + ' belum benar.'); });
 }
 
 // ========== Penjualan: Marketplace ==========

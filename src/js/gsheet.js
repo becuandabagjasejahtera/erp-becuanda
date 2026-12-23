@@ -16,7 +16,7 @@ const dok=p=>{const k=p.split('/')[1],tulis=async isi=>terima(k,await kirim(k,is
 const unduh={async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}};
 globalThis.claude={use:async k=>k==='db'?{doc:dok}:k==='downloads'?unduh:null};
 // kembali ke tab ini: ambil perubahan yang diketik langsung di sheet
-const PERLU={stok:['masuk','keluar','retur'],keluar:['keluar','masuk','retur'],'keluar-produksi':['keluar','masuk','retur'],retur:['retur','masuk','keluar']};   // halaman gudang membaca beberapa sheet
+const PERLU={so:['so','masuk','keluar','retur'],stok:['masuk','keluar','retur'],keluar:['keluar','masuk','retur'],'keluar-produksi':['keluar','masuk','retur'],retur:['retur','masuk','keluar']};   // halaman gudang membaca beberapa sheet
 addEventListener('focus',()=>{const h=location.hash.slice(1);for(const k of PERLU[h]||[M[h]?h:'coa'])segarkan(k)});
 const segarkan=async k=>{const buka=()=>document.getElementById('dlg').open||TUNDA[k]?.length;if(!data[k]||Date.now()-kapan[k]<20000||buka())return;kapan[k]=Date.now();try{const s=await panggil('muat'+M[k]);if(!buka())await terima(k,s)}catch{}};
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a){e.preventDefault();location.hash=a.getAttribute('href')}});

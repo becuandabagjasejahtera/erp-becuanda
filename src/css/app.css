@@ -206,3 +206,4 @@ table,.pohon,.pratinjau table{font-size:13px}th{font-size:12.5px;padding-block:6
 @media(max-width:640px){.kbk{flex-wrap:wrap}.kbn{flex:1 1 calc(100% - 50px)}.kbk .bulat{order:-1;margin-left:auto}.kbn{order:-2}.lots thead{display:none}.lots tr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line)}.lots td{border:0;padding:0}.lots td.r{text-align:left}.lots td[data-l]{grid-column:1;font-size:13px}.lots td[data-l]::before{content:attr(data-l) ": ";color:var(--mut)}.lots td.r:last-child{grid-column:2;grid-row:1/4;align-self:center}}
 dialog:has(.gerak){width:min(1240px,calc(100vw - 20px))}
 .kpi.mpk .angka{font-size:17px}.cck td{vertical-align:middle}.cck input{width:100%;min-width:220px}.lbh.sb{display:inline;font-size:12px;font-weight:500}
+.stk td{vertical-align:top}.ltb{display:block;line-height:1.6}.ltb .tg{margin-right:8px}.ltb small{display:inline;margin-left:6px}
