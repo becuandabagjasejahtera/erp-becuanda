@@ -110,7 +110,7 @@ form.akun={
     if(acc==='Sub'&&F.kode&&S.P.get(F.kode).anak.length)return salah('Akun ini punya akun di bawahnya, jadi harus tetap Head Account.');
     if(!v('i-type2'))return salah('Pilih Type2.');
     const sama=S.akun.find(a=>a.kode!==kode&&a.account===acc&&nk(a.nama)===nk(nama));if(sama&&!F.tetap){F.tetap=true;return salah(`Nama ini sudah dipakai di ${sama.kode}. Klik Simpan lagi kalau memang benar.`)}
-    const lama=F.kode?salin(S.P.get(F.kode)):null,sub=acc==='Sub',isi={kode,nama,account:acc,type2:v('i-type2'),pos:v('i-pos'),saldo:v('i-saldo'),kasbank:sub&&$('i-kasbank').checked,awal:sub?num(v('i-awal')):0,cfd:sub?v('i-cfd'):lama?.cfd||'',cfk:sub?v('i-cfk'):lama?.cfk||'',analisis:sub?v('i-analisis'):lama?.analisis||'',hapus:false};
+    const lama=F.kode?salin(S.P.get(F.kode)):null,sub=acc==='Sub',isi={kode,nama,account:acc,type2:v('i-type2'),pos:v('i-pos'),saldo:v('i-saldo'),kasbank:sub&&$('i-kasbank').checked,awal:sub?num(v('i-awal')):0,cfd:sub?v('i-cfd'):lama?.cfd||'',cfk:sub?v('i-cfk'):lama?.cfk||'',analisis:sub?v('i-analisis'):lama?.analisis||'',hapus:false,buat:!lama};
     if(!await tulis(kode,isi,lama?'Perubahan tersimpan.':`${nama} tersimpan.`,()=>tulis(kode,lama||{hapus:true},lama?'Dikembalikan seperti semula.':'Akun baru dibatalkan.')))return;
     const induk=F.baru?kode:F.induk;ui.tutup=ui.tutup.filter(k=>!kode.startsWith(k));tutup();render();if(lagi){S=data();bukaForm('akun',{induk});$('i-nama')?.focus()}}};
 // ---- akun arus kas ----

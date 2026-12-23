@@ -1,6 +1,6 @@
 /**
  * ERP BECUANDA: penghubung web ERP dengan Google Sheets.
- * Dipasang di spreadsheet lewat Extensions > Apps Script.
+ * Dipasang di spreadsheet lewat Extensions > Apps Script. Dikirim otomatis dari GitHub, jangan diubah di sini.
  * Sheet COA: akun di kolom A sampai Q, akun arus kas di kolom R sampai U, data mulai baris 4.
  * Baris yang punya kode tetapi belum punya nama adalah slot kosong: tidak tampil di web, dan dipakai
  * saat akun dengan kode itu dibuat. Rumus, format, dan daftar pilihan di sheet tidak diubah.
@@ -17,18 +17,21 @@ function muatCoa() { return JSON.stringify(bacaCoa_(sheet_())); }
 
 /** isi: JSON {akun:{kunci:{...}}, cf:{id:{...}}} berisi perubahan saja. Mengembalikan data terbaru. */
 function simpanCoa(isi) {
-  var kunciTulis = LockService.getDocumentLock();
-  if (!kunciTulis.tryLock(20000)) throw new Error('Sedang ada yang menyimpan. Coba lagi sebentar.');
-  try {
+  return terkunci_(function () {
     var ubah = JSON.parse(isi), sh = sheet_(), d = bacaCoa_(sh), ringkas = [];
     if (ubah.cf) { d.cf = terapkan_(d.cf, ubah.cf, function (c) { return c.id; }, ringkas, periksaCf_); }
     if (ubah.akun) { d.akun = terapkan_(d.akun, ubah.akun, function (a) { return kunci_(a.kode); }, ringkas, function (a) { periksaAkun_(a, d); }); periksaKode_(d.akun); }
     if (ubah.cf) { tulisCf_(sh, ubah.cf, d.cf); SpreadsheetApp.flush(); }
     if (ubah.akun) tulisAkun_(sh, ubah.akun, d.akun);
-    catat_(ringkas);
+    catat_('COA', ringkas);
     SpreadsheetApp.flush();
     return JSON.stringify(bacaCoa_(sh));
-  } finally { kunciTulis.releaseLock(); }
+  });
+}
+function terkunci_(kerja) { // satu orang menyimpan pada satu waktu
+  var kunciTulis = LockService.getDocumentLock();
+  if (!kunciTulis.tryLock(20000)) throw new Error('Sedang ada yang menyimpan. Coba lagi sebentar.');
+  try { return kerja(); } finally { kunciTulis.releaseLock(); }
 }
 
 // ---------- baca ----------
@@ -61,8 +64,9 @@ function terapkan_(daftar, ubah, idDari, ringkas, periksa) {
   Object.keys(ubah).forEach(function (k) {
     var u = ubah[k], lama = peta[k];
     if (u.hapus) { if (lama) { ringkas.push('Hapus ' + lama.kode + ' ' + lama.nama); delete peta[k]; } return; }
+    if (u.buat && lama) throw new Error('Kode ' + lama.kode + ' baru saja dipakai untuk ' + lama.nama + '. Muat ulang halaman, lalu pakai kode lain.');
     var baru = {}; [lama || {}, u].forEach(function (o) { Object.keys(o).forEach(function (f) { baru[f] = o[f]; }); });
-    delete baru.hapus; periksa(baru);
+    delete baru.hapus; delete baru.buat; periksa(baru);
     if (!lama && urut.indexOf(k) < 0) urut.push(k);
     baru.kunci = k; peta[k] = baru; ringkas.push((lama ? 'Ubah ' : 'Tambah ') + baru.kode + ' ' + baru.nama);
   });
@@ -149,10 +153,77 @@ function tulisCf_(sh, ubah, l) {
     var b = AWAL + i, sel = sh.getRange(b, 20); if (teks_(baris[i][0])) sel.setFormula('=R' + b + '&" | "&S' + b); else sel.clearContent();
   });
 }
-function catat_(ringkas) {
+function catat_(menu, ringkas) {
   if (!ringkas.length) return;
   var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(LOG);
   if (!sh) { sh = ss.insertSheet(LOG, ss.getNumSheets()); sh.appendRow(['Waktu', 'Pengguna', 'Menu', 'Perubahan']); sh.setFrozenRows(1); }
   var siapa = ''; try { siapa = Session.getActiveUser().getEmail(); } catch (e) { }
-  sh.appendRow([new Date(), siapa || 'Tidak diketahui', 'COA', aman_(ringkas.slice(0, 20).join('; ') + (ringkas.length > 20 ? '; dan ' + (ringkas.length - 20) + ' lainnya' : ''))]);
+  sh.appendRow([new Date(), siapa || 'Tidak diketahui', menu, aman_(ringkas.slice(0, 20).join('; ') + (ringkas.length > 20 ? '; dan ' + (ringkas.length - 20) + ' lainnya' : ''))]);
+}
+
+// ========== Database Produk ==========
+// Kolom A nama, B kode, C sampai AB centang proses (nama proses di baris 3), AC barcode (rumus), AD harga jual, AE HPP, AF harga marketplace.
+var PRODUK = 'Database Produk';
+function muatProduk() { return JSON.stringify(bacaProduk_(sheetProduk_())); }
+function simpanProduk(isi) {
+  return terkunci_(function () {
+    var ubah = JSON.parse(isi).produk || {}, sh = sheetProduk_(), d = bacaProduk_(sh), ringkas = [];
+    d.produk = terapkan_(d.produk, ubah, function (p) { return kunciProduk_(p.kode); }, ringkas, function (p) { periksaProduk_(p, d.proses); });
+    tulisProduk_(sh, ubah, d.produk);
+    catat_('Database Produk', ringkas);
+    SpreadsheetApp.flush();
+    return JSON.stringify(bacaProduk_(sh));
+  });
+}
+function sheetProduk_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PRODUK);
+  if (!sh) throw new Error('Sheet Database Produk tidak ditemukan.');
+  var j = sh.getRange(3, 1, 1, 32).getValues()[0];
+  if (teks_(j[0]) !== 'Nama Barang' || teks_(j[1]) !== 'Kode Produk' || teks_(j[29]) !== 'Harga Jual' || teks_(j[30]) !== 'HPP' || teks_(j[31]) !== 'Harga Jual Marketplace') throw new Error('Judul kolom sheet Database Produk berubah. Nama Barang harus di A3, Kode Produk di B3, dan harga di AD3 sampai AF3.');
+  return sh;
+}
+function kunciProduk_(k) { return 'p' + String(k).toUpperCase().replace(/\s+/g, '').replace(/[^A-Z0-9]/g, function (c) { return '_' + c.charCodeAt(0).toString(16); }); }
+function judulProses_(sh) { return sh.getRange(3, 3, 1, 26).getValues()[0].map(teks_); }
+function barisProduk_(sh) { // baris terakhir yang berisi; rumus kosong di bawahnya tidak dihitung
+  var v = sh.getRange(AWAL, 1, Math.max(1, sh.getLastRow() - AWAL + 1), 2).getValues(), n = 0;
+  v.forEach(function (r, i) { if (teks_(r[0]) || teks_(r[1])) n = i + 1; });
+  return n;
+}
+function bacaProduk_(sh) {
+  var j = judulProses_(sh), n = barisProduk_(sh), v = n ? sh.getRange(AWAL, 1, n, 32).getValues() : [], produk = [];
+  v.forEach(function (r) {
+    if (!teks_(r[0]) || !teks_(r[1])) return;
+    produk.push({ kode: teks_(r[1]), nama: teks_(r[0]), proses: j.filter(function (x, i) { return x && r[2 + i] === true; }), jual: Number(r[29]) || 0, hpp: Number(r[30]) || 0, mp: Number(r[31]) || 0 });
+  });
+  return { produk: produk, proses: j.filter(String) };
+}
+function periksaProduk_(p, proses) {
+  var s = 'Produk ' + p.kode + ': ';
+  if (!/^[A-Za-z0-9 ._\/-]{1,40}$/.test(p.kode || '')) throw new Error(s + 'format kode belum benar.');
+  if (!teks_(p.nama) || String(p.nama).length > 200) throw new Error(s + 'nama kosong atau terlalu panjang.');
+  ['jual', 'hpp', 'mp'].forEach(function (k) { p[k] = p[k] || 0; if (typeof p[k] !== 'number' || !isFinite(p[k]) || p[k] < 0) throw new Error(s + 'harga harus angka dan tidak boleh minus.'); });
+  p.proses = p.proses || [];
+  p.proses.forEach(function (x) { if (proses.indexOf(x) < 0) throw new Error(s + 'proses "' + x + '" tidak ada di judul kolom sheet.'); });
+}
+function tulisProduk_(sh, ubah, l) {
+  var j = judulProses_(sh), kena = [], baru = [], peta = {}, ada = {}, n = barisProduk_(sh), kosong = 0;
+  var baris = n ? sh.getRange(AWAL, 1, n, 32).getValues() : [];
+  l.forEach(function (p) { peta[kunciProduk_(p.kode)] = p; });
+  baris.forEach(function (r) { if (teks_(r[1])) { var k = kunciProduk_(teks_(r[1])); if (!ada[k]) ada[k] = r; } });
+  Object.keys(ubah).forEach(function (k) {
+    var p = peta[k], r = ada[k];
+    if (!p) { if (r) { r[0] = r[1] = r[29] = r[30] = r[31] = ''; j.forEach(function (x, i) { r[2 + i] = false; }); kena.push(r); } return; }
+    if (!r) { // pakai baris kosong pertama, atau tambah di bawah
+      while (kosong < baris.length && (teks_(baris[kosong][0]) || teks_(baris[kosong][1]))) kosong++;
+      if (kosong === baris.length) { r = []; for (var i = 0; i < 32; i++) r.push(''); baris.push(r); } else r = baris[kosong];
+      baru.push(kosong);
+    }
+    r[0] = p.nama; r[1] = p.kode; r[29] = p.jual || ''; r[30] = p.hpp || ''; r[31] = p.mp || '';
+    j.forEach(function (x, i) { r[2 + i] = !!x && p.proses.indexOf(x) >= 0; });
+    kena.push(r);
+  });
+  tulisBlok_(sh, baris, kena, Infinity, [[1, 28], [30, 3]], 1);
+  if (!baru.length) return;
+  var a = Math.min.apply(null, baru), z = Math.max.apply(null, baru), f = sh.getRange(AWAL + a, 29, z - a + 1, 1).getFormulas(); // rumus barcode
+  baru.forEach(function (i) { if (!f[i - a][0]) sh.getRange(AWAL + i, 29).setFormula('="*"&B' + (AWAL + i) + '&"*"'); });
 }

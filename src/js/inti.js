@@ -14,13 +14,13 @@ const btn=(a,t,k='',x='')=>`<button type="button" class="${k}" data-a="${a}" ${x
 const hal=()=>halaman[location.hash.slice(1)]?location.hash.slice(1):Object.keys(halaman)[0];
 function navi(h){$('nav').innerHTML=MENU.map(m=>{const o=buka.has(m.id),on=m.sub.some(s=>s[0]===h);return `<button type="button" id="nv-${m.id}" data-a="grup" data-k="${m.id}" class="${on?'on':''}" aria-expanded="${o}">${ik(m.ikon)}${esc(m.nama)}<svg class="pan" viewBox="0 0 24 24" aria-hidden="true"><path d="${IK.panah}"/></svg></button>${o?`<div class="subm">${m.sub.map(([k,t])=>halaman[k]?`<a href="#${k}" ${k===h?'aria-current="page"':''}>${esc(t)}</a>`:`<div class="nanti">${esc(t)}<span>Nanti</span></div>`).join('')}</div>`:''}`}).join('')}
 function render(){const h=hal(),p=halaman[h],a=document.activeElement,id=a?.id,pos=a?.selectionStart;const m=MENU.find(m=>m.sub.some(s=>s[0]===h));
-  $('judul').textContent=p.judul;$('subjudul').textContent=m?.nama||'';navi(h);if(!p.siap())return;$('main').innerHTML=p.tampil();
+  $('judul').textContent=p.judul;$('subjudul').textContent=m?.nama||'';navi(h);if(p.gagal){$('main').innerHTML='<p class="kosong">Data '+esc(p.judul)+' gagal dimuat. '+esc(p.gagal)+'</p>';return}if(!p.siap()){if(awal)$('main').innerHTML='<p class="kosong" role="status">Memuat data…</p>';return}$('main').innerHTML=p.tampil();
   if(id&&$(id)&&($('main').contains($(id))||$('nav').contains($(id)))){$(id).focus();try{if(pos!=null)$(id).setSelectionRange(pos,pos)}catch{}}}
 let tm;const pesan=(t,undo)=>{const x=$('toast');x.textContent=t;if(undo){const b=document.createElement('button');b.type='button';b.className='l';b.textContent='Urungkan';b.onclick=()=>{x.className='';undo()};x.append(b)}x.className='on';clearTimeout(tm);tm=setTimeout(()=>x.className='',undo?8000:4500)};
 const galat=e=>e?.pesan?'Tidak tersimpan. '+e.pesan:e?.code==='quota_exceeded'?'Penyimpanan penuh. Perubahan tidak tersimpan.':e?.code==='invalid_argument'?'Tidak tersimpan. Akun ini mungkin hanya punya akses melihat.':'Tidak tersimpan. Periksa koneksi lalu coba lagi.';
 const bisa=()=>{if(st.siap)return true;pesan('Data belum tersambung. Tunggu sebentar lalu coba lagi.');return false};
 // Menyimpan sebagian isi satu dokumen. update() menggabungkan, jadi perubahan orang lain di baris berbeda tidak tertimpa.
-let antre=Promise.resolve();
+let antre=Promise.resolve(),awal=false;
 const simpan=(path,isi,ok,undo)=>antre=antre.then(async()=>{if(!bisa())return false;try{const d=st.db.doc(path);if(st.doc[path]?.ada)await d.update(isi);else{const s=await d.get();if(s.exists)await d.update(isi);else await d.set(isi)}if(ok)pesan(ok,undo);return true}catch(e){const g=galat(e);if($('dlg').open&&$('salah'))$('salah').textContent=g;else pesan(g);return false}});
 const status=(t,err)=>{$('status').textContent=t;$('status').className=err?'err':''};
 const nilai=()=>Object.fromEntries([...$('form').querySelectorAll('[id^=i-]')].map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]));
@@ -40,9 +40,9 @@ $('dlg').addEventListener('close',()=>{if(!$('dlg').open)st.F=null});
 async function sambung(){const u=globalThis.claude?.use;if(!u)return status('Mode lihat: penyimpanan tidak tersedia',1);
   u('downloads').then(x=>{st.dl=x;render()}).catch(()=>{});const lama=setTimeout(()=>status('Data tersimpan belum termuat',1),10000);
   st.db=await u('db').catch(()=>null);if(!st.db){clearTimeout(lama);return status('Mode lihat: masuk ke Claude untuk menyimpan',1)}
-  const perlu=new Set(Object.values(halaman).map(h=>h.dok).filter(Boolean));
+  const perlu=new Set(Object.values(halaman).filter(h=>!h.gagal).map(h=>h.dok).filter(Boolean));
   for(const p of perlu)st.db.doc(p).onSnapshot(s=>{st.doc[p]={ada:s.exists,isi:s.data()||{}};if(!s.metadata.fromCache){perlu.delete(p);if(!perlu.size){clearTimeout(lama);st.siap=true;status('Tersambung, perubahan tersimpan otomatis')}}render()},()=>{st.siap=false;clearTimeout(lama);status('Sambungan terputus. Muat ulang halaman.',1)})}
-async function mulai(){$('burger').innerHTML=ik('burger');const jalan=async s=>{render();try{await Promise.all(Object.values(halaman).map(h=>h.muat?.()))}catch{$('main').innerHTML='<p class="kosong">Data awal gagal dimuat. Muat ulang halaman.</p>';return status('Gagal memuat',1)}
+async function mulai(){$('burger').innerHTML=ik('burger');const jalan=async s=>{render();awal=true;render();await Promise.all(Object.values(halaman).map(async h=>{try{await h.muat?.()}catch(e){h.gagal=e?.pesan||'Muat ulang halaman.'}render()}));awal=false;if(Object.values(halaman).every(h=>h.gagal))return status('Gagal memuat',1);
     if(s?.ui)halaman.coa.pulih?.(s.ui);render();sambung();if(s?.F)try{bukaForm(s.F.k,s.F)}catch{tutup()}};
   const h=globalThis.claude?.hot;h?.snapshot?.(()=>({ui:halaman.coa.simpanUi?.(),F:st.F&&{...st.F,nilai:nilai()}}));h?.ready?h.ready(jalan):jalan(h?.data)}
 return{$,esc,N,num,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,nilai,csv,mulai}})();
