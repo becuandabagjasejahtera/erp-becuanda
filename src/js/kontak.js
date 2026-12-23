@@ -15,7 +15,7 @@ const ambil=no=>S.l.find(x=>x.no===+no), salin=x=>Object.fromEntries(KOL.map(k=>
 function hasil(){const s=nk(ui.cari),l=S.l.filter(x=>(ui.ch===null||(x.channel||'')===ui.ch)&&(!s||nk([x.kode,x.nama,x.telp,x.alamat,x.kota,x.prov,x.pos].join(' ')).includes(s)));
   if(ui.urut)l.sort((a,b)=>String(a[ui.urut]||'').localeCompare(String(b[ui.urut]||''))*(ui.turun?-1:1));return l}
 const th=(k,t)=>`<th ${ui.urut===k?`aria-sort="${ui.turun?'descending':'ascending'}"`:''}><button type="button" class="ur" id="u${D.a}-${k}" data-a="${D.a}-urut" data-k="${k}">${t}<i aria-hidden="true">${ui.urut===k?(ui.turun?'↓':'↑'):''}</i></button></th>`;
-halaman[D.id]={judul:'Database '+D.Nama,dok:DOK,siap:()=>!!A,
+halaman[D.id]={daftar:()=>A?data().l:[],judul:'Database '+D.Nama,dok:DOK,siap:()=>!!A,
   async muat(){const r=await fetch(`data/${D.id}.json`);if(!r.ok)throw 0;A=await r.json()},
   tampil(){S=data();const jm=S.l.length,alat=`<div class="aksi">${btn(D.a+'-tambah',plus(D.Nama),'u')}${jm?`<input id="q-${D.a}" type="search" placeholder="${D.cari}" aria-label="Cari ${D.nama}" value="${esc(ui.cari)}">`:''}${btn('impor',ik('impor')+'Import','',`data-k="${D.id}"`)}${st.dl&&jm?btn(D.a+'-csv',ik('unduh')+'Unduh CSV'):''}</div>`;
     if(!jm)return alat+`<section class="awal"><h2>Belum ada ${D.nama}</h2><p class="mut">Tambah satu per satu lewat tombol ${D.Nama}, atau Import dari file 01 sheet Database ${D.Nama}.</p></section>`;
