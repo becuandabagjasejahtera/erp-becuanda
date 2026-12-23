@@ -17,10 +17,10 @@ const kosong=()=>({kode:'',nama:'',satuan:'',q:'',ket:''});
 const barangDaftar=()=>halaman.material?.daftar?.()||[];
 const lanjut=x=>{const m=halaman.po?.pesanan?.()||new Map(),b=x.barang.map(b=>({qty:b.qty,sudah:m.get(x.nomor+'|'+b.kode)||0})),ada=b.some(b=>b.sudah>0),habis=b.every(b=>b.sudah>=b.qty);return{ada,habis,boleh:x.status==='Disetujui'&&!habis,m}};
 const lencana=x=>{const p=x.status==='Disetujui'?lanjut(x):{};return p.habis?pill('Sudah PO','biru'):p.ada?pill('Sebagian PO','ungu'):pill(x.status,STATUS[x.status]||'abu')};
-halaman.pr={daftar:()=>A?data().l:[],judul:'Purchase Requisition',dok:DOK,siap:()=>!!A,
+halaman.pr={daftar:()=>A?data().l:[],judul:'Permintaan Pembelian',dok:DOK,siap:()=>!!A,
   async muat(){const r=await fetch('data/pr.json');if(!r.ok)throw 0;A=await r.json()},
   tampil(){S=data();const jm=S.l.length,alat=`<div class="aksi">${btn('pr2-tambah',plus('Permintaan'),'u')}${jm?`<input id="q-pr" type="search" placeholder="Cari nomor, peminta, keperluan, atau barang" aria-label="Cari permintaan" value="${esc(ui.cari)}">`:''}${st.dl&&jm?btn('pr2-csv',ik('unduh')+'Unduh CSV'):''}</div>`;
-    if(!jm)return alat+'<section class="awal"><h2>Belum ada permintaan pembelian</h2><p class="mut">Klik Permintaan, lalu pilih barang dari Database Material dan isi jumlahnya. Permintaan yang disetujui menjadi acuan Purchase Order.</p></section>';
+    if(!jm)return alat+'<section class="awal"><h2>Belum ada permintaan pembelian</h2><p class="mut">Klik Permintaan, lalu pilih barang dari Database Material dan isi jumlahnya. Permintaan yang disetujui menjadi acuan Pesanan Pembelian.</p></section>';
     const s=nk(ui.cari),l=S.l.filter(x=>(!ui.st||x.status===ui.st)&&(!s||nk([x.nomor,x.oleh,x.perlu,...x.barang.map(b=>b.kode+b.nama)].join(' ')).includes(s))),mx=Math.max(0,Math.ceil(l.length/PER)-1);ui.hlm=Math.min(ui.hlm,mx);const aw=ui.hlm*PER,t=l.slice(aw,aw+PER);
     const cp=(k,n)=>`<button type="button" data-a="pr2-st" data-k="${k}" aria-pressed="${ui.st===k}">${n}<small>${N(k?S.l.filter(x=>x.status===k).length:jm)}</small></button>`, ring=x=>`${x.barang.slice(0,2).map(b=>`${esc(b.nama)} <span class="mut nop">${Q(b.qty)} ${esc(b.satuan)}</span>`).join('<br>')}${x.barang.length>2?`<br><span class="mut">dan ${N(x.barang.length-2)} barang lainnya</span>`:''}`;
     return alat+`<div class="chips grup" role="group" aria-label="Status">${cp('','Semua')}${Object.keys(STATUS).map(k=>cp(k,k)).join('')}</div>

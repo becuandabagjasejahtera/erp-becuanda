@@ -462,6 +462,9 @@ function bacaKontak_(jenis, sh) {
   });
   return { daftar: l, channel: K.kolom.channel ? channel_(sh) : null };
 }
+function hariIni_(tz) { return Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'); }
+function balikTgl_(t) { return t.split('-').reverse().join('/'); }
+function cekHari_(t, tz, apa) { if (t > hariIni_(tz)) throw new Error('Tanggal ' + apa + ', ' + balikTgl_(t) + ', tidak boleh setelah hari ini.'); }
 function tanggal_(x, tz) {
   if (x instanceof Date) return Utilities.formatDate(x, tz, 'yyyy-MM-dd');
   var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(teks_(x));
@@ -848,7 +851,7 @@ function simpanMasuk(isi) {
         x.status = u.status; ringkas.push(x.nomor + ' menjadi ' + u.status);
       } else {
         var c = { nomor: teks_(u.nomor), tanggal: teks_(u.tanggal), po: teks_(u.po), sj: teks_(u.sj), penerima: teks_(u.penerima), catatan: teks_(u.catatan), status: 'Diterima', baris: [], barang: (u.barang || []).map(function (b) { return { kode: teks_(b.kode), qty: b.qty }; }) }, ada = {};
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(c.tanggal)) throw new Error('Tanggal diterima belum benar.');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(c.tanggal)) throw new Error('Tanggal diterima belum benar.'); cekHari_(c.tanggal, d.tz, 'diterima');
         if (!c.sj) throw new Error('Nomor surat jalan harus diisi.');
         if (!c.penerima || c.penerima.length > 80 || c.sj.length > 80 || c.catatan.length > 500) throw new Error('Nama penerima kosong atau isian terlalu panjang.');
         if (!c.barang.length || c.barang.length > 300) throw new Error('Isi jumlah barang yang diterima.');
@@ -937,7 +940,7 @@ function simpanGudang_(isi, A) {
         x.status = u.status; ringkas.push(x.nomor + ' menjadi ' + u.status);
       } else {
         var c = A.baru(u, K); c.tanggal = teks_(u.tanggal); c.status = A.aktif; c.baris = []; c.barang = barangLot_(c.barang || u.barang);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(c.tanggal)) throw new Error('Tanggal belum benar.');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(c.tanggal)) throw new Error('Tanggal belum benar.'); cekHari_(c.tanggal, d.tz, A.grup);
         A.terap(c, K); c.nomor = nomorUrut_(A.awal, c.tanggal, teks_(u.nomor), l);
         while (c.baris.length < c.barang.length) c.baris.push(++d.akhir);
         l.push(c); x = c; ringkas.push('Tambah ' + c.nomor + ' (' + A.sebut(c) + ', ' + c.barang.length + ' baris)');
@@ -1006,7 +1009,7 @@ function simpanKeluar(isi) {
         L1.forEach(function (y) { y.barang.forEach(function (b) { var o = c.pasar.g[b.kode]; if (o) { o.sudah = tiga_(o.sudah + b.qty); o.sb += b.jb; o.sd += b.jd; o.sp += b.jp; } }); });
       } else if (u.pasar) { // barangnya diambil dari pesanan, dari kode barang masuk yang terlama
         if (!mat) mat = petaMaterial_(); c.pasar = ambilPasar_(c.tujuan, u.pasar, mat, null, u.scan); if (c.order !== PASAR + c.tujuan) throw new Error('Channel belum benar.'); c.barang = [];
-        var L = K.lot(), semua = Object.keys(L).map(function (k) { return L[k]; }).filter(function (o) { return o.sisa > 0; }).sort(function (x, y) { return x.tanggal < y.tanggal ? -1 : x.tanggal > y.tanggal ? 1 : x.por < y.por ? -1 : 1; });
+        var L = K.lot(), semua = Object.keys(L).map(function (k) { return L[k]; }).filter(function (o) { return o.sisa > 0 && o.tanggal <= teks_(u.tanggal); }).sort(function (x, y) { return x.tanggal < y.tanggal ? -1 : x.tanggal > y.tanggal ? 1 : x.por < y.por ? -1 : 1; });
         Object.keys(c.pasar.g).forEach(function (k) {
           var q = c.pasar.g[k].qs; semua.forEach(function (o) { if (o.kode === k && q > 0) { var n = Math.min(q, o.sisa); c.barang.push({ kode: k, por: o.por, qty: n }); q = tiga_(q - n); } });
           if (q > 0) throw new Error('Stok ' + c.pasar.g[k].nama + ' kurang ' + q + '. Muat ulang halaman.');
@@ -1029,6 +1032,7 @@ function simpanKeluar(isi) {
       x.barang.forEach(function (b) {
         var o = L[b.por + '|' + b.kode], m = mat[b.kode], a = m && (x.jenis === 'Produksi' ? m.akp || AKUN_WIP : m.ak);
         if (!o) throw new Error(b.kode + ' tidak ada di ' + b.por + '. Muat ulang halaman.');
+        if (o.tanggal > x.tanggal) throw new Error(o.nama + ' di ' + b.por + ' baru masuk ' + balikTgl_(o.tanggal) + ', jadi tidak bisa keluar tanggal ' + balikTgl_(x.tanggal) + '.');
         if (b.qty > o.sisa) throw new Error('Sisa ' + o.nama + ' di ' + b.por + ' hanya ' + o.sisa + ' ' + o.satuan + '. Muat ulang halaman.');
         if (!a) throw new Error('Akun keluar ' + o.nama + ' belum dipilih. Isi dulu di Database Produk atau Database Material.');
         b.nama = o.nama; b.satuan = o.satuan; b.nilai = ambilNilai_(o.nilai, o.sisa, b.qty); b.debit = akun_(a, o.nama + ': '); b.kredit = o.akun; b.jb = b.jd = b.jp = 0;
