@@ -176,3 +176,4 @@ table,.pohon,.pratinjau table{font-size:13px}th{font-size:12.5px;padding-block:6
 @media(min-width:641px){.cust tbody td{padding-block:3px}.cust .titik{min-height:32px;height:32px}}
 .op small{margin-left:auto;color:var(--mut);font-weight:400;font-size:12.5px;padding-left:10px;text-align:right}.cust .al{min-width:180px}.cust td small{line-height:1.3}
 #wil .ddp{top:auto;bottom:calc(100% + 4px)}
+#simpanan{font-size:13px;font-weight:600;color:var(--aks);background:light-dark(#e9eeff,#1d2748);border-radius:99px;padding:4px 12px}

@@ -41,6 +41,11 @@ function sheet_() {
   if (String(sh.getRange(3, 3).getValue()).trim() !== 'Kode' || String(sh.getRange(3, 18).getValue()).trim() !== 'Nomor Akun') throw new Error('Judul kolom sheet COA berubah. Kode harus di C3 dan Nomor Akun di R3.');
   return sh;
 }
+/** Baris terakhir yang berisi di satu kolom. Dicari dari bawah, jadi baris kosong yang hanya berisi rumus tidak ikut dibaca. */
+function akhirKolom_(sh, kolom) {
+  var m = sh.getMaxRows(), c = sh.getRange(m, kolom);
+  return teks_(c.getValue()) ? m : c.getNextDataCell(SpreadsheetApp.Direction.UP).getRow();
+}
 function teks_(x) { return String(x === null || x === undefined ? '' : x).replace(/\s+/g, ' ').trim(); }
 function kunci_(k) { return 'k' + String(k).replace(/\./g, '_'); }
 function cf_(x) { return teks_(x).split('|').map(function (s) { return s.trim(); }).filter(String).join(' | '); }
@@ -161,22 +166,26 @@ function catat_(menu, ringkas) {
   var siapa = '', sebab = 'Google tidak memberi email';
   try { siapa = Session.getActiveUser().getEmail(); } catch (e) { sebab = String(e.message || e).slice(0, 160); }
   if (!siapa) try { siapa = Session.getEffectiveUser().getEmail(); } catch (e) { sebab = String(e.message || e).slice(0, 160); }
-  sh.appendRow([new Date(), siapa || 'Tidak diketahui (' + sebab + ')', menu, aman_(ringkas.slice(0, 20).join('; ') + (ringkas.length > 20 ? '; dan ' + (ringkas.length - 20) + ' lainnya' : ''))]);
+  var b = sh.getLastRow() + 1; if (b > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 500);
+  sh.getRange(b, 1, 1, 4).setValues([[new Date(), siapa || 'Tidak diketahui (' + sebab + ')', menu, aman_(ringkas.slice(0, 20).join('; ') + (ringkas.length > 20 ? '; dan ' + (ringkas.length - 20) + ' lainnya' : ''))]]);
+  sh.getRange(b, 1).setNumberFormat('dd/MM/yyyy HH:mm:ss');
 }
 
 // ========== Database Produk ==========
 // A nama, B kode, C kode induk, D nama induk, E sampai J kolom dari sheet Sub Produk (judul di baris 3),
 // K sampai AJ centang proses (judul di baris 3), AK barcode (rumus), AL harga jual, AM HPP, AN harga marketplace.
 var PRODUK = 'Database Produk', LEBAR = 40, KSUB = 5, MAKS_SUB = 6, KPROSES = 11, KBARCODE = 37, KJUAL = 38;
-function muatProduk() { return JSON.stringify(bacaProduk_(sheetProduk_())); }
+function muatProduk() { return kirimProduk_(bacaProduk_(sheetProduk_())); }
+function kirimProduk_(d) { return JSON.stringify({ produk: d.produk, proses: d.proses }); }
 function simpanProduk(isi) {
   return terkunci_(function () {
     var ubah = JSON.parse(isi).produk || {}, sh = sheetProduk_(), d = bacaProduk_(sh), ringkas = [], sub = bacaSub_(sheetSub_());
     d.produk = terapkan_(d.produk, ubah, function (p) { return kunciProduk_(p.kode); }, ringkas, function (p) { periksaProduk_(p, d.proses, sub); });
-    tulisProduk_(sh, ubah, d.produk);
+    d.produk = tulisProduk_(sh, ubah, d.produk, d.mentah);
     catat_('Database Produk', ringkas);
     SpreadsheetApp.flush();
-    return JSON.stringify(bacaProduk_(sh));
+    d.produk = d.produk.map(function (p) { return { kode: teks_(p.kode), nama: teks_(p.nama), ki: p.ki, ni: p.ni, sub: p.sub, proses: d.proses.filter(function (x) { return p.proses.indexOf(x) >= 0; }), jual: p.jual, hpp: p.hpp, mp: p.mp }; });
+    return kirimProduk_(d); // hasilnya sudah diketahui, sheet tidak perlu dibaca ulang
   });
 }
 function sheetProduk_() {
@@ -191,9 +200,7 @@ function judulBaris3_(sh, kolom, n) { return sh.getRange(3, kolom, 1, n).getValu
 function judulProses_(sh) { return judulBaris3_(sh, KPROSES, MAKS_PROSES); }
 function judulSub_(sh) { return judulBaris3_(sh, KSUB, MAKS_SUB); }
 function barisProduk_(sh) { // baris terakhir yang berisi; rumus kosong di bawahnya tidak dihitung
-  var v = sh.getRange(AWAL, 1, Math.max(1, sh.getLastRow() - AWAL + 1), 2).getValues(), n = 0;
-  v.forEach(function (r, i) { if (teks_(r[0]) || teks_(r[1])) n = i + 1; });
-  return n;
+  return Math.max(0, akhirKolom_(sh, 1) - AWAL + 1, akhirKolom_(sh, 2) - AWAL + 1);
 }
 function bacaProduk_(sh) {
   var j = judulProses_(sh), js = judulSub_(sh), n = barisProduk_(sh), v = n ? sh.getRange(AWAL, 1, n, LEBAR).getValues() : [], produk = [];
@@ -203,7 +210,7 @@ function bacaProduk_(sh) {
     var ki = teks_(r[2]), ni = teks_(r[3]); if (!ki || !ni) ki = ni = '';
     produk.push({ kode: teks_(r[1]), nama: teks_(r[0]), ki: ki, ni: ni, sub: sub, proses: j.filter(function (x, i) { return x && r[KPROSES - 1 + i] === true; }), jual: Number(r[KJUAL - 1]) || 0, hpp: Number(r[KJUAL]) || 0, mp: Number(r[KJUAL + 1]) || 0 });
   });
-  return { produk: produk, proses: j.filter(String) };
+  return { produk: produk, proses: j.filter(String), mentah: { j: j, js: js, v: v } };
 }
 function periksaProduk_(p, proses, sub) {
   var s = 'Produk ' + p.kode + ': ';
@@ -220,9 +227,8 @@ function periksaProduk_(p, proses, sub) {
   p.proses = p.proses || [];
   p.proses.forEach(function (x) { if (proses.indexOf(x) < 0) throw new Error(s + 'proses "' + x + '" tidak ada di judul kolom sheet.'); });
 }
-function tulisProduk_(sh, ubah, l) {
-  var j = judulProses_(sh), js = judulSub_(sh), kena = [], baru = [], peta = {}, ada = {}, n = barisProduk_(sh), kosong = 0, i;
-  var baris = n ? sh.getRange(AWAL, 1, n, LEBAR).getValues() : [];
+function tulisProduk_(sh, ubah, l, mentah) {
+  var j = mentah.j, js = mentah.js, baris = mentah.v, kena = [], baru = [], peta = {}, ada = {}, kosong = 0, i;
   l.forEach(function (p) { peta[kunciProduk_(p.kode)] = p; });
   baris.forEach(function (r) { if (teks_(r[1])) { var k = kunciProduk_(teks_(r[1])); if (!ada[k]) ada[k] = r; } });
   function isi(r, p) {
@@ -243,9 +249,12 @@ function tulisProduk_(sh, ubah, l) {
     isi(r, p);
   });
   tulisBlok_(sh, baris, kena, Infinity, [[1, KBARCODE - 1], [KJUAL, 3]], 1);
-  if (!baru.length) return;
+  var sudah = {}, urut = []; // urutan hasil = urutan baris di sheet
+  baris.forEach(function (r) { var k = teks_(r[1]) && kunciProduk_(teks_(r[1])); if (k && peta[k] && !sudah[k]) { sudah[k] = 1; urut.push(peta[k]); } });
+  if (!baru.length) return urut;
   var a = Math.min.apply(null, baru), z = Math.max.apply(null, baru), f = sh.getRange(AWAL + a, KBARCODE, z - a + 1, 1).getFormulas(); // rumus barcode
   baru.forEach(function (i) { if (!f[i - a][0]) sh.getRange(AWAL + i, KBARCODE).setFormula('="*"&B' + (AWAL + i) + '&"*"'); });
+  return urut;
 }
 
 // ========== Sub Produk ==========
@@ -307,7 +316,7 @@ function simpanSub(isi) {
     if (n) produk.getRange(AWAL, KSUB, n, MAKS_SUB).setValues(v.map(function (r) { return dari.map(function (x) { return x >= 0 ? aman_(r[x]) : ''; }); }));
     catat_('Sub Produk', ringkas);
     SpreadsheetApp.flush();
-    return JSON.stringify(bacaSub_(sh));
+    var hasil = bacaSub_(sh); hasil.produk = JSON.parse(muatProduk()); return JSON.stringify(hasil); // produk ikut dikirim supaya web tidak memanggil dua kali
   });
 }
 function tulisSub_(sh, kolom, pilihan, peta) {
@@ -351,7 +360,7 @@ function simpanProses(isi) {
     }
     catat_('Proses Produksi', ringkas);
     SpreadsheetApp.flush();
-    return JSON.stringify({ proses: bacaProses_(sh) });
+    return JSON.stringify({ proses: bacaProses_(sh), produk: JSON.parse(muatProduk()) });
   });
 }
 function rumusProses_(i) { var b = AWAL + i, s = "'" + PROSES + "'!"; return '=IFERROR(IF(' + s + 'B' + b + '="";"";' + s + 'A' + b + '&"_"&' + s + 'B' + b + ');"")'; }
@@ -415,7 +424,7 @@ function channel_(sh) { // ikut daftar pilihan di sel C4
 function kodeCustomer_(no) { return 'CUSTOMER' + ('0000000' + no).slice(-7); }
 function bacaCustomer_(sh) {
   var tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), l = [];
-  sh.getRange(AWAL, 1, Math.max(1, sh.getLastRow() - AWAL + 1), 10).getValues().forEach(function (r, i) {
+  sh.getRange(AWAL, 1, Math.max(1, akhirKolom_(sh, 1) - AWAL + 1), 10).getValues().forEach(function (r, i) {
     if (!teks_(r[0])) return;
     var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(teks_(r[3]));
     var t = r[3] instanceof Date ? Utilities.formatDate(r[3], tz, 'yyyy-MM-dd') : m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '';
@@ -457,7 +466,7 @@ function simpanCustomer(isi) {
     }
     catat_('Database Customer', ringkas);
     SpreadsheetApp.flush();
-    return JSON.stringify(bacaCustomer_(sh));
+    return JSON.stringify({ customer: Object.keys(peta).map(Number).sort(function (a, b) { return a - b; }).map(function (x) { return peta[x]; }), channel: d.channel });
   });
 }
 function periksaCustomer_(c, channel, lama) {

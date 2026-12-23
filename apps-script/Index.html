@@ -181,6 +181,7 @@ table,.pohon,.pratinjau table{font-size:13px}th{font-size:12.5px;padding-block:6
 @media(min-width:641px){.cust tbody td{padding-block:3px}.cust .titik{min-height:32px;height:32px}}
 .op small{margin-left:auto;color:var(--mut);font-weight:400;font-size:12.5px;padding-left:10px;text-align:right}.cust .al{min-width:180px}.cust td small{line-height:1.3}
 #wil .ddp{top:auto;bottom:calc(100% + 4px)}
+#simpanan{font-size:13px;font-weight:600;color:var(--aks);background:light-dark(#e9eeff,#1d2748);border-radius:99px;padding:4px 12px}
 </style>
 </head><body>
 <div id="app">
@@ -191,7 +192,7 @@ table,.pohon,.pratinjau table{font-size:13px}th{font-size:12.5px;padding-block:6
 <div id="tirai" data-a="sisi"></div>
 <div id="kanan">
 <header><button type="button" id="burger" class="ikon" data-a="sisi" aria-label="Buka menu"></button>
-<div class="jdl"><h1 id="judul">COA</h1><small id="subjudul">Master Data</small></div></header>
+<div class="jdl"><h1 id="judul">COA</h1><small id="subjudul">Master Data</small></div><span id="simpanan" role="status" hidden>Menyimpan…</span></header>
 <main id="main"><p class="kosong">Memuat data…</p></main>
 <p id="status" role="status">Memuat data…</p>
 </div></div>
@@ -202,13 +203,18 @@ table,.pohon,.pratinjau table{font-size:13px}th{font-size:12.5px;padding-block:6
 (()=>{
 const panggil=(f,...a)=>new Promise((ok,gagal)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>gagal({code:'gsheet',pesan:String(e?.message||e).replace(/^(Exception|Error):\s*/,'')}))[f](...a));
 const M={coa:'Coa',proses:'Proses',sub:'Sub',produk:'Produk',customer:'Customer',kodepos:'Kodepos'},data={},kapan={},dengar={};       // halaman -> akhiran nama fungsi muat/simpan di Code.gs
-const potret=()=>({exists:true,data:()=>({}),metadata:{fromCache:false}});
-const terima=async(k,s)=>{data[k]=JSON.parse(s);kapan[k]=Date.now();if(k==='proses'||k==='sub'){if(k==='sub')await ERP.halaman.sub.muat();data.produk=JSON.parse(await panggil('muatProduk'));kapan.produk=Date.now();await ERP.halaman.produk.muat()}await ERP.halaman[k].muat();(dengar[k]||[]).forEach(f=>f(potret()))};
+const TUNDA={},gabung=l=>{const o={};for(const{isi}of l)for(const[g,x]of Object.entries(isi)){o[g]??={};for(const[id,v]of Object.entries(x))o[g][id]={...o[g][id],...v}}return o};
+const potret=k=>{const isi=gabung(TUNDA[k]||[]);return{exists:true,data:()=>isi,metadata:{fromCache:false}}}, kabari=k=>(dengar[k]||[]).forEach(f=>f(potret(k)));
+const terima=async(k,s)=>{const x=JSON.parse(s);if(x.produk&&k!=='produk'){data.produk=x.produk;kapan.produk=Date.now();delete x.produk}data[k]=x;kapan[k]=Date.now();await ERP.halaman[k].muat();if(k==='proses'||k==='sub')await ERP.halaman.produk.muat();kabari(k)};
+let rantai=Promise.resolve();const kirim=(k,isi)=>rantai=rantai.catch(()=>{}).then(()=>panggil('simpan'+M[k],JSON.stringify(isi)));   // satu per satu, sesuai urutan
+const cepat=(k,isi)=>{const t={isi},l=TUNDA[k]??=[];l.push(t);kabari(k);const lepas=()=>l.splice(l.indexOf(t),1);
+  return kirim(k,isi).then(s=>{lepas();return terima(k,s)},async e=>{lepas();kabari(k);try{const s=await panggil('muat'+M[k]);await terima(k,s)}catch{}throw e})};
+addEventListener('beforeunload',e=>{if(Object.values(TUNDA).some(l=>l.length)){e.preventDefault();e.returnValue=''}});
 const asli=globalThis.fetch;globalThis.fetch=async(u,...x)=>{const k=/^data\/(\w+)\.json$/.exec(u)?.[1];if(!M[k])return asli(u,...x);if(!data[k]){data[k]=JSON.parse(await panggil('muat'+M[k]));kapan[k]=Date.now()}return{ok:true,json:async()=>data[k]}};
-const dok=p=>{const k=p.split('/')[1],tulis=async isi=>terima(k,await panggil('simpan'+M[k],JSON.stringify(isi)));return{get:async()=>potret(),onSnapshot:f=>{(dengar[k]??=[]).push(f);setTimeout(()=>f(potret()),0)},update:tulis,set:tulis}};
+const dok=p=>{const k=p.split('/')[1],tulis=async isi=>terima(k,await kirim(k,isi));return{get:async()=>potret(k),onSnapshot:f=>{(dengar[k]??=[]).push(f);setTimeout(()=>f(potret(k)),0)},update:tulis,set:tulis,...(k==='sub'?{}:{cepat:isi=>cepat(k,isi)})}};
 const unduh={async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}};
 globalThis.claude={use:async k=>k==='db'?{doc:dok}:k==='downloads'?unduh:null};
-addEventListener('focus',async()=>{const k=M[location.hash.slice(1)]?location.hash.slice(1):'coa',buka=()=>document.getElementById('dlg').open;if(!data[k]||Date.now()-kapan[k]<20000||buka())return;kapan[k]=Date.now();try{const s=await panggil('muat'+M[k]);if(!buka())await terima(k,s)}catch{}});
+addEventListener('focus',async()=>{const k=M[location.hash.slice(1)]?location.hash.slice(1):'coa',buka=()=>document.getElementById('dlg').open||TUNDA[k]?.length;if(!data[k]||Date.now()-kapan[k]<20000||buka())return;kapan[k]=Date.now();try{const s=await panggil('muat'+M[k]);if(!buka())await terima(k,s)}catch{}});
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a){e.preventDefault();location.hash=a.getAttribute('href')}});
 })();
 
@@ -223,18 +229,23 @@ const IK={master:'M5 4h14v16H5zM8 9h8M8 13h8M8 17h4',plus:'M12 5v14M5 12h14',pan
 const ik=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IK[k]}"/></svg>`;
 const MENU=[{id:'master',nama:'Master Data',ikon:'master',sub:[['coa','COA'],['proses','Proses Produksi'],['produk','Database Produk'],['customer','Database Customer'],['vendor','Database Vendor'],['material','Database Material'],['karyawan','Database Karyawan'],['harga','Database Harga'],['harga-makloon','Harga Makloon'],['gaji-makloon','Gaji & Makloon']]}];
 const halaman={}, aksi={}, form={}, buka=new Set(['master']);
-const st={db:null,dl:null,siap:false,F:null,doc:{}};
+const st={db:null,dl:null,siap:false,F:null,doc:{},tahan:{},sibuk:0};
 const btn=(a,t,k='',x='')=>`<button type="button" class="${k}" data-a="${a}" ${x}>${t}</button>`, plus=t=>ik('plus')+t, pill=(t,w)=>`<span class="pill t-${w}">${esc(t)}</span>`;
 const hal=()=>{const h=location.hash.slice(1);return halaman[h]&&!halaman[h].tanpaMenu?h:Object.keys(halaman)[0]};
 function navi(h){$('nav').innerHTML=MENU.map(m=>{const o=buka.has(m.id),on=m.sub.some(s=>s[0]===h);return `<button type="button" id="nv-${m.id}" data-a="grup" data-k="${m.id}" class="${on?'on':''}" aria-expanded="${o}">${ik(m.ikon)}${esc(m.nama)}<svg class="pan" viewBox="0 0 24 24" aria-hidden="true"><path d="${IK.panah}"/></svg></button>${o?`<div class="subm">${m.sub.map(([k,t])=>halaman[k]?`<a href="#${k}" ${k===h?'aria-current="page"':''}>${esc(t)}</a>`:`<div class="nanti">${esc(t)}<span>Nanti</span></div>`).join('')}</div>`:''}`}).join('')}
 function render(){const h=hal(),p=halaman[h],a=document.activeElement,id=a?.id,pos=a?.selectionStart;const m=MENU.find(m=>m.sub.some(s=>s[0]===h));
   $('judul').textContent=p.judul;$('subjudul').textContent=m?.nama||'';navi(h);if(p.gagal){$('main').innerHTML='<p class="kosong">Data '+esc(p.judul)+' gagal dimuat. '+esc(p.gagal)+'</p>';return}if(!p.siap()){if(awal)$('main').innerHTML='<p class="kosong" role="status">Memuat data…</p>';return}$('main').innerHTML=p.tampil();p.sesudah?.();
   if(id&&$(id)&&($('main').contains($(id))||$('nav').contains($(id)))){$(id).focus();try{if(pos!=null)$(id).setSelectionRange(pos,pos)}catch{}}}
-let tm;const pesan=(t,undo)=>{const x=$('toast');x.textContent=t;if(undo){const b=document.createElement('button');b.type='button';b.className='l';b.textContent='Urungkan';b.onclick=()=>{x.className='';undo()};x.append(b)}x.className='on';clearTimeout(tm);tm=setTimeout(()=>x.className='',undo?8000:4500)};
+let tm;const pesan=(t,undo,lbl='Urungkan')=>{const x=$('toast');x.textContent=t;if(undo){const b=document.createElement('button');b.type='button';b.className='l';b.textContent=lbl;b.onclick=()=>{x.className='';undo()};x.append(b)}x.className='on';clearTimeout(tm);tm=setTimeout(()=>x.className='',undo?8000:4500)};
 const galat=e=>e?.pesan?'Tidak tersimpan. '+e.pesan:e?.code==='quota_exceeded'?'Penyimpanan penuh. Perubahan tidak tersimpan.':e?.code==='invalid_argument'?'Tidak tersimpan. Akun ini mungkin hanya punya akses melihat.':'Tidak tersimpan. Periksa koneksi lalu coba lagi.';
-const bisa=()=>{if(st.siap)return true;pesan('Data belum tersambung. Tunggu sebentar lalu coba lagi.');return false};
+const KETAT=['master/coa','master/proses'], tahan=()=>{const d=halaman[hal()].dok;return st.tahan[d]||(d==='master/produk'?st.tahan['master/proses']:null)};
+const bisa=()=>{if(st.siap&&tahan()){pesan('Perubahan sebelumnya masih disimpan. Tunggu sebentar.');return false}if(st.siap)return true;pesan('Data belum tersambung. Tunggu sebentar lalu coba lagi.');return false};
 let antre=Promise.resolve(),awal=false;
-const simpan=(path,isi,ok,undo)=>antre=antre.then(async()=>{if(!bisa())return false;try{const d=st.db.doc(path);if(st.doc[path]?.ada)await d.update(isi);else{const s=await d.get();if(s.exists)await d.update(isi);else await d.set(isi)}if(ok)pesan(ok,undo);return true}catch(e){const g=galat(e);if($('dlg').open&&$('salah'))$('salah').textContent=g;else pesan(g);return false}});
+const sibuk=n=>{st.sibuk+=n;$('simpanan').hidden=!st.sibuk};
+function belakang(d,path,isi,ok,undo){const F=$('dlg').open&&st.F?.k!=='impor'?st.F:null,N0=F&&[...$('form').childNodes];sibuk(1);
+  const p=d.cepat(isi).then(()=>{if(ok)pesan(ok,undo&&(()=>Promise.resolve(st.tahan[path]).then(undo)))},e=>{const g=galat(e),lagi=()=>{$('form').replaceChildren(...N0);st.F=F;$('dlg').open||$('dlg').showModal();if($('salah'))$('salah').textContent=g};if(F&&!$('dlg').open)lagi();else pesan(g,F?()=>{if(!$('dlg').open)lagi()}:null,'Buka lagi isiannya')}).finally(()=>{sibuk(-1);if(st.tahan[path]===p)delete st.tahan[path]});
+  if(KETAT.includes(path))st.tahan[path]=p;return true}
+const simpan=(path,isi,ok,undo)=>antre=antre.then(async()=>{if(!st.siap)return bisa();try{const d=st.db.doc(path);if(d.cepat)return belakang(d,path,isi,ok,undo);if(st.doc[path]?.ada)await d.update(isi);else{const s=await d.get();if(s.exists)await d.update(isi);else await d.set(isi)}if(ok)pesan(ok,undo);return true}catch(e){const g=galat(e);if($('dlg').open&&$('salah'))$('salah').textContent=g;else pesan(g);return false}});
 const status=(t,err)=>{$('status').textContent=t;$('status').className=err?'err':''};
 const nilai=()=>Object.fromEntries([...$('form').querySelectorAll('[id^=i-]')].map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]));
 function bukaForm(k,x={}){st.F={k,...x};$('form').innerHTML=form[k].isi(st.F);for(const [i,v] of Object.entries(x.nilai||{}))if($(i))$(i).type==='checkbox'?$(i).checked=v:$(i).value=v;form[k].hidup?.(st.F);$('dlg').open||$('dlg').showModal();$('dlg').scrollTop=0}
@@ -248,7 +259,7 @@ document.addEventListener('change',e=>{if('uang'in e.target.dataset&&e.target.va
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('pop').hidden=true;document.body.classList.remove('buka')}});
 addEventListener('scroll',()=>{$('pop').hidden=true},{passive:true});
 addEventListener('hashchange',()=>{document.body.classList.remove('buka');render();scrollTo(0,0)});
-$('form').addEventListener('submit',async e=>{e.preventDefault();const F=st.F;if(!F)return tutup();const B=[...$('form').querySelectorAll('[type=submit]')];const sb=e.submitter,tx=sb?.textContent;B.forEach(b=>b.disabled=true);if(sb)sb.textContent='Menyimpan…';try{await form[F.k].simpan(F,e.submitter?.value==='lagi')}finally{B.forEach(b=>b.disabled=false);if(sb)sb.textContent=tx}});
+$('form').addEventListener('submit',async e=>{e.preventDefault();const F=st.F;if(!F)return tutup();const B=[...$('form').querySelectorAll('[type=submit]')];const sb=e.submitter,tx=sb?.textContent;B.forEach(b=>b.disabled=true);if(sb)sb.textContent='Menyimpan…';try{await tahan();if(st.F===F)await form[F.k].simpan(F,e.submitter?.value==='lagi')}finally{B.forEach(b=>b.disabled=false);if(sb)sb.textContent=tx}});
 $('dlg').addEventListener('close',()=>{if(!$('dlg').open)st.F=null});
 async function sambung(){const u=globalThis.claude?.use;if(!u)return status('Mode lihat: penyimpanan tidak tersedia',1);
   u('downloads').then(x=>{st.dl=x;render()}).catch(()=>{});const lama=setTimeout(()=>status('Data tersimpan belum termuat',1),10000);
@@ -359,8 +370,8 @@ aksi['coa-semua']=()=>{ui.tutup=ui.tutup.length?[]:S.akun.filter(a=>a.anak.lengt
 aksi['coa-csv']=()=>csv('coa-becuanda.csv',[['Head','Kode','Nama Akun','Nama Akun Lengkap','Account','Type2','Pos','Saldo','Kas & Bank','Saldo Awal','Akun CF (Debit)','Akun CF (Kredit)','Analisis','Status'],...S.akun.map(a=>[head(a.kode),a.kode,a.nama,lengkap(a.kode,a.nama),a.account+' Account',a.type2,a.pos,a.saldo,a.kasbank?'Kas & Bank':'',a.awal||'',a.cfd,a.cfk,a.analisis,a.nonaktif?'Nonaktif':'Aktif'])]);
 const tulis=(k,isi,ok,undo)=>simpan(DOK,{akun:{[kunci(k)]:isi}},ok,undo);
 const salin=a=>Object.fromEntries(['kode',...KOL,'nonaktif'].map(k=>[k,a[k]??(k==='awal'?0:k==='kasbank'||k==='nonaktif'?false:'')]));
-aksi['coa-aktif']=b=>{const a=S.P.get(b.dataset.k),v=!a.nonaktif;tulis(a.kode,{kode:a.kode,nonaktif:v},v?'Akun dinonaktifkan.':'Akun diaktifkan.',()=>tulis(a.kode,{nonaktif:!v},'Dikembalikan.'))};
-aksi['coa-hapus']=b=>{const a=salin(S.P.get(b.dataset.k));tulis(a.kode,{hapus:true},`${a.nama} dihapus.`,()=>tulis(a.kode,{...a,hapus:false},'Akun dikembalikan.'))};
+aksi['coa-aktif']=b=>{if(!bisa())return;const a=S.P.get(b.dataset.k),v=!a.nonaktif;tulis(a.kode,{kode:a.kode,nonaktif:v},v?'Akun dinonaktifkan.':'Akun diaktifkan.',()=>tulis(a.kode,{nonaktif:!v},'Dikembalikan.'))};
+aksi['coa-hapus']=b=>{if(!bisa())return;const a=salin(S.P.get(b.dataset.k));tulis(a.kode,{hapus:true},`${a.nama} dihapus.`,()=>tulis(a.kode,{...a,hapus:false},'Akun dikembalikan.'))};
 function kodeBaru(ind){const p=S.P.get(ind);if(!p)return'';if(ind.length===1){const n=Math.max(0,...S.akun.filter(a=>a.kode.startsWith(ind+'.')).map(a=>+a.kode.slice(2).split('-')[0]||0));return `${ind}.${n+1}-`+(p.anak.some(a=>a.kode.endsWith('-'))?'':'1')}
   const aw=ind.endsWith('-')?ind:ind+'-',n=S.akun.filter(a=>a.kode!==ind&&a.kode.startsWith(aw)).map(a=>+a.kode.slice(aw.length).split('-')[0]||0).filter(x=>x<99);let i=Math.max(0,...n)+1;while(S.P.has(aw+i))i++;return aw+i}
 const pindah=x=>{const n=$('i-nama')?.value||st.F?.nama||'';bukaForm('akun',{...x,nama:n,nilai:n?{'i-nama':n}:{}});const L=[...$('form').querySelectorAll('.langkah')];if($('i-nama'))$('i-nama').focus();else L.at(-1)?.querySelector('button')?.focus()};
@@ -415,7 +426,7 @@ form.akun={
     const induk=F.baru?kode:F.induk;ui.tutup=ui.tutup.filter(k=>!kode.startsWith(k));tutup();render();if(lagi){S=data();bukaForm('akun',{induk});$('i-nama')?.focus()}}};
 const idCf=c=>c.id||kunci(c.kode)+'~'+c.nama, tulisCf=(id,isi,ok,undo)=>simpan(DOK,{cf:{[id]:isi}},ok,undo);
 aksi['cf-tambah']=()=>{if(bisa())bukaForm('cf')};aksi['cf-ubah']=b=>{if(bisa())bukaForm('cf',{id:b.dataset.k})};
-aksi['cf-hapus']=b=>{const id=b.dataset.k,c=S.cf.find(c=>idCf(c)===id);tulisCf(id,{hapus:true},`${c.nama} dihapus.`,()=>tulisCf(id,{id,kode:c.kode,nama:c.nama,kelompok:c.kelompok||'',hapus:false},'Dikembalikan.'))};
+aksi['cf-hapus']=b=>{if(!bisa())return;const id=b.dataset.k,c=S.cf.find(c=>idCf(c)===id);tulisCf(id,{hapus:true},`${c.nama} dihapus.`,()=>tulisCf(id,{id,kode:c.kode,nama:c.nama,kelompok:c.kelompok||'',hapus:false},'Dikembalikan.'))};
 form.cf={isi(F){const c=S.cf.find(c=>idCf(c)===F.id)||{};return kepala(F.id?'Ubah akun arus kas':'Akun arus kas baru')+`<div class="grid">${f('Nomor akun',`<input id="i-kode" value="${esc(c.kode||'')}" placeholder="A1.008" autocomplete="off">`)}${f('Nama akun',`<input id="i-nama" value="${esc(c.nama||'')}" autocomplete="off">`)}${f('Kelompok analisis',sel('i-kel',A.analisis,c.kelompok,'Tidak ada'))}</div><p class="mut">Awalan A untuk operasional, B untuk investasi, C untuk pendanaan. Kalau nama atau nomornya diubah, akun yang memakainya ikut diperbarui.</p>`+kaki(F.id)},
   async simpan(F,lagi){const kode=$('i-kode').value.trim().toUpperCase(),nama=$('i-nama').value.trim().replace(/\s+/g,' ');salah('');if(!/^[ABC](\d(\.\d{3})?)?$/.test(kode))return salah('Format nomor belum benar. Contoh: A1.008.');if(!nama)return salah('Isi nama akun.');if(/\|/.test(nama))return salah('Nama akun tidak boleh memakai tanda |.');
     const l=S.cf.find(c=>idCf(c)===F.id),d=S.cf.find(c=>c.kode===kode&&c!==l);if(d&&kode!==l?.kode)return salah(`Nomor ${kode} sudah dipakai ${d.nama}.`);
@@ -484,7 +495,7 @@ aksi['pr-geser']=async b=>{if(!bisa())return;const k=b.dataset.k,ke=+b.dataset.k
   if(k[0]==='t'){const i=S.T.findIndex(t=>'t'+t.u===k),a=S.T[i],c=S.T[i+ke];if(!c)return;for(const[t,u]of[[a,c.u],[c,a.u]])for(const p of t.l)ubah.push([p.kode,{kode:p.kode.replace(/^\d+/,u),nama:p.nama}])}
   else{const p=ambil(k),t=S.T.find(t=>t.l.includes(p)),q=t.l[t.l.indexOf(p)+ke];if(!q)return;ubah.push([p.kode,{kode:q.kode,nama:p.nama}],[q.kode,{kode:p.kode,nama:q.nama}])}
   document.querySelectorAll('.gs').forEach(x=>x.disabled=true);const balik=ubah.map(([k,x])=>[x.kode,{kode:k,nama:x.nama}]);if(!await tulis(ubah,'Urutan diubah.',()=>tulis(balik,'Urutan dikembalikan.')))render()};
-aksi['pr-hapus']=b=>{const p=ambil(b.dataset.k);tulis([[p.kode,{hapus:true}]],`${p.nama} dihapus.`,()=>tulis([['',{kode:p.kode,nama:p.nama}]],'Proses dikembalikan.'))};
+aksi['pr-hapus']=b=>{if(!bisa())return;const p=ambil(b.dataset.k);tulis([[p.kode,{hapus:true}]],`${p.nama} dihapus.`,()=>tulis([['',{kode:p.kode,nama:p.nama}]],'Proses dikembalikan.'))};
 const baru=u=>u?`${u}_${dua(Math.max(0,...(S.T.find(t=>t.u===u)?.l||[]).map(p=>anak(p.kode)))+1)}`:String(Math.max(0,...S.T.map(t=>+t.u))+1);
 aksi['pr-tambah']=b=>{if(bisa())bukaForm('proses',{u:b.dataset.u||''})};aksi['pr-ubah']=b=>{if(bisa())bukaForm('proses',{id:b.dataset.k})};
 aksi['pr-letak']=b=>{const F=st.F,n=$('i-nama').value,lama=S.T.find(t=>t.u===F.u);F.u=b.dataset.u;$('i-kode').value=baru(F.u);const t=S.T.find(t=>t.u===F.u);let x=n;if(lama&&x.startsWith(lama.nama+' '))x=x.slice(lama.nama.length+1);if(t&&!x.startsWith(t.nama))x=t.nama+' '+x;$('i-nama').value=x;form.proses.hidup();$('i-nama').focus()};
@@ -657,9 +668,9 @@ aksi['pd-proses']=()=>{ui.proses=!ui.proses;render()};
 aksi['pd-urut']=b=>{const k=b.dataset.k;if(ui.urut!==k){ui.urut=k;ui.turun=false}else if(!ui.turun)ui.turun=true;else{ui.urut='';ui.turun=false}ui.hlm=0;render()};
 aksi['pd-csv']=()=>csv('produk-becuanda.csv',[['Nama Barang','Kode Produk','Kode Induk','Nama Induk',...KS.map(k=>k.nama),...PR(),'Harga Jual','HPP','Harga Jual Marketplace'],...S.produk.map(p=>[p.nama,p.kode,p.ki,p.ni,...KS.map(k=>p.sub[k.id]||''),...PR().map(x=>p.proses.includes(x)?'TRUE':'FALSE'),p.jual||'',p.hpp||'',p.mp||''])]);
 const tulis=(k,isi,ok,undo)=>simpan(DOK,{produk:{[kunci(k)]:isi}},ok,undo), salin=p=>Object.fromEntries(KOL.map(k=>[k,p[k]])), ambil=k=>S.P.get(kunci(k));
-aksi['pd-hapus']=b=>{const p=salin(ambil(b.dataset.k));tulis(p.kode,{hapus:true},`${p.nama} dihapus.`,()=>tulis(p.kode,{...p,hapus:false},'Produk dikembalikan.'))};
+aksi['pd-hapus']=b=>{if(!bisa())return;const p=salin(ambil(b.dataset.k));tulis(p.kode,{hapus:true},`${p.nama} dihapus.`,()=>tulis(p.kode,{...p,hapus:false},'Produk dikembalikan.'))};
 const banyak=(isi,ok,undo)=>simpan(DOK,{produk:isi},ok,undo), induk=k=>S.I.get(kunci(k));
-aksi['pd-hapus-induk']=b=>{const g=induk(b.dataset.k),l=g.l.map(salin);banyak(Object.fromEntries(l.map(p=>[kunci(p.kode),{hapus:true}])),`${g.nama} dan ${N(l.length)} sub produk dihapus.`,()=>banyak(Object.fromEntries(l.map(p=>[kunci(p.kode),{...p,hapus:false}])),'Produk dikembalikan.'))};
+aksi['pd-hapus-induk']=b=>{if(!bisa())return;const g=induk(b.dataset.k),l=g.l.map(salin);banyak(Object.fromEntries(l.map(p=>[kunci(p.kode),{hapus:true}])),`${g.nama} dan ${N(l.length)} sub produk dihapus.`,()=>banyak(Object.fromEntries(l.map(p=>[kunci(p.kode),{...p,hapus:false}])),'Produk dikembalikan.'))};
 aksi['pd-induk']=b=>{if(bisa())bukaForm('produk',{induk:b.dataset.k})};
 aksi['pd-tambah']=()=>{if(bisa())bukaForm('produk',{awal:ui.kel&&ui.kel!=='Lainnya'?ui.kel:''})};aksi['pd-ubah']=b=>{if(bisa())bukaForm('produk',{kode:b.dataset.k})};
 aksi['pd-salin']=b=>{if(!bisa())return;bukaForm('produk',{awal:depan(b.dataset.k),dari:b.dataset.k})};

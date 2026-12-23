@@ -29,7 +29,7 @@ aksi['pr-geser']=async b=>{if(!bisa())return;const k=b.dataset.k,ke=+b.dataset.k
   if(k[0]==='t'){const i=S.T.findIndex(t=>'t'+t.u===k),a=S.T[i],c=S.T[i+ke];if(!c)return;for(const[t,u]of[[a,c.u],[c,a.u]])for(const p of t.l)ubah.push([p.kode,{kode:p.kode.replace(/^\d+/,u),nama:p.nama}])}
   else{const p=ambil(k),t=S.T.find(t=>t.l.includes(p)),q=t.l[t.l.indexOf(p)+ke];if(!q)return;ubah.push([p.kode,{kode:q.kode,nama:p.nama}],[q.kode,{kode:p.kode,nama:q.nama}])}
   document.querySelectorAll('.gs').forEach(x=>x.disabled=true);const balik=ubah.map(([k,x])=>[x.kode,{kode:k,nama:x.nama}]);if(!await tulis(ubah,'Urutan diubah.',()=>tulis(balik,'Urutan dikembalikan.')))render()};
-aksi['pr-hapus']=b=>{const p=ambil(b.dataset.k);tulis([[p.kode,{hapus:true}]],`${p.nama} dihapus.`,()=>tulis([['',{kode:p.kode,nama:p.nama}]],'Proses dikembalikan.'))};
+aksi['pr-hapus']=b=>{if(!bisa())return;const p=ambil(b.dataset.k);tulis([[p.kode,{hapus:true}]],`${p.nama} dihapus.`,()=>tulis([['',{kode:p.kode,nama:p.nama}]],'Proses dikembalikan.'))};
 const baru=u=>u?`${u}_${dua(Math.max(0,...(S.T.find(t=>t.u===u)?.l||[]).map(p=>anak(p.kode)))+1)}`:String(Math.max(0,...S.T.map(t=>+t.u))+1);
 aksi['pr-tambah']=b=>{if(bisa())bukaForm('proses',{u:b.dataset.u||''})};aksi['pr-ubah']=b=>{if(bisa())bukaForm('proses',{id:b.dataset.k})};
 aksi['pr-letak']=b=>{const F=st.F,n=$('i-nama').value,lama=S.T.find(t=>t.u===F.u);F.u=b.dataset.u;$('i-kode').value=baru(F.u);const t=S.T.find(t=>t.u===F.u);let x=n;if(lama&&x.startsWith(lama.nama+' '))x=x.slice(lama.nama.length+1);if(t&&!x.startsWith(t.nama))x=t.nama+' '+x;$('i-nama').value=x;form.proses.hidup();$('i-nama').focus()};

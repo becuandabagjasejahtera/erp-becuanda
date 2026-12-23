@@ -54,8 +54,8 @@ aksi['coa-semua']=()=>{ui.tutup=ui.tutup.length?[]:S.akun.filter(a=>a.anak.lengt
 aksi['coa-csv']=()=>csv('coa-becuanda.csv',[['Head','Kode','Nama Akun','Nama Akun Lengkap','Account','Type2','Pos','Saldo','Kas & Bank','Saldo Awal','Akun CF (Debit)','Akun CF (Kredit)','Analisis','Status'],...S.akun.map(a=>[head(a.kode),a.kode,a.nama,lengkap(a.kode,a.nama),a.account+' Account',a.type2,a.pos,a.saldo,a.kasbank?'Kas & Bank':'',a.awal||'',a.cfd,a.cfk,a.analisis,a.nonaktif?'Nonaktif':'Aktif'])]);
 const tulis=(k,isi,ok,undo)=>simpan(DOK,{akun:{[kunci(k)]:isi}},ok,undo);
 const salin=a=>Object.fromEntries(['kode',...KOL,'nonaktif'].map(k=>[k,a[k]??(k==='awal'?0:k==='kasbank'||k==='nonaktif'?false:'')]));
-aksi['coa-aktif']=b=>{const a=S.P.get(b.dataset.k),v=!a.nonaktif;tulis(a.kode,{kode:a.kode,nonaktif:v},v?'Akun dinonaktifkan.':'Akun diaktifkan.',()=>tulis(a.kode,{nonaktif:!v},'Dikembalikan.'))};
-aksi['coa-hapus']=b=>{const a=salin(S.P.get(b.dataset.k));tulis(a.kode,{hapus:true},`${a.nama} dihapus.`,()=>tulis(a.kode,{...a,hapus:false},'Akun dikembalikan.'))};
+aksi['coa-aktif']=b=>{if(!bisa())return;const a=S.P.get(b.dataset.k),v=!a.nonaktif;tulis(a.kode,{kode:a.kode,nonaktif:v},v?'Akun dinonaktifkan.':'Akun diaktifkan.',()=>tulis(a.kode,{nonaktif:!v},'Dikembalikan.'))};
+aksi['coa-hapus']=b=>{if(!bisa())return;const a=salin(S.P.get(b.dataset.k));tulis(a.kode,{hapus:true},`${a.nama} dihapus.`,()=>tulis(a.kode,{...a,hapus:false},'Akun dikembalikan.'))};
 // kode berikutnya di bawah satu induk
 function kodeBaru(ind){const p=S.P.get(ind);if(!p)return'';if(ind.length===1){const n=Math.max(0,...S.akun.filter(a=>a.kode.startsWith(ind+'.')).map(a=>+a.kode.slice(2).split('-')[0]||0));return `${ind}.${n+1}-`+(p.anak.some(a=>a.kode.endsWith('-'))?'':'1')}
   const aw=ind.endsWith('-')?ind:ind+'-',n=S.akun.filter(a=>a.kode!==ind&&a.kode.startsWith(aw)).map(a=>+a.kode.slice(aw.length).split('-')[0]||0).filter(x=>x<99);let i=Math.max(0,...n)+1;while(S.P.has(aw+i))i++;return aw+i}
@@ -116,7 +116,7 @@ form.akun={
 // ---- akun arus kas ----
 const idCf=c=>c.id||kunci(c.kode)+'~'+c.nama, tulisCf=(id,isi,ok,undo)=>simpan(DOK,{cf:{[id]:isi}},ok,undo);
 aksi['cf-tambah']=()=>{if(bisa())bukaForm('cf')};aksi['cf-ubah']=b=>{if(bisa())bukaForm('cf',{id:b.dataset.k})};
-aksi['cf-hapus']=b=>{const id=b.dataset.k,c=S.cf.find(c=>idCf(c)===id);tulisCf(id,{hapus:true},`${c.nama} dihapus.`,()=>tulisCf(id,{id,kode:c.kode,nama:c.nama,kelompok:c.kelompok||'',hapus:false},'Dikembalikan.'))};
+aksi['cf-hapus']=b=>{if(!bisa())return;const id=b.dataset.k,c=S.cf.find(c=>idCf(c)===id);tulisCf(id,{hapus:true},`${c.nama} dihapus.`,()=>tulisCf(id,{id,kode:c.kode,nama:c.nama,kelompok:c.kelompok||'',hapus:false},'Dikembalikan.'))};
 form.cf={isi(F){const c=S.cf.find(c=>idCf(c)===F.id)||{};return kepala(F.id?'Ubah akun arus kas':'Akun arus kas baru')+`<div class="grid">${f('Nomor akun',`<input id="i-kode" value="${esc(c.kode||'')}" placeholder="A1.008" autocomplete="off">`)}${f('Nama akun',`<input id="i-nama" value="${esc(c.nama||'')}" autocomplete="off">`)}${f('Kelompok analisis',sel('i-kel',A.analisis,c.kelompok,'Tidak ada'))}</div><p class="mut">Awalan A untuk operasional, B untuk investasi, C untuk pendanaan. Kalau nama atau nomornya diubah, akun yang memakainya ikut diperbarui.</p>`+kaki(F.id)},
   async simpan(F,lagi){const kode=$('i-kode').value.trim().toUpperCase(),nama=$('i-nama').value.trim().replace(/\s+/g,' ');salah('');if(!/^[ABC](\d(\.\d{3})?)?$/.test(kode))return salah('Format nomor belum benar. Contoh: A1.008.');if(!nama)return salah('Isi nama akun.');if(/\|/.test(nama))return salah('Nama akun tidak boleh memakai tanda |.');
     const l=S.cf.find(c=>idCf(c)===F.id),d=S.cf.find(c=>c.kode===kode&&c!==l);if(d&&kode!==l?.kode)return salah(`Nomor ${kode} sudah dipakai ${d.nama}.`);

@@ -9,19 +9,26 @@ const ik=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IK[k]}"/></s
 // Submenu mengikuti sheet di file 01. Yang belum punya halaman ditandai "Nanti".
 const MENU=[{id:'master',nama:'Master Data',ikon:'master',sub:[['coa','COA'],['proses','Proses Produksi'],['produk','Database Produk'],['customer','Database Customer'],['vendor','Database Vendor'],['material','Database Material'],['karyawan','Database Karyawan'],['harga','Database Harga'],['harga-makloon','Harga Makloon'],['gaji-makloon','Gaji & Makloon']]}];
 const halaman={}, aksi={}, form={}, buka=new Set(['master']);
-const st={db:null,dl:null,siap:false,F:null,doc:{}};
+const st={db:null,dl:null,siap:false,F:null,doc:{},tahan:{},sibuk:0};
 const btn=(a,t,k='',x='')=>`<button type="button" class="${k}" data-a="${a}" ${x}>${t}</button>`, plus=t=>ik('plus')+t, pill=(t,w)=>`<span class="pill t-${w}">${esc(t)}</span>`;
 const hal=()=>{const h=location.hash.slice(1);return halaman[h]&&!halaman[h].tanpaMenu?h:Object.keys(halaman)[0]};
 function navi(h){$('nav').innerHTML=MENU.map(m=>{const o=buka.has(m.id),on=m.sub.some(s=>s[0]===h);return `<button type="button" id="nv-${m.id}" data-a="grup" data-k="${m.id}" class="${on?'on':''}" aria-expanded="${o}">${ik(m.ikon)}${esc(m.nama)}<svg class="pan" viewBox="0 0 24 24" aria-hidden="true"><path d="${IK.panah}"/></svg></button>${o?`<div class="subm">${m.sub.map(([k,t])=>halaman[k]?`<a href="#${k}" ${k===h?'aria-current="page"':''}>${esc(t)}</a>`:`<div class="nanti">${esc(t)}<span>Nanti</span></div>`).join('')}</div>`:''}`}).join('')}
 function render(){const h=hal(),p=halaman[h],a=document.activeElement,id=a?.id,pos=a?.selectionStart;const m=MENU.find(m=>m.sub.some(s=>s[0]===h));
   $('judul').textContent=p.judul;$('subjudul').textContent=m?.nama||'';navi(h);if(p.gagal){$('main').innerHTML='<p class="kosong">Data '+esc(p.judul)+' gagal dimuat. '+esc(p.gagal)+'</p>';return}if(!p.siap()){if(awal)$('main').innerHTML='<p class="kosong" role="status">Memuat data…</p>';return}$('main').innerHTML=p.tampil();p.sesudah?.();
   if(id&&$(id)&&($('main').contains($(id))||$('nav').contains($(id)))){$(id).focus();try{if(pos!=null)$(id).setSelectionRange(pos,pos)}catch{}}}
-let tm;const pesan=(t,undo)=>{const x=$('toast');x.textContent=t;if(undo){const b=document.createElement('button');b.type='button';b.className='l';b.textContent='Urungkan';b.onclick=()=>{x.className='';undo()};x.append(b)}x.className='on';clearTimeout(tm);tm=setTimeout(()=>x.className='',undo?8000:4500)};
+let tm;const pesan=(t,undo,lbl='Urungkan')=>{const x=$('toast');x.textContent=t;if(undo){const b=document.createElement('button');b.type='button';b.className='l';b.textContent=lbl;b.onclick=()=>{x.className='';undo()};x.append(b)}x.className='on';clearTimeout(tm);tm=setTimeout(()=>x.className='',undo?8000:4500)};
 const galat=e=>e?.pesan?'Tidak tersimpan. '+e.pesan:e?.code==='quota_exceeded'?'Penyimpanan penuh. Perubahan tidak tersimpan.':e?.code==='invalid_argument'?'Tidak tersimpan. Akun ini mungkin hanya punya akses melihat.':'Tidak tersimpan. Periksa koneksi lalu coba lagi.';
-const bisa=()=>{if(st.siap)return true;pesan('Data belum tersambung. Tunggu sebentar lalu coba lagi.');return false};
+// id akun dan proses bisa berubah setelah tersimpan, jadi perubahan berikutnya di halaman itu menunggu yang sebelumnya selesai
+const KETAT=['master/coa','master/proses'], tahan=()=>{const d=halaman[hal()].dok;return st.tahan[d]||(d==='master/produk'?st.tahan['master/proses']:null)};
+const bisa=()=>{if(st.siap&&tahan()){pesan('Perubahan sebelumnya masih disimpan. Tunggu sebentar.');return false}if(st.siap)return true;pesan('Data belum tersambung. Tunggu sebentar lalu coba lagi.');return false};
 // Menyimpan sebagian isi satu dokumen. update() menggabungkan, jadi perubahan orang lain di baris berbeda tidak tertimpa.
 let antre=Promise.resolve(),awal=false;
-const simpan=(path,isi,ok,undo)=>antre=antre.then(async()=>{if(!bisa())return false;try{const d=st.db.doc(path);if(st.doc[path]?.ada)await d.update(isi);else{const s=await d.get();if(s.exists)await d.update(isi);else await d.set(isi)}if(ok)pesan(ok,undo);return true}catch(e){const g=galat(e);if($('dlg').open&&$('salah'))$('salah').textContent=g;else pesan(g);return false}});
+// Di web (Google Sheets) hasilnya langsung tampil, pengiriman berjalan di belakang. Kalau gagal, tampilan dikembalikan dan formnya dibuka lagi.
+const sibuk=n=>{st.sibuk+=n;$('simpanan').hidden=!st.sibuk};
+function belakang(d,path,isi,ok,undo){const F=$('dlg').open&&st.F?.k!=='impor'?st.F:null,N0=F&&[...$('form').childNodes];sibuk(1);
+  const p=d.cepat(isi).then(()=>{if(ok)pesan(ok,undo&&(()=>Promise.resolve(st.tahan[path]).then(undo)))},e=>{const g=galat(e),lagi=()=>{$('form').replaceChildren(...N0);st.F=F;$('dlg').open||$('dlg').showModal();if($('salah'))$('salah').textContent=g};if(F&&!$('dlg').open)lagi();else pesan(g,F?()=>{if(!$('dlg').open)lagi()}:null,'Buka lagi isiannya')}).finally(()=>{sibuk(-1);if(st.tahan[path]===p)delete st.tahan[path]});
+  if(KETAT.includes(path))st.tahan[path]=p;return true}
+const simpan=(path,isi,ok,undo)=>antre=antre.then(async()=>{if(!st.siap)return bisa();try{const d=st.db.doc(path);if(d.cepat)return belakang(d,path,isi,ok,undo);if(st.doc[path]?.ada)await d.update(isi);else{const s=await d.get();if(s.exists)await d.update(isi);else await d.set(isi)}if(ok)pesan(ok,undo);return true}catch(e){const g=galat(e);if($('dlg').open&&$('salah'))$('salah').textContent=g;else pesan(g);return false}});
 const status=(t,err)=>{$('status').textContent=t;$('status').className=err?'err':''};
 const nilai=()=>Object.fromEntries([...$('form').querySelectorAll('[id^=i-]')].map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]));
 function bukaForm(k,x={}){st.F={k,...x};$('form').innerHTML=form[k].isi(st.F);for(const [i,v] of Object.entries(x.nilai||{}))if($(i))$(i).type==='checkbox'?$(i).checked=v:$(i).value=v;form[k].hidup?.(st.F);$('dlg').open||$('dlg').showModal();$('dlg').scrollTop=0}
@@ -35,7 +42,7 @@ document.addEventListener('change',e=>{if('uang'in e.target.dataset&&e.target.va
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('pop').hidden=true;document.body.classList.remove('buka')}});
 addEventListener('scroll',()=>{$('pop').hidden=true},{passive:true});
 addEventListener('hashchange',()=>{document.body.classList.remove('buka');render();scrollTo(0,0)});
-$('form').addEventListener('submit',async e=>{e.preventDefault();const F=st.F;if(!F)return tutup();const B=[...$('form').querySelectorAll('[type=submit]')];const sb=e.submitter,tx=sb?.textContent;B.forEach(b=>b.disabled=true);if(sb)sb.textContent='Menyimpan…';try{await form[F.k].simpan(F,e.submitter?.value==='lagi')}finally{B.forEach(b=>b.disabled=false);if(sb)sb.textContent=tx}});
+$('form').addEventListener('submit',async e=>{e.preventDefault();const F=st.F;if(!F)return tutup();const B=[...$('form').querySelectorAll('[type=submit]')];const sb=e.submitter,tx=sb?.textContent;B.forEach(b=>b.disabled=true);if(sb)sb.textContent='Menyimpan…';try{await tahan();if(st.F===F)await form[F.k].simpan(F,e.submitter?.value==='lagi')}finally{B.forEach(b=>b.disabled=false);if(sb)sb.textContent=tx}});
 $('dlg').addEventListener('close',()=>{if(!$('dlg').open)st.F=null});
 async function sambung(){const u=globalThis.claude?.use;if(!u)return status('Mode lihat: penyimpanan tidak tersedia',1);
   u('downloads').then(x=>{st.dl=x;render()}).catch(()=>{});const lama=setTimeout(()=>status('Data tersimpan belum termuat',1),10000);
