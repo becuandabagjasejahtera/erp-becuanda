@@ -682,11 +682,11 @@ function bacaPr_(sh) {
   });
   return { l: l, akhir: Math.max(0, n), tz: tz };
 }
-function kirimPr_(l) { return JSON.stringify({ pr: l.map(function (x) { return { nomor: x.nomor, tanggal: x.tanggal, oleh: x.oleh, butuh: x.butuh, perlu: x.perlu, status: x.status, barang: x.barang }; }) }); }
+function kirimPr_(l) { var S = petaSetuju_('pr', fileLuar_('Purchase Order')); return JSON.stringify({ pr: l.map(function (x) { return { nomor: x.nomor, tanggal: x.tanggal, oleh: x.oleh, butuh: x.butuh, perlu: x.perlu, status: x.status, setuju: S(x, 0), barang: x.barang }; }) }); }
 function muatPr() { jaga_(); return kirimPr_(bacaPr_(sheetPr_()).l); }
 function simpanPr(isi) { jaga_();
   return terkunci_(function () {
-    var ubah = JSON.parse(isi).pr || {}, sh = sheetPr_(), d = bacaPr_(sh), l = d.l, ringkas = [], tulis = {};
+    var ubah = JSON.parse(isi).pr || {}, sh = sheetPr_(), d = bacaPr_(sh), l = d.l, ringkas = [], tulis = {}, catatan = [];
     var cari = function (n) { return l.filter(function (x) { return x.nomor === n; })[0]; };
     Object.keys(ubah).forEach(function (k) {
       var u = ubah[k], x = cari(teks_(u.nomor));
@@ -699,7 +699,7 @@ function simpanPr(isi) { jaga_();
       if (!u.barang) { // hanya mengganti status
         if (STATUS_PR.indexOf(u.status) < 0) throw new Error('Status belum benar.');
         if (x.status === 'Disetujui' && u.status !== 'Disetujui') { var po = bacaPo_(sh.getParent()).l.filter(function (p) { return (p.status === 'Menunggu' || p.status === 'Disetujui') && p.barang.some(function (b) { return b.pr === x.nomor; }); })[0]; if (po) throw new Error(x.nomor + ' sudah dibuatkan ' + po.nomor + ', jadi persetujuannya tidak bisa dibatalkan.'); }
-        x.status = u.status; ringkas.push(x.nomor + ' menjadi ' + u.status);
+        x.status = putuskan_('pr', x, u, 0, catatan); ringkas.push(x.nomor + ' ' + teksPutusan_(u, x));
       } else {
         if (x && !u.buat && x.status === 'Disetujui') throw new Error(x.nomor + ' sudah disetujui, jadi tidak bisa diubah. Batalkan persetujuannya dulu.');
         var c = { nomor: teks_(u.nomor), tanggal: teks_(u.tanggal), oleh: teks_(u.oleh), butuh: teks_(u.butuh), perlu: teks_(u.perlu), status: u.status === 'Ditolak' ? 'Ditolak' : 'Menunggu', baris: x && !u.buat ? x.baris : [],
@@ -712,12 +712,12 @@ function simpanPr(isi) { jaga_();
         } else l[l.indexOf(x)] = c;
         while (c.baris.length > c.barang.length) tulis[c.baris.pop()] = null;
         while (c.baris.length < c.barang.length) c.baris.push(++d.akhir);
-        x = c; ringkas.push((u.buat ? 'Tambah ' : 'Ubah ') + c.nomor + ' (' + c.oleh + ', ' + c.barang.length + ' barang)');
+        x = c; catatan.push([c.nomor, u.buat ? 'Diajukan' : 'Diubah', '']); ringkas.push((u.buat ? 'Tambah ' : 'Ubah ') + c.nomor + ' (' + c.oleh + ', ' + c.barang.length + ' barang)');
       }
       var hari = function (t) { return t ? Utilities.parseDate(t, d.tz, 'yyyy-MM-dd') : ''; };
       x.barang.forEach(function (b, i) { tulis[x.baris[i]] = [aman_(x.nomor), hari(x.tanggal), aman_(x.oleh), hari(x.butuh), aman_(x.perlu), aman_(b.kode), aman_(b.nama), b.qty, aman_(b.satuan), aman_(b.ket), x.status]; });
     });
-    tulisPeta_(sh, tulis, LEBAR_PR);
+    tulisPeta_(sh, tulis, LEBAR_PR); tulisSetuju_(sh.getParent(), catatan);
     catat_('Purchase Requisition', ringkas);
     SpreadsheetApp.flush();
     return kirimPr_(l);
@@ -729,6 +729,68 @@ function periksaPr_(c) {
   if (!c.oleh || c.oleh.length > 80 || c.perlu.length > 200) throw new Error('Nama peminta kosong atau isian terlalu panjang.');
   if (!c.barang.length || c.barang.length > 200) throw new Error('Permintaan harus berisi 1 sampai 200 barang.');
   c.barang.forEach(function (b) { if (!b.kode || !b.nama || b.ket.length > 200) throw new Error('Barang ' + (b.nama || b.kode) + ' belum lengkap.'); if (typeof b.qty !== 'number' || !isFinite(b.qty) || b.qty <= 0) throw new Error('Qty ' + b.nama + ' harus lebih dari 0.'); });
+}
+
+// ========== Persetujuan berjenjang ==========
+// Tingkatnya diatur Superadmin (Pengaturan > Persetujuan & Cetakan). Setiap keputusan dicatat di sheet Persetujuan, file 05.
+// Pengajuan, perubahan isi, dan pembukaan kembali memulai persetujuan dari tingkat pertama lagi.
+var JUDUL_SETUJU = ['Nomor', 'Waktu', 'Tingkat', 'Jabatan', 'Username', 'Nama', 'Keputusan', 'Catatan'], MULAI_SETUJU = ['Diajukan', 'Diubah', 'Diajukan lagi', 'Dibuka lagi'];
+function aturSetuju_() { var x = JSON.parse(props_().getProperty('SETUJU') || '{}'); return { pr: x.pr || [], po: x.po || [] }; }
+function sheetSetuju_(ss) { return sheetBerjudul_(ss, 'Persetujuan', JUDUL_SETUJU); }
+function bacaSetuju_(ss) { var sh = sheetSetuju_(ss), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), m = {}; (n ? sh.getRange(AWAL, 1, n, 8).getValues() : []).forEach(function (r) { var no = teks_(r[0]), k = teks_(r[6]); if (!no) return; if (!m[no] || MULAI_SETUJU.indexOf(k) >= 0) m[no] = { kini: [], semua: m[no] ? m[no].semua : [] }; var e = { waktu: teks_(r[1]), tingkat: Number(r[2]) || 0, jabatan: teks_(r[3]), u: teks_(r[4]), nama: teks_(r[5]), hasil: k, catatan: teks_(r[7]) }; m[no].kini.push(e); m[no].semua.push(e); }); return m; }
+function tahapUntuk_(atur, jenis, total) { return atur[jenis].filter(function (t) { return !t.min || total >= t.min; }); }
+function sudahSetuju_(kini, t) { return kini.filter(function (e) { return e.hasil === 'Disetujui' && e.jabatan === t.nama; })[0]; }
+/** Untuk setiap dokumen: riwayat, tingkat yang berlaku, dan siapa yang berikutnya. */
+function petaSetuju_(jenis, ss) {
+  var atur = aturSetuju_(), log = bacaSetuju_(ss), nama = {}; atur[jenis].forEach(function (t) { t.orang.forEach(function (u) { var a = nama[u] ? null : ambilAkun_(u); if (a) nama[u] = a.nama; }); });
+  return function (x, total) {
+    var L = log[x.nomor] || { kini: [], semua: [] }, T = tahapUntuk_(atur, jenis, total), selesai = L.kini.filter(function (e) { return e.hasil === 'Disetujui'; });
+    var tahap = x.status === 'Disetujui' ? selesai.map(function (e) { return { nama: e.jabatan, orang: [], oleh: e.nama, waktu: e.waktu }; }) : T.map(function (t) { var e = sudahSetuju_(L.kini, t); return { nama: t.nama, orang: t.orang.map(function (u) { return nama[u] || u; }), u: t.orang, oleh: e ? e.nama : '', waktu: e ? e.waktu : '' }; });
+    var b = x.status === 'Menunggu' ? tahap.filter(function (t) { return !t.oleh; })[0] : null, aju = L.semua.filter(function (e) { return e.hasil === 'Diajukan'; })[0];
+    return { tahap: tahap, berikut: b ? b.nama : '', saya: !!SESI_ && (x.status === 'Menunggu' && (!T.length || !!b && (SESI_.semua || b.u.indexOf(SESI_.u) >= 0))), buka: bolehBuka_(jenis, atur), oleh: aju ? aju.nama : '', waktu: aju ? aju.waktu : '', riwayat: L.semua };
+  };
+}
+function bolehBuka_(jenis, atur) { return !!SESI_ && (SESI_.semua || !atur[jenis].length || atur[jenis].some(function (t) { return t.orang.indexOf(SESI_.u) >= 0; })); }
+/** Menentukan status berikutnya, dan menolak kalau bukan giliran orang itu. */
+function putuskan_(jenis, x, u, total, catatan) {
+  var atur = aturSetuju_(), T = tahapUntuk_(atur, jenis, total), alasan = teks_(u.alasan).slice(0, 200);
+  if (u.status === 'Disetujui' || u.status === 'Ditolak') {
+    if (x.status !== 'Menunggu') throw new Error(x.nomor + ' tidak sedang menunggu persetujuan. Muat ulang halaman.');
+    var kini = (bacaSetuju_(fileLuar_('Purchase Order'))[x.nomor] || { kini: [] }).kini, sisa = T.filter(function (t) { return !sudahSetuju_(kini, t); }), t = sisa[0] || { nama: '', orang: [], bebas: true };
+    if (teks_(u.tahap) !== t.nama) throw new Error('Persetujuan ' + x.nomor + ' baru saja berubah. Muat ulang halaman.');
+    if (!t.bebas && !SESI_.semua && t.orang.indexOf(SESI_.u) < 0) throw new Error('Sekarang giliran ' + t.nama + ' yang menyetujui ' + x.nomor + '.');
+    if (u.status === 'Ditolak' && T.length && !alasan) throw new Error('Isi alasan penolakannya.');
+    catatan.push([x.nomor, u.status, alasan, t.bebas ? 1 : T.indexOf(t) + 1, t.bebas ? 'Disetujui oleh' : t.nama, !t.bebas && t.orang.indexOf(SESI_.u) < 0]);
+    return u.status === 'Ditolak' ? 'Ditolak' : sisa.length > 1 ? 'Menunggu' : 'Disetujui';
+  }
+  if (x.status === 'Disetujui' && !bolehBuka_(jenis, atur)) throw new Error('Hanya pemberi persetujuan yang bisa membuka atau membatalkan ' + x.nomor + '.');
+  catatan.push([x.nomor, u.status === 'Batal' ? 'Dibatalkan' : x.status === 'Disetujui' ? 'Dibuka lagi' : 'Diajukan lagi', alasan]); return u.status;
+}
+function teksPutusan_(u, x) { return u.status === 'Disetujui' ? (teks_(u.tahap) ? 'disetujui ' + teks_(u.tahap) + (x.status === 'Menunggu' ? ', menunggu tingkat berikutnya' : ', selesai') : 'menjadi Disetujui') : 'menjadi ' + u.status; }
+function tulisSetuju_(ss, l) {
+  if (!l.length) return; var sh = sheetSetuju_(ss), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), p = {}, w = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'dd/MM/yyyy HH:mm'), a = ambilAkun_(SESI_.u);
+  l.forEach(function (c, i) { p[n + i + 1] = [aman_(c[0]), "'" + w, c[3] || '', aman_(c[4] || ''), aman_(SESI_.u), aman_((a ? a.nama : SESI_.u) + (c[5] ? ' (mewakili)' : '')), c[1], aman_(c[2])]; }); tulisPeta_(sh, p, 8);
+}
+/** Identitas perusahaan di cetakan. Logo disimpan terpotong karena batas panjang satu isian. */
+function muatKop() { jaga_(); var p = props_().getProperties(), x = JSON.parse(p.KOP || '{}'), g = ''; for (var i = 0; p['LOGO_' + i]; i++) g += p['LOGO_' + i]; x.logo = g; return JSON.stringify(x); }
+function muatDokumen_() { return JSON.stringify({ atur: aturSetuju_(), kop: JSON.parse(muatKop()), pengguna: JSON.parse(muatPengguna_()).pengguna }); }
+function simpanDokumen_(isi) {
+  return terkunci_(function () {
+    var u = JSON.parse(isi), atur = {}, k = u.kop || {}, K = {}, p = props_(), g = String(k.logo || '');
+    ['pr', 'po'].forEach(function (j) {
+      var ada = {}; atur[j] = [].concat(u.atur && u.atur[j] || []).map(function (t) {
+        var n = teks_(t.nama).slice(0, 40), o = [].concat(t.orang || []).map(teks_), min = j === 'po' ? Number(t.min) || 0 : 0; if (!n) throw new Error('Isi nama jabatan di setiap tingkat.'); if (ada[n]) throw new Error('Jabatan ' + n + ' ditulis dua kali.'); ada[n] = 1;
+        if (!o.length) throw new Error('Pilih minimal satu akun untuk ' + n + '.'); if (min < 0 || min > 1e15) throw new Error('Batas nilai ' + n + ' belum benar.');
+        o.forEach(function (x) { var a = ambilAkun_(x); if (!a || !a.aktif || x !== SUPER && a.menu.indexOf(j) < 0) throw new Error('Akun ' + x + ' tidak aktif atau belum diberi menu ' + (j === 'pr' ? 'Permintaan Pembelian' : 'Pesanan Pembelian') + '.'); }); return { nama: n, orang: o, min: min };
+      }); if (atur[j].length > 5) throw new Error('Maksimal 5 tingkat persetujuan.');
+    });
+    [['nama', 80], ['alamat', 200], ['telp', 60], ['email', 80], ['npwp', 40], ['kota', 40], ['catpo', 300], ['catsj', 300]].forEach(function (x) { K[x[0]] = teks_(k[x[0]]).slice(0, x[1]); });
+    if (g && (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(g) || g.length > 80000)) throw new Error('Logo belum benar atau terlalu besar.'); K.lw = Number(k.lw) || 0; K.lh = Number(k.lh) || 0;
+    var lama = p.getProperties(); Object.keys(lama).forEach(function (n) { if (n.indexOf('LOGO_') === 0) p.deleteProperty(n); }); for (var i = 0; i * 8000 < g.length; i++) p.setProperty('LOGO_' + i, g.slice(i * 8000, (i + 1) * 8000));
+    p.setProperty('SETUJU', JSON.stringify(atur)); p.setProperty('KOP', JSON.stringify(K));
+    catat_('Persetujuan & Cetakan', ['Permintaan: ' + (atur.pr.map(function (t) { return t.nama + ' (' + t.orang.join(', ') + ')'; }).join(' > ') || 'satu tingkat') + '; Pesanan: ' + (atur.po.map(function (t) { return t.nama + ' (' + t.orang.join(', ') + ')'; }).join(' > ') || 'satu tingkat')]);
+    return muatDokumen_();
+  });
 }
 
 // ========== Pembelian: Purchase Order ==========
@@ -756,7 +818,7 @@ function bacaPo_(ss) {
   });
   return { l: l, sh: sh, sj: sj, akhir: n, akhirJ: m, tz: tz };
 }
-function kirimPo_(l) { return JSON.stringify({ po: l.map(function (x) { return { nomor: x.nomor, tanggal: x.tanggal, vk: x.vk, vendor: x.vendor, dpct: x.dpct, diskon: x.diskon, hari: x.hari, catatan: x.catatan, status: x.status, barang: x.barang }; }) }); }
+function kirimPo_(l) { var S = petaSetuju_('po', fileLuar_('Purchase Order')); return JSON.stringify({ po: l.map(function (x) { return { nomor: x.nomor, tanggal: x.tanggal, vk: x.vk, vendor: x.vendor, dpct: x.dpct, diskon: x.diskon, hari: x.hari, catatan: x.catatan, status: x.status, setuju: S(x, hitungPo_(x).total), barang: x.barang }; }) }); }
 function muatPo() { jaga_(); return kirimPo_(bacaPo_(fileLuar_('Purchase Order')).l); }
 function hitungPo_(x) { // sama dengan perhitungan di web (src/js/po.js)
   var jml = x.barang.map(function (b) { return Math.round(b.qty * b.harga); }), sub = jml.reduce(function (a, n) { return a + n; }, 0), dis = x.dpct ? Math.round(sub * x.dpct / 100) : Math.round(x.diskon), bagi = 0, ppn = 0, ong = 0;
@@ -765,7 +827,7 @@ function hitungPo_(x) { // sama dengan perhitungan di web (src/js/po.js)
 }
 function simpanPo(isi) { jaga_();
   return terkunci_(function () {
-    var ubah = JSON.parse(isi).po || {}, ss = fileLuar_('Purchase Order'), d = bacaPo_(ss), l = d.l, ringkas = [], tulis = {}, jurnal = {}, setuju = null;
+    var ubah = JSON.parse(isi).po || {}, ss = fileLuar_('Purchase Order'), d = bacaPo_(ss), l = d.l, ringkas = [], tulis = {}, jurnal = {}, setuju = null, catatan = [];
     var cari = function (n) { return l.filter(function (x) { return x.nomor === n; })[0]; }, hari = function (t) { return t ? Utilities.parseDate(t, d.tz, 'yyyy-MM-dd') : ''; };
     Object.keys(ubah).forEach(function (k) {
       var u = ubah[k], x = cari(teks_(u.nomor));
@@ -775,7 +837,7 @@ function simpanPo(isi) { jaga_();
       if (!u.barang) {
         if (STATUS_PO.indexOf(u.status) < 0) throw new Error('Status belum benar.');
         if (x.status === 'Disetujui' && u.status !== 'Disetujui') { var bm = bacaMasuk_(fileLuar_('Warehouse')).l.filter(function (m) { return m.po === x.nomor && m.status === 'Diterima'; })[0]; if (bm) throw new Error('Barang ' + x.nomor + ' sudah diterima di ' + bm.nomor + '. Batalkan penerimaannya dulu.'); }
-        x.status = u.status; ringkas.push(x.nomor + ' menjadi ' + u.status);
+        x.status = putuskan_('po', x, u, hitungPo_(x).total, catatan); ringkas.push(x.nomor + ' ' + teksPutusan_(u, x));
       } else {
         if (x && !u.buat && (x.status === 'Batal' || x.status === 'Disetujui')) throw new Error(x.nomor + (x.status === 'Batal' ? ' sudah dibatalkan, jadi tidak bisa diubah.' : ' sudah disetujui, jadi tidak bisa diubah. Batalkan persetujuannya dulu.'));
         var c = { nomor: teks_(u.nomor), tanggal: teks_(u.tanggal), vk: teks_(u.vk), vendor: teks_(u.vendor), hari: u.hari, catatan: teks_(u.catatan), dpct: u.dpct || 0, diskon: u.dpct ? 0 : u.diskon || 0, status: u.status === 'Ditolak' ? 'Ditolak' : 'Menunggu', baris: x && !u.buat ? x.baris : [], bj: x && !u.buat ? x.bj : 0,
@@ -790,13 +852,13 @@ function simpanPo(isi) { jaga_();
         } else l[l.indexOf(x)] = c;
         while (c.baris.length > c.barang.length) tulis[c.baris.pop()] = null;
         while (c.baris.length < c.barang.length) c.baris.push(++d.akhir);
-        x = c; ringkas.push((u.buat ? 'Tambah ' : 'Ubah ') + c.nomor + ' (' + c.vendor + ', ' + c.barang.length + ' barang, total ' + hitungPo_(c).total + ')');
+        x = c; catatan.push([c.nomor, u.buat ? 'Diajukan' : 'Diubah', '']); ringkas.push((u.buat ? 'Tambah ' : 'Ubah ') + c.nomor + ' (' + c.vendor + ', ' + c.barang.length + ' barang, total ' + hitungPo_(c).total + ')');
       }
       var h = hitungPo_(x); // PO belum menjadi jurnal, jadi kolom akun dikosongkan; Hutang Dagang dicatat saat barang diterima (sheet IN)
       x.barang.forEach(function (b, i) { tulis[x.baris[i]] = [aman_(x.nomor), hari(x.tanggal), aman_(x.vk), aman_(x.vendor), aman_(b.pr), aman_(b.kode), aman_(b.nama), b.qty, aman_(b.satuan), b.harga, h.br[i].jml, h.br[i].dis || '', b.ppnp || '', h.br[i].ppn || '', h.br[i].ong || '', h.br[i].total, x.status]; });
       jurnal[x.bj] = [aman_(x.nomor), hari(x.tanggal), aman_(x.vk), aman_(x.vendor), h.sub, x.dpct || '', h.dis || '', h.ppn || '', h.ong || '', h.total, x.hari === null ? '' : x.hari, aman_(x.catatan), x.status, '', ''];
     });
-    tulisPeta_(d.sh, tulis, LEBAR_PO); tulisPeta_(d.sj, jurnal, LEBAR_JPO);
+    tulisPeta_(d.sh, tulis, LEBAR_PO); tulisPeta_(d.sj, jurnal, LEBAR_JPO); tulisSetuju_(ss, catatan);
     catat_('Purchase Order', ringkas);
     SpreadsheetApp.flush();
     return kirimPo_(l);
@@ -1495,6 +1557,8 @@ function panggil(token, nama, args) {
   if (nama === 'saya') return JSON.stringify(SESI_);
   if (nama === 'gantiPassword') return gantiPassword_(args[0], args[1], args[2]);
   if (nama === 'muatPengguna' || nama === 'simpanPengguna' || nama === 'hapusPengguna') { if (!SESI_.semua) throw new Error('Hanya Superadmin yang bisa mengatur pengguna.'); return nama === 'muatPengguna' ? muatPengguna_() : nama === 'simpanPengguna' ? simpanPengguna_(args[0]) : hapusPengguna_(args[0]); }
+  if (nama === 'muatKop') return muatKop(); // nama dan alamat perusahaan untuk cetakan, boleh dibaca semua akun
+  if (nama === 'muatDokumen' || nama === 'simpanDokumen') { if (!SESI_.semua) throw new Error('Hanya Superadmin yang bisa mengatur persetujuan dan cetakan.'); return nama === 'muatDokumen' ? muatDokumen_() : simpanDokumen_(args[0]); }
   if (nama === 'muatBanyak') { // beberapa data sekaligus supaya jumlah permintaan yang berjalan bersamaan sedikit
     var h = {}; [].concat(args[0]).slice(0, 20).forEach(function (n) { try { h[n] = { ok: jalankan_('muat' + String(n).charAt(0).toUpperCase() + String(n).slice(1), []) }; } catch (e) { h[n] = { err: String(e.message || e) }; } });
     return JSON.stringify(h);
