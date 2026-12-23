@@ -1,6 +1,6 @@
 # ERP BECUANDA
 
-Web ERP dengan Google Sheets sebagai tempat data. Menu yang sudah ada: **Master Data > COA**, **Proses Produksi**, **Database Produk**, dan **Database Customer**.
+Web ERP dengan Google Sheets sebagai tempat data. Menu yang sudah ada: **Master Data > COA**, **Proses Produksi**, **Database Produk**, **Database Customer**, dan **Database Vendor**.
 
 Repo ini hanya menyimpan kode. Data usaha tidak disimpan di sini, tetapi di spreadsheet.
 

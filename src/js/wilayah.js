@@ -22,7 +22,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='i-wil
 document.addEventListener('click',e=>{if(st.F?.dw&&e.target.isConnected&&!e.target.closest('.dd'))tutup()});
 $('dlg').addEventListener('cancel',e=>{if(st.F?.dw){e.preventDefault();tutup(true)}});
 // mencocokkan tulisan di file import: "Kab. Bandung", "KOTA BANDUNG", atau "Sleman" kalau namanya hanya satu
-const rapi=s=>nk(s).replace(/^kab(upaten)?\.?/,'kabupaten').replace('administrasi',''), CR=new Map(KOTA.map(k=>[nk(k.nama),k])), polos=new Map();for(const k of KOTA){const n=nk(k.nama.replace(/^\S+ /,''));polos.set(n,polos.has(n)?null:k)}
-const LAIN={dkijakarta:'DKI Jakarta',jakarta:'DKI Jakarta',daerahkhususibukotajakarta:'DKI Jakarta',yogyakarta:'DI Yogyakarta',diyogyakarta:'DI Yogyakarta',diy:'DI Yogyakarta',daerahistimewayogyakarta:'DI Yogyakarta'};
-ERP.wilayah={gambar,kota:s=>s?CR.get(rapi(s))||polos.get(nk(s))||null:null,prov:s=>s?LAIN[nk(s)]||PROV.find(p=>nk(p)===nk(s))||null:null};
+const huruf=s=>nk(s).replace(/\(.*?\)/g,'').replace(/[^a-z]/g,''), rapi=s=>huruf(s).replace(/^kab(upaten)?/,'kabupaten').replace('administrasi',''), CR=new Map(KOTA.map(k=>[huruf(k.nama),k])), polos=new Map();for(const k of KOTA){const n=huruf(k.nama.replace(/^\S+ /,''));polos.set(n,polos.has(n)?null:k)}
+const GANTI={kabupatentobasamosir:'kabupatentoba',kabupatenmalukutenggarabarat:'kabupatenkepulauantanimbar',kabupatenmamujuutara:'kabupatenpasangkayu',kabupatenpangkajenekepulauan:'kabupatenpangkajenedankepulauan',kotapadangsidempuan:'kotapadangsidimpuan'};   // nama lama
+const LAIN={nanggroeacehdarussalam:'Aceh',bangkabelitung:'Kepulauan Bangka Belitung',ntb:'Nusa Tenggara Barat',ntt:'Nusa Tenggara Timur',dkijakarta:'DKI Jakarta',jakarta:'DKI Jakarta',daerahkhususibukotajakarta:'DKI Jakarta',yogyakarta:'DI Yogyakarta',diyogyakarta:'DI Yogyakarta',diy:'DI Yogyakarta',daerahistimewayogyakarta:'DI Yogyakarta'};
+ERP.wilayah={gambar,kota:s=>s?CR.get(rapi(s))||polos.get(huruf(s))||CR.get(GANTI[rapi(s)])||null:null,prov:s=>s?LAIN[huruf(s)]||PROV.find(p=>huruf(p)===huruf(s))||null:null};
 }
