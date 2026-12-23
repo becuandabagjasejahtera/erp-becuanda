@@ -207,3 +207,4 @@ table,.pohon,.pratinjau table{font-size:13px}th{font-size:12.5px;padding-block:6
 dialog:has(.gerak){width:min(1240px,calc(100vw - 20px))}
 .kpi.mpk .angka{font-size:17px}.cck td{vertical-align:middle}.cck input{width:100%;min-width:220px}.lbh.sb{display:inline;font-size:12px;font-weight:500}
 .stk td{vertical-align:top}.ltb{display:block;line-height:1.6}.ltb .tg{margin-right:8px}.ltb small{display:inline;margin-left:6px}
+#mpk .lbh{white-space:normal;margin:10px 0}
