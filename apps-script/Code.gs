@@ -162,13 +162,14 @@ function catat_(menu, ringkas) {
 }
 
 // ========== Database Produk ==========
-// Kolom A nama, B kode, C sampai AB centang proses (nama proses di baris 3), AC barcode (rumus), AD harga jual, AE HPP, AF harga marketplace.
-var PRODUK = 'Database Produk';
+// A nama, B kode, C kode induk, D nama induk, E sampai J kolom dari sheet Sub Produk (judul di baris 3),
+// K sampai AJ centang proses (judul di baris 3), AK barcode (rumus), AL harga jual, AM HPP, AN harga marketplace.
+var PRODUK = 'Database Produk', LEBAR = 40, KSUB = 5, MAKS_SUB = 6, KPROSES = 11, KBARCODE = 37, KJUAL = 38;
 function muatProduk() { return JSON.stringify(bacaProduk_(sheetProduk_())); }
 function simpanProduk(isi) {
   return terkunci_(function () {
-    var ubah = JSON.parse(isi).produk || {}, sh = sheetProduk_(), d = bacaProduk_(sh), ringkas = [];
-    d.produk = terapkan_(d.produk, ubah, function (p) { return kunciProduk_(p.kode); }, ringkas, function (p) { periksaProduk_(p, d.proses); });
+    var ubah = JSON.parse(isi).produk || {}, sh = sheetProduk_(), d = bacaProduk_(sh), ringkas = [], sub = bacaSub_(sheetSub_());
+    d.produk = terapkan_(d.produk, ubah, function (p) { return kunciProduk_(p.kode); }, ringkas, function (p) { periksaProduk_(p, d.proses, sub); });
     tulisProduk_(sh, ubah, d.produk);
     catat_('Database Produk', ringkas);
     SpreadsheetApp.flush();
@@ -178,58 +179,146 @@ function simpanProduk(isi) {
 function sheetProduk_() {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PRODUK);
   if (!sh) throw new Error('Sheet Database Produk tidak ditemukan.');
-  var j = sh.getRange(3, 1, 1, 32).getValues()[0];
-  if (teks_(j[0]) !== 'Nama Barang' || teks_(j[1]) !== 'Kode Produk' || teks_(j[29]) !== 'Harga Jual' || teks_(j[30]) !== 'HPP' || teks_(j[31]) !== 'Harga Jual Marketplace') throw new Error('Judul kolom sheet Database Produk berubah. Nama Barang harus di A3, Kode Produk di B3, dan harga di AD3 sampai AF3.');
+  var j = sh.getRange(3, 1, 1, LEBAR).getValues()[0], harus = { 1: 'Nama Barang', 2: 'Kode Produk', 3: 'Kode Induk', 4: 'Nama Induk', 38: 'Harga Jual', 39: 'HPP', 40: 'Harga Jual Marketplace' };
+  Object.keys(harus).forEach(function (k) { if (teks_(j[k - 1]) !== harus[k]) throw new Error('Judul kolom sheet Database Produk berubah. ' + harus[k] + ' harus di ' + sh.getRange(3, Number(k)).getA1Notation() + '.'); });
   return sh;
 }
 function kunciProduk_(k) { return 'p' + String(k).toUpperCase().replace(/\s+/g, '').replace(/[^A-Z0-9]/g, function (c) { return '_' + c.charCodeAt(0).toString(16); }); }
-function judulProses_(sh) { return sh.getRange(3, 3, 1, 26).getValues()[0].map(function (x) { x = teks_(x); return x.charAt(0) === '#' ? '' : x; }); }
+function judulBaris3_(sh, kolom, n) { return sh.getRange(3, kolom, 1, n).getValues()[0].map(function (x) { x = teks_(x); return x.charAt(0) === '#' ? '' : x; }); }
+function judulProses_(sh) { return judulBaris3_(sh, KPROSES, MAKS_PROSES); }
+function judulSub_(sh) { return judulBaris3_(sh, KSUB, MAKS_SUB); }
 function barisProduk_(sh) { // baris terakhir yang berisi; rumus kosong di bawahnya tidak dihitung
   var v = sh.getRange(AWAL, 1, Math.max(1, sh.getLastRow() - AWAL + 1), 2).getValues(), n = 0;
   v.forEach(function (r, i) { if (teks_(r[0]) || teks_(r[1])) n = i + 1; });
   return n;
 }
 function bacaProduk_(sh) {
-  var j = judulProses_(sh), n = barisProduk_(sh), v = n ? sh.getRange(AWAL, 1, n, 32).getValues() : [], produk = [];
+  var j = judulProses_(sh), js = judulSub_(sh), n = barisProduk_(sh), v = n ? sh.getRange(AWAL, 1, n, LEBAR).getValues() : [], produk = [];
   v.forEach(function (r) {
     if (!teks_(r[0]) || !teks_(r[1])) return;
-    produk.push({ kode: teks_(r[1]), nama: teks_(r[0]), proses: j.filter(function (x, i) { return x && r[2 + i] === true; }), jual: Number(r[29]) || 0, hpp: Number(r[30]) || 0, mp: Number(r[31]) || 0 });
+    var sub = {}; js.forEach(function (x, i) { var t = teks_(r[KSUB - 1 + i]); if (x && t) sub[idKolom_(x)] = t; });
+    var ki = teks_(r[2]), ni = teks_(r[3]); if (!ki || !ni) ki = ni = '';
+    produk.push({ kode: teks_(r[1]), nama: teks_(r[0]), ki: ki, ni: ni, sub: sub, proses: j.filter(function (x, i) { return x && r[KPROSES - 1 + i] === true; }), jual: Number(r[KJUAL - 1]) || 0, hpp: Number(r[KJUAL]) || 0, mp: Number(r[KJUAL + 1]) || 0 });
   });
   return { produk: produk, proses: j.filter(String) };
 }
-function periksaProduk_(p, proses) {
+function periksaProduk_(p, proses, sub) {
   var s = 'Produk ' + p.kode + ': ';
-  if (!/^[A-Za-z0-9 ._\/-]{1,40}$/.test(p.kode || '')) throw new Error(s + 'format kode belum benar.');
-  if (!teks_(p.nama) || String(p.nama).length > 200) throw new Error(s + 'nama kosong atau terlalu panjang.');
+  if (!/^[A-Za-z0-9 ._\/-]{1,60}$/.test(p.kode || '')) throw new Error(s + 'format kode belum benar.');
+  if (!teks_(p.nama) || String(p.nama).length > 250) throw new Error(s + 'nama kosong atau terlalu panjang.');
+  p.ki = teks_(p.ki); p.ni = teks_(p.ni); p.sub = p.sub || {};
+  if (!p.ki !== !p.ni) throw new Error(s + 'kode induk dan nama induk harus diisi dua-duanya.');
+  Object.keys(p.sub).forEach(function (id) {
+    if (!teks_(p.sub[id])) { delete p.sub[id]; return; }
+    var k = sub.kolom.filter(function (x) { return x.id === id; })[0]; if (!k) throw new Error(s + 'kolom sub produk sudah berubah. Muat ulang halaman.');
+    if (!sub.pilihan.some(function (x) { return x.kolom === id && x.nama === teks_(p.sub[id]); })) throw new Error(s + k.nama + ' "' + p.sub[id] + '" belum ada di menu Sub Produk.');
+  });
   ['jual', 'hpp', 'mp'].forEach(function (k) { p[k] = p[k] || 0; if (typeof p[k] !== 'number' || !isFinite(p[k]) || p[k] < 0) throw new Error(s + 'harga harus angka dan tidak boleh minus.'); });
   p.proses = p.proses || [];
   p.proses.forEach(function (x) { if (proses.indexOf(x) < 0) throw new Error(s + 'proses "' + x + '" tidak ada di judul kolom sheet.'); });
 }
 function tulisProduk_(sh, ubah, l) {
-  var j = judulProses_(sh), kena = [], baru = [], peta = {}, ada = {}, n = barisProduk_(sh), kosong = 0;
-  var baris = n ? sh.getRange(AWAL, 1, n, 32).getValues() : [];
+  var j = judulProses_(sh), js = judulSub_(sh), kena = [], baru = [], peta = {}, ada = {}, n = barisProduk_(sh), kosong = 0, i;
+  var baris = n ? sh.getRange(AWAL, 1, n, LEBAR).getValues() : [];
   l.forEach(function (p) { peta[kunciProduk_(p.kode)] = p; });
   baris.forEach(function (r) { if (teks_(r[1])) { var k = kunciProduk_(teks_(r[1])); if (!ada[k]) ada[k] = r; } });
-  Object.keys(ubah).forEach(function (k) {
-    var p = peta[k], r = ada[k];
-    if (!p) { if (r) { r[0] = r[1] = r[29] = r[30] = r[31] = ''; j.forEach(function (x, i) { r[2 + i] = false; }); kena.push(r); } return; }
+  function isi(r, p) {
+    r[0] = p ? p.nama : ''; r[1] = p ? p.kode : ''; r[2] = p ? p.ki : ''; r[3] = p ? p.ni : '';
+    js.forEach(function (x, i) { r[KSUB - 1 + i] = p && x ? p.sub[idKolom_(x)] || '' : ''; });
+    j.forEach(function (x, i) { r[KPROSES - 1 + i] = !!p && !!x && p.proses.indexOf(x) >= 0; });
+    r[KJUAL - 1] = p && p.jual || ''; r[KJUAL] = p && p.hpp || ''; r[KJUAL + 1] = p && p.mp || ''; kena.push(r);
+  }
+  var kunci = Object.keys(ubah);
+  kunci.forEach(function (k) { if (!peta[k] && ada[k]) isi(ada[k], null); });
+  kunci.forEach(function (k) {
+    var p = peta[k], r = ada[k]; if (!p) return;
     if (!r) { // pakai baris kosong pertama, atau tambah di bawah
       while (kosong < baris.length && (teks_(baris[kosong][0]) || teks_(baris[kosong][1]))) kosong++;
-      if (kosong === baris.length) { r = []; for (var i = 0; i < 32; i++) r.push(''); baris.push(r); } else r = baris[kosong];
+      if (kosong === baris.length) { r = []; for (i = 0; i < LEBAR; i++) r.push(''); baris.push(r); } else r = baris[kosong];
       baru.push(kosong);
     }
-    r[0] = p.nama; r[1] = p.kode; r[29] = p.jual || ''; r[30] = p.hpp || ''; r[31] = p.mp || '';
-    j.forEach(function (x, i) { r[2 + i] = !!x && p.proses.indexOf(x) >= 0; });
-    kena.push(r);
+    isi(r, p);
   });
-  tulisBlok_(sh, baris, kena, Infinity, [[1, 28], [30, 3]], 1);
+  tulisBlok_(sh, baris, kena, Infinity, [[1, KBARCODE - 1], [KJUAL, 3]], 1);
   if (!baru.length) return;
-  var a = Math.min.apply(null, baru), z = Math.max.apply(null, baru), f = sh.getRange(AWAL + a, 29, z - a + 1, 1).getFormulas(); // rumus barcode
-  baru.forEach(function (i) { if (!f[i - a][0]) sh.getRange(AWAL + i, 29).setFormula('="*"&B' + (AWAL + i) + '&"*"'); });
+  var a = Math.min.apply(null, baru), z = Math.max.apply(null, baru), f = sh.getRange(AWAL + a, KBARCODE, z - a + 1, 1).getFormulas(); // rumus barcode
+  baru.forEach(function (i) { if (!f[i - a][0]) sh.getRange(AWAL + i, KBARCODE).setFormula('="*"&B' + (AWAL + i) + '&"*"'); });
 }
 
+// ========== Sub Produk ==========
+// Sheet Sub Produk: A no, B nama kolom, C fungsi. E nama kolom, F pilihan, G singkatan. Judul E3 sampai J3 di Database Produk berupa rumus ke sheet ini.
+var SUB = 'Sub Produk', FUNGSI = { sub: 'Sub produk', ket: 'Keterangan' };
+function muatSub() { return JSON.stringify(bacaSub_(sheetSub_())); }
+function sandi_(s) { return teks_(s).toLowerCase().replace(/[^a-z0-9]/g, function (c) { return '_' + c.charCodeAt(0).toString(16); }); }
+function idKolom_(n) { return 'k' + sandi_(n); }
+function sheetSub_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SUB);
+  if (!sh) throw new Error('Sheet Sub Produk tidak ditemukan.');
+  if (teks_(sh.getRange(3, 2).getValue()) !== 'Nama Kolom' || teks_(sh.getRange(3, 6).getValue()) !== 'Pilihan') throw new Error('Judul kolom sheet Sub Produk berubah. Nama Kolom harus di B3 dan Pilihan di F3.');
+  return sh;
+}
+function bacaSub_(sh) {
+  var v = sh.getRange(AWAL, 1, Math.max(1, sh.getLastRow() - AWAL + 1), 7).getValues(), kolom = [], pilihan = [], ada = {};
+  v.forEach(function (r) { var n = teks_(r[1]); if (n && !ada[idKolom_(n)] && kolom.length < MAKS_SUB) { ada[idKolom_(n)] = 1; kolom.push({ id: idKolom_(n), no: kolom.length + 1, nama: n, fungsi: /^sub/i.test(teks_(r[2])) ? 'sub' : 'ket' }); } });
+  v.forEach(function (r) { var k = idKolom_(r[4]), n = teks_(r[5]), id = k + '~' + sandi_(n); if (ada[k] && n && !ada[id]) { ada[id] = 1; pilihan.push({ id: id, kolom: k, nama: n, singkat: teks_(r[6]).toUpperCase() }); } });
+  return { kolom: kolom, pilihan: pilihan };
+}
+function simpanSub(isi) {
+  return terkunci_(function () {
+    var ubah = JSON.parse(isi), sh = sheetSub_(), lama = bacaSub_(sh), produk = sheetProduk_(), ringkas = [], asal = {}, id = function (x) { return x.id; };
+    lama.kolom.forEach(function (k) { asal[k.id] = k; });
+    var tandai = function (o, t) { Object.keys(o || {}).forEach(function (k) { o[k].kode = t; o[k].id = k; delete o[k].buat; }); return o || {}; };
+    lama.kolom.forEach(function (k) { k.kode = 'kolom'; }); lama.pilihan.forEach(function (p) { p.kode = 'pilihan'; });
+    var kolom = terapkan_(lama.kolom, tandai(ubah.kolom, 'kolom'), id, ringkas, function () { }), pilihan = terapkan_(lama.pilihan, tandai(ubah.pilihan, 'pilihan'), id, ringkas, function () { });
+    kolom.sort(function (a, b) { return a.no - b.no; });
+    if (kolom.length > MAKS_SUB) throw new Error('Maksimal ' + MAKS_SUB + ' kolom.');
+    var nama = {}, tetap = {}; judulProses_(produk).concat(['Nama Barang', 'Kode Produk', 'Kode Induk', 'Nama Induk', 'Barcode', 'Harga Jual', 'HPP', 'Harga Jual Marketplace']).forEach(function (x) { nama[x.toLowerCase()] = 1; });
+    kolom.forEach(function (k) {
+      k.nama = teks_(k.nama); if (!k.nama || k.nama.length > 30 || !FUNGSI[k.fungsi]) throw new Error('Nama atau fungsi kolom belum benar.');
+      if (nama[k.nama.toLowerCase()]) throw new Error('Judul ' + k.nama + ' sudah dipakai kolom lain.'); nama[k.nama.toLowerCase()] = 1; tetap[k.id] = k;
+    });
+    var opsi = {};
+    pilihan = pilihan.filter(function (p) { return tetap[p.kolom]; });
+    pilihan.forEach(function (p) {
+      p.nama = teks_(p.nama); p.singkat = teks_(p.singkat).toUpperCase(); var a = p.kolom + '~' + p.nama.toLowerCase(), b = p.kolom + '#' + p.singkat;
+      if (!p.nama || p.nama.length > 40 || !/^[A-Z0-9]{1,6}$/.test(p.singkat)) throw new Error('Pilihan ' + p.nama + ': nama atau singkatan belum benar.');
+      if (opsi[a]) throw new Error('Pilihan ' + p.nama + ' ada dua kali.'); if (opsi[b]) throw new Error('Singkatan ' + p.singkat + ' dipakai dua kali.'); opsi[a] = opsi[b] = 1; opsi[p.kolom + '=' + p.nama] = 1;
+    });
+    // yang sudah dipakai produk tidak boleh hilang
+    var js = judulSub_(produk), n = barisProduk_(produk), v = n ? produk.getRange(AWAL, KSUB, n, MAKS_SUB).getValues() : [];
+    js.forEach(function (x, i) {
+      if (!x) return; var k = idKolom_(x), dulu = asal[k], kini = tetap[k];
+      v.forEach(function (r) {
+        var t = teks_(r[i]); if (!t) return;
+        if (!kini) throw new Error('Kolom ' + x + ' masih dipakai produk, jadi tidak bisa dihapus.');
+        if (dulu && dulu.fungsi !== kini.fungsi) throw new Error('Kolom ' + x + ' sudah dipakai produk, jadi fungsinya tidak bisa diubah.');
+        if (!opsi[k + '=' + t]) throw new Error(x + ' ' + t + ' masih dipakai produk, jadi tidak bisa diubah atau dihapus.');
+      });
+    });
+    tulisSub_(sh, kolom, pilihan, tetap);
+    var dari = [], judul = [];
+    for (var i = 0; i < MAKS_SUB; i++) { dari.push(kolom[i] ? js.map(function (x) { return x ? idKolom_(x) : ''; }).indexOf(kolom[i].id) : -1); judul.push("=IFERROR(IF('" + SUB + "'!B" + (AWAL + i) + '="","",\'' + SUB + "'!B" + (AWAL + i) + '),"")'); }
+    produk.getRange(3, KSUB, 1, MAKS_SUB).setFormulas([judul]);
+    if (kolom.length) produk.showColumns(KSUB, kolom.length);
+    if (kolom.length < MAKS_SUB) produk.hideColumns(KSUB + kolom.length, MAKS_SUB - kolom.length);
+    if (n) produk.getRange(AWAL, KSUB, n, MAKS_SUB).setValues(v.map(function (r) { return dari.map(function (x) { return x >= 0 ? aman_(r[x]) : ''; }); }));
+    catat_('Sub Produk', ringkas);
+    SpreadsheetApp.flush();
+    return JSON.stringify(bacaSub_(sh));
+  });
+}
+function tulisSub_(sh, kolom, pilihan, peta) {
+  var n = Math.max(1, sh.getLastRow() - AWAL + 1), urut = {}; kolom.forEach(function (k, i) { urut[k.id] = i; });
+  pilihan = pilihan.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) { return urut[a.p.kolom] - urut[b.p.kolom] || a.i - b.i; }).map(function (x) { return x.p; });
+  siapkan_(sh, Math.max(kolom.length, pilihan.length));
+  sh.getRange(AWAL, 1, n, 3).clearContent(); sh.getRange(AWAL, 5, n, 3).clearContent();
+  if (kolom.length) sh.getRange(AWAL, 1, kolom.length, 3).setValues(kolom.map(function (k, i) { return [i + 1, aman_(k.nama), FUNGSI[k.fungsi]]; }));
+  if (pilihan.length) sh.getRange(AWAL, 5, pilihan.length, 3).setValues(pilihan.map(function (p) { return [aman_(peta[p.kolom].nama), aman_(p.nama), aman_(p.singkat)]; }));
+}
+function siapkan_(sh, n) { var kurang = AWAL + n - 1 - sh.getMaxRows(); if (kurang > 0) sh.insertRowsAfter(sh.getMaxRows(), kurang); }
+
 // ========== Proses Produksi ==========
-// Sheet Nama Proses: A no, B nama, D gabungan (rumus). Judul kolom C3 sampai AB3 di Database Produk dan daftar I5 di database_harga_makloon berupa rumus ke sheet ini.
+// Sheet Nama Proses: A no, B nama, D gabungan (rumus). Judul kolom K3 sampai AJ3 di Database Produk dan daftar I5 di database_harga_makloon berupa rumus ke sheet ini.
 var PROSES = 'Nama Proses', MAKLOON = 'database_harga_makloon', MAKS_PROSES = 26;
 function muatProses() { return JSON.stringify({ proses: bacaProses_(sheetProses_()) }); }
 function simpanProses(isi) {
@@ -288,7 +377,7 @@ function tulisProses_(sh, l) {
 }
 /** Menata ulang kolom proses di Database Produk. Centang setiap produk ikut pindah ke kolom proses yang sama. */
 function prosesDiProduk_(baru, tarif) {
-  var sh = sheetProduk_(), j = judulProses_(sh), n = barisProduk_(sh), v = n ? sh.getRange(AWAL, 3, n, MAKS_PROSES).getValues() : [], i;
+  var sh = sheetProduk_(), j = judulProses_(sh), n = barisProduk_(sh), v = n ? sh.getRange(AWAL, KPROSES, n, MAKS_PROSES).getValues() : [], i;
   var tetap = {}; baru.forEach(function (p) { if (p.asal) tetap[p.asal] = 1; });
   j.forEach(function (x, k) {
     if (!x || tetap[x]) return;
@@ -298,8 +387,8 @@ function prosesDiProduk_(baru, tarif) {
   });
   var judul = [], asal = [];
   for (i = 0; i < MAKS_PROSES; i++) { judul.push(rumusProses_(i)); asal.push(baru[i] && baru[i].asal ? j.indexOf(baru[i].asal) : -1); }
-  sh.getRange(3, 3, 1, MAKS_PROSES).setFormulas([judul]);
-  if (baru.length) sh.showColumns(3, baru.length);
-  if (baru.length < MAKS_PROSES) sh.hideColumns(3 + baru.length, MAKS_PROSES - baru.length); // kolom cadangan
-  if (n) sh.getRange(AWAL, 3, n, MAKS_PROSES).setValues(v.map(function (r) { return asal.map(function (x) { return x >= 0 && r[x] === true; }); }));
+  sh.getRange(3, KPROSES, 1, MAKS_PROSES).setFormulas([judul]);
+  if (baru.length) sh.showColumns(KPROSES, baru.length);
+  if (baru.length < MAKS_PROSES) sh.hideColumns(KPROSES + baru.length, MAKS_PROSES - baru.length); // kolom cadangan
+  if (n) sh.getRange(AWAL, KPROSES, n, MAKS_PROSES).setValues(v.map(function (r) { return asal.map(function (x) { return x >= 0 && r[x] === true; }); }));
 }
