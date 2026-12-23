@@ -799,7 +799,7 @@ function simpanMasuk(isi) {
     var cari = function (n) { return l.filter(function (x) { return x.nomor === n; })[0]; };
     var isiPo = function (n) { if (!lpo) lpo = bacaPo_(fileLuar_('Purchase Order')).l; var p = lpo.filter(function (p) { return p.nomor === n; })[0]; if (!p || p.status !== 'Disetujui') throw new Error('PO ' + n + ' tidak ada atau belum disetujui. Muat ulang halaman.'); return p; };
     var akunMasuk = function (b) { if (!akun) { akun = {}; bacaMaterial_(sheetMaterial_()).forEach(function (m) { if (m.kode) akun[m.kode] = m.am; }); } if (!akun[b.kode]) throw new Error('Akun masuk ' + b.nama + ' belum dipilih. Isi dulu di Database Produk atau Database Material.'); return akun_(akun[b.kode], b.nama + ': '); };
-    var terima = function (x) { var p = isiPo(x.po), g = sisaPo_(p, l); if (x.tanggal < p.tanggal) throw new Error('Tanggal diterima tidak boleh sebelum tanggal PO.');
+    var terima = function (x) { var p = isiPo(x.po), g = sisaPo_(p, l);
       x.barang.forEach(function (b) { var o = g[b.kode]; if (!o) throw new Error(b.kode + ' tidak ada di ' + x.po + '.'); if (tiga_(o.sudah + b.qty) > o.qty) throw new Error(o.nama + ' melebihi sisa PO, ' + tiga_(o.qty - o.sudah) + ' ' + o.satuan + '. Muat ulang halaman.'); b.nama = o.nama; b.satuan = o.satuan; b.nilai = nilaiTerima_(o, b.qty, o.total, o.nilai); b.ppn = nilaiTerima_(o, b.qty, o.tppn, o.ppn); b.akun = akunMasuk(b); });
       x.vk = p.vk; x.vendor = p.vendor; x.tempo = p.hari === null ? '' : Utilities.formatDate(new Date(hari(x.tanggal).getTime() + p.hari * 864e5), d.tz, 'yyyy-MM-dd'); }; // jatuh tempo dihitung sejak barang diterima
     Object.keys(ubah).forEach(function (k) {
