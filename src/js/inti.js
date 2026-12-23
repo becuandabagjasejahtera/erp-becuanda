@@ -7,11 +7,11 @@ const nk=s=>String(s).toLowerCase().replace(/\s+/g,'');
 const IK={master:'M5 4h14v16H5zM8 9h8M8 13h8M8 17h4',plus:'M12 5v14M5 12h14',panah:'M9 6l6 6-6 6',burger:'M4 7h16M4 12h16M4 17h16',unduh:'M12 4v11M7 11l5 5 5-5M5 20h14',impor:'M12 16V5M7 9l5-5 5 5M5 20h14'};
 const ik=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IK[k]}"/></svg>`;
 // Submenu mengikuti sheet di file 01. Yang belum punya halaman ditandai "Nanti".
-const MENU=[{id:'master',nama:'Master Data',ikon:'master',sub:[['coa','COA'],['proses','Proses Produksi'],['sub','Sub Produk'],['produk','Database Produk'],['customer','Database Customer'],['vendor','Database Vendor'],['material','Database Material'],['karyawan','Database Karyawan'],['harga','Database Harga'],['harga-makloon','Harga Makloon'],['gaji-makloon','Gaji & Makloon']]}];
+const MENU=[{id:'master',nama:'Master Data',ikon:'master',sub:[['coa','COA'],['proses','Proses Produksi'],['produk','Database Produk'],['customer','Database Customer'],['vendor','Database Vendor'],['material','Database Material'],['karyawan','Database Karyawan'],['harga','Database Harga'],['harga-makloon','Harga Makloon'],['gaji-makloon','Gaji & Makloon']]}];
 const halaman={}, aksi={}, form={}, buka=new Set(['master']);
 const st={db:null,dl:null,siap:false,F:null,doc:{}};
 const btn=(a,t,k='',x='')=>`<button type="button" class="${k}" data-a="${a}" ${x}>${t}</button>`, plus=t=>ik('plus')+t, pill=(t,w)=>`<span class="pill t-${w}">${esc(t)}</span>`;
-const hal=()=>halaman[location.hash.slice(1)]?location.hash.slice(1):Object.keys(halaman)[0];
+const hal=()=>{const h=location.hash.slice(1);return halaman[h]&&!halaman[h].tanpaMenu?h:Object.keys(halaman)[0]};
 function navi(h){$('nav').innerHTML=MENU.map(m=>{const o=buka.has(m.id),on=m.sub.some(s=>s[0]===h);return `<button type="button" id="nv-${m.id}" data-a="grup" data-k="${m.id}" class="${on?'on':''}" aria-expanded="${o}">${ik(m.ikon)}${esc(m.nama)}<svg class="pan" viewBox="0 0 24 24" aria-hidden="true"><path d="${IK.panah}"/></svg></button>${o?`<div class="subm">${m.sub.map(([k,t])=>halaman[k]?`<a href="#${k}" ${k===h?'aria-current="page"':''}>${esc(t)}</a>`:`<div class="nanti">${esc(t)}<span>Nanti</span></div>`).join('')}</div>`:''}`}).join('')}
 function render(){const h=hal(),p=halaman[h],a=document.activeElement,id=a?.id,pos=a?.selectionStart;const m=MENU.find(m=>m.sub.some(s=>s[0]===h));
   $('judul').textContent=p.judul;$('subjudul').textContent=m?.nama||'';navi(h);if(p.gagal){$('main').innerHTML='<p class="kosong">Data '+esc(p.judul)+' gagal dimuat. '+esc(p.gagal)+'</p>';return}if(!p.siap()){if(awal)$('main').innerHTML='<p class="kosong" role="status">Memuat data…</p>';return}$('main').innerHTML=p.tampil();

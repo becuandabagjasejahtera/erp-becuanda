@@ -211,7 +211,7 @@ function periksaProduk_(p, proses, sub) {
   Object.keys(p.sub).forEach(function (id) {
     if (!teks_(p.sub[id])) { delete p.sub[id]; return; }
     var k = sub.kolom.filter(function (x) { return x.id === id; })[0]; if (!k) throw new Error(s + 'kolom sub produk sudah berubah. Muat ulang halaman.');
-    if (!sub.pilihan.some(function (x) { return x.kolom === id && x.nama === teks_(p.sub[id]); })) throw new Error(s + k.nama + ' "' + p.sub[id] + '" belum ada di menu Sub Produk.');
+    if (!sub.pilihan.some(function (x) { return x.kolom === id && x.nama === teks_(p.sub[id]); })) throw new Error(s + k.nama + ' "' + p.sub[id] + '" belum ada di daftar pilihan.');
   });
   ['jual', 'hpp', 'mp'].forEach(function (k) { p[k] = p[k] || 0; if (typeof p[k] !== 'number' || !isFinite(p[k]) || p[k] < 0) throw new Error(s + 'harga harus angka dan tidak boleh minus.'); });
   p.proses = p.proses || [];
@@ -246,7 +246,7 @@ function tulisProduk_(sh, ubah, l) {
 }
 
 // ========== Sub Produk ==========
-// Sheet Sub Produk: A no, B nama kolom, C fungsi. E nama kolom, F pilihan, G singkatan. Judul E3 sampai J3 di Database Produk berupa rumus ke sheet ini.
+// Tempat menyimpan kolom sub produk yang diatur dari form produk. Sheet Sub Produk: A no, B nama kolom, C fungsi. E nama kolom, F pilihan, G singkatan. Judul E3 sampai J3 di Database Produk berupa rumus ke sheet ini.
 var SUB = 'Sub Produk', FUNGSI = { sub: 'Sub produk', ket: 'Keterangan' };
 function muatSub() { return JSON.stringify(bacaSub_(sheetSub_())); }
 function sandi_(s) { return teks_(s).toLowerCase().replace(/[^a-z0-9]/g, function (c) { return '_' + c.charCodeAt(0).toString(16); }); }
