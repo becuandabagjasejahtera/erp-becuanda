@@ -8,9 +8,21 @@
 var COA = 'COA', AWAL = 4, LOG = 'Log ERP';
 
 function doGet() {
+  if (ANONIM) return ContentService.createTextOutput('BECUANDA System'); // di sini halaman tidak boleh ditampilkan, supaya google.script.run tidak bisa dipakai atas nama pemilik
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('BECUANDA System')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/** Pintu untuk web GitHub: tanpa login Google, jadi hanya perintah yang memeriksa sesi, password, atau kode sambungan HP. */
+function doPost(e) {
+  var x; try {
+    if (!ANONIM) throw new Error('Alamat ini tidak menerima data.');
+    var p = JSON.parse(e.postData.contents), F = { panggil: panggil, masukAkun: masukAkun, pindaiHp: pindaiHp };
+    if (!Object.prototype.hasOwnProperty.call(F, p.f)) throw new Error('Perintah tidak dikenal.');
+    x = { ok: F[p.f].apply(null, p.a || []) };
+  } catch (err) { x = { err: String(err && err.message || err) }; }
+  return ContentService.createTextOutput(JSON.stringify(x)).setMimeType(ContentService.MimeType.JSON);
 }
 
 /** File 01. Lewat web GitHub (Apps Script API) file aktif bisa tidak tersedia, jadi alamatnya diingat dari pemakaian lewat link biasa. */
@@ -177,7 +189,7 @@ function catat_(menu, ringkas) {
   try { siapa = Session.getActiveUser().getEmail(); } catch (e) { sebab = String(e.message || e).slice(0, 160); }
   if (!siapa) try { siapa = Session.getEffectiveUser().getEmail(); } catch (e) { sebab = String(e.message || e).slice(0, 160); }
   var b = sh.getLastRow() + 1; if (b > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 500);
-  if (SESI_ && SESI_.nama) siapa = SESI_.u + ' (' + (siapa || 'Google tidak memberi email') + ')';
+  if (SESI_ && SESI_.nama) siapa = ANONIM ? SESI_.u : SESI_.u + ' (' + (siapa || 'Google tidak memberi email') + ')';
   sh.getRange(b, 1, 1, 4).setValues([[new Date(), siapa || 'Tidak diketahui (' + sebab + ')', menu, aman_(ringkas.slice(0, 20).join('; ') + (ringkas.length > 20 ? '; dan ' + (ringkas.length - 20) + ' lainnya' : ''))]]);
   sh.getRange(b, 1).setNumberFormat('dd/MM/yyyy HH:mm:ss');
 }
@@ -645,7 +657,9 @@ function tulisPeta_(sh, peta, lebar) {
     a = b + 1;
   }
 }
-function fileLuar_(nama) {
+var FILE_ = {}; // file yang sudah dibuka di pemanggilan ini
+function fileLuar_(nama) { return FILE_[nama] || (FILE_[nama] = bukaFile_(nama)); }
+function bukaFile_(nama) {
   var sh = induk_().getSheetByName('Link Data'); if (!sh) throw new Error('Sheet Link Data tidak ditemukan.');
   var r = sh.getRange(1, 1, 60, 2).getValues().filter(function (r) { return teks_(r[0]).toLowerCase() === nama.toLowerCase(); })[0], m = r && /[-\w]{25,}/.exec(teks_(r[1]));
   if (!m) throw new Error('Alamat file ' + nama + ' belum diisi di sheet Link Data.');
@@ -1161,18 +1175,20 @@ function bacaPeta_(ss) {
   (n ? sh.getRange(AWAL, 1, n, 5).getValues() : []).forEach(function (r, i) { if (teks_(r[3])) p[kunciSku_(r[0], r[1], r[2])] = { kode: teks_(r[3]), barang: teks_(r[4]), no: i + 1 }; });
   return { sh: sh, p: p, akhir: n };
 }
-function muatPasar(bulan) { jaga_();
-  if (!/^\d{4}-\d{2}$/.test(bulan)) throw new Error('Bulan belum benar.');
-  var ss = fileLuar_('Sales Order'), sh = sheetMp_(ss), tz = ss.getSpreadsheetTimeZone(), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), ada = {}, a = 0, z = 0, baris = [], hafal = {};
+/** Pesanan antara dua tanggal (yyyy-mm-dd), keduanya ikut. */
+function muatPasar(dari, sampai) { jaga_();
+  if (!sampai && /^\d{4}-\d{2}$/.test(dari)) { sampai = dari + '-31'; dari += '-01'; } // halaman lama yang belum dimuat ulang
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dari) || !/^\d{4}-\d{2}-\d{2}$/.test(sampai)) throw new Error('Tanggal belum benar.');
+  var ss = fileLuar_('Sales Order'), sh = sheetMp_(ss), tz = ss.getSpreadsheetTimeZone(), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), a = 0, z = 0, baris = [], hafal = {};
   (n ? sh.getRange(AWAL, 2, n, 1).getValues() : []).forEach(function (r, i) {
-    var k = r[0] instanceof Date ? +r[0] : teks_(r[0]), b = hafal[k]; if (b === undefined) b = hafal[k] = tanggal_(r[0], tz).slice(0, 7);
-    if (b) ada[b] = 1; if (b === bulan) { a = a || i + 1; z = i + 1; }
+    var k = r[0] instanceof Date ? +r[0] : teks_(r[0]), b = hafal[k]; if (b === undefined) b = hafal[k] = tanggal_(r[0], tz);
+    if (b && b >= dari && b <= sampai) { a = a || i + 1; z = i + 1; }
   });
   (a ? sh.getRange(AWAL + a - 1, 1, z - a + 1, JUDUL_MP.length).getValues() : []).forEach(function (r) {
-    if (!teks_(r[0])) return; var k = r[1] instanceof Date ? +r[1] : teks_(r[1]), h = k + 't', t = hafal[h] || (hafal[h] = tanggal_(r[1], tz)); if (t.slice(0, 7) !== bulan) return;
+    if (!teks_(r[0])) return; var k = r[1] instanceof Date ? +r[1] : teks_(r[1]), h = k + 't', t = hafal[h] || (hafal[h] = tanggal_(r[1], tz)); if (!t || t < dari || t > sampai) return; if (baris.length >= 30000) throw new Error('Pesanannya terlalu banyak. Persempit tanggalnya.');
     var o = r.map(function (x, i) { return ANGKA_MP.indexOf(i) < 0 ? teks_(x) : Number(x) || 0; }); o[1] = t; o.splice(14, 1); baris.push(o); // Total Netto dihitung di web
   });
-  return JSON.stringify({ bulan: bulan, bulanAda: Object.keys(ada).sort(), baris: baris, peta: Object.keys(bacaPeta_(ss).p) });
+  return JSON.stringify({ baris: baris, peta: Object.keys(bacaPeta_(ss).p) });
 }
 /** Pesanan marketplace dari semua bulan yang barangnya belum keluar, atau baru keluar sebagian, untuk form Barang Keluar. */
 function muatTungguPasar() { jaga_();
@@ -1368,7 +1384,7 @@ function profil_(a) {
   var data = {}, semua = a.u === SUPER; if (!semua) a.menu.forEach(function (m) { (BUTUH[m] || []).forEach(function (d) { data[d] = 1; }); });
   return { u: a.u, nama: a.nama, semua: semua, menu: semua ? null : a.menu.filter(function (m) { return BUTUH[m]; }), data: semua ? null : Object.keys(data) };
 }
-function buatSesi_(a) { var habis = Date.now() + UMUR_SESI; return JSON.stringify({ token: a.u + '|' + habis + '|' + tanda_(a.u, habis, a.v), akun: profil_(a) }); }
+function buatSesi_(a) { var habis = Date.now() + UMUR_SESI; return JSON.stringify({ token: a.u + '|' + habis + '|' + tanda_(a.u, habis, a.v), akun: profil_(a), perangkat: perangkat_(a) }); }
 function bacaSesi_(token) {
   var t = String(token || '').split('|'), a = t.length === 3 && Number(t[1]) > Date.now() ? ambilAkun_(t[0]) : null;
   if (!a || !a.aktif || tanda_(a.u, t[1], a.v) !== t[2]) throw new Error('SESI: Masuk lagi dengan username dan password.');
@@ -1379,21 +1395,29 @@ function izinKeluar_(x) { if (SESI_.menu && !(x.jenis === 'Produksi' ? ['keluar-
 function panggil(token, nama, args) {
   SESI_ = bacaSesi_(token); args = JSON.parse(args || '[]');
   if (nama === 'saya') return JSON.stringify(SESI_);
-  if (nama === 'gantiPassword') return gantiPassword_(args[0], args[1]);
+  if (nama === 'gantiPassword') return gantiPassword_(args[0], args[1], args[2]);
   if (nama === 'muatPengguna' || nama === 'simpanPengguna' || nama === 'hapusPengguna') { if (!SESI_.semua) throw new Error('Hanya Superadmin yang bisa mengatur pengguna.'); return nama === 'muatPengguna' ? muatPengguna_() : nama === 'simpanPengguna' ? simpanPengguna_(args[0]) : hapusPengguna_(args[0]); }
+  if (nama === 'muatBanyak') { // beberapa data sekaligus supaya jumlah permintaan yang berjalan bersamaan sedikit
+    var h = {}; [].concat(args[0]).slice(0, 20).forEach(function (n) { try { h[n] = { ok: jalankan_('muat' + String(n).charAt(0).toUpperCase() + String(n).slice(1), []) }; } catch (e) { h[n] = { err: String(e.message || e) }; } });
+    return JSON.stringify(h);
+  }
+  return jalankan_(nama, args);
+}
+function jalankan_(nama, args) {
   var F = perintah_(), f = Object.prototype.hasOwnProperty.call(F, nama) ? F[nama] : null; if (!f) throw new Error('Perintah tidak dikenal. Muat ulang halaman.');
   if (!SESI_.semua && !(PERINTAH[nama] ? PERINTAH[nama].some(function (m) { return SESI_.menu.indexOf(m) >= 0; }) : SESI_.data.indexOf(nama.replace(/^muat/, '').toLowerCase()) >= 0)) throw new Error('Akun ini tidak punya akses untuk itu. Minta Superadmin menambahkan menunya.');
   return f.apply(null, args);
 }
 function cekKunci_(k) { if (!/^[0-9a-f]{64}$/.test(String(k))) throw new Error('Password belum benar.'); return k; }
 /** Salah 5 kali dalam 15 menit: username itu ditahan 15 menit. */
-function cobaPassword_(u, kunci) {
-  var c = CacheService.getScriptCache(), k = 'gagal_' + sidik_('', u), n = Number(c.get(k)) || 0; if (n >= 5) throw new Error('Terlalu banyak percobaan. Coba lagi 15 menit lagi.');
+function perangkat_(a) { return a.u + '|' + heks_(Utilities.computeHmacSha256Signature('perangkat|' + a.u + '|' + a.v, rahasia_())); }
+function cobaPassword_(u, kunci, dev) { // perangkat yang pernah berhasil masuk punya hitungan sendiri, jadi orang lain tidak bisa membuat pemiliknya ikut tertahan
+  var c = CacheService.getScriptCache(), p = /^[a-z0-9._-]{3,30}$/.test(u) ? ambilAkun_(u) : null, k = 'gagal_' + sidik_('', p && dev && dev === perangkat_(p) ? dev : u), n = Number(c.get(k)) || 0; if (n >= 5) throw new Error('Terlalu banyak percobaan. Coba lagi 15 menit lagi.');
   var a = /^[a-z0-9._-]{3,30}$/.test(u) ? ambilAkun_(u) : null; if (a && a.aktif && sidik_(a.g, cekKunci_(kunci)) === a.h) { c.remove(k); return a; }
   c.put(k, String(n + 1), 900); return null;
 }
-function masukAkun(username, kunci) {
-  var u = teks_(username).toLowerCase(), a = cobaPassword_(u, kunci); if (a) return buatSesi_(a);
+function masukAkun(username, kunci, dev) {
+  var u = teks_(username).toLowerCase(), a = cobaPassword_(u, kunci, dev); if (a) return buatSesi_(a);
   if (!ambilAkun_(SUPER)) throw new Error('Superadmin belum dibuat. Klik Atur password Superadmin di bawah.');
   throw new Error('Username atau password salah.');
 }
@@ -1401,14 +1425,15 @@ function pasang_(a, kunci) { a.g = acakan_(); a.h = sidik_(a.g, cekKunci_(kunci)
 /** Membuat Superadmin, atau mengganti passwordnya kalau lupa. Hanya untuk akun Google pemilik file 01. */
 function aturSuper(kunci) {
   return terkunci_(function () {
-    var saya = ''; try { saya = Session.getEffectiveUser().getEmail(); } catch (e) {} var milik = induk_().getOwner(); milik = milik ? milik.getEmail() : '';
+    if (ANONIM) throw new Error('Password Superadmin hanya bisa diatur dengan akun Google pemilik.');
+    var saya = ''; try { saya = Session.getActiveUser().getEmail(); if (saya !== Session.getEffectiveUser().getEmail()) saya = ''; } catch (e) {} var milik = induk_().getOwner(); milik = milik ? milik.getEmail() : '';
     if (!saya || saya.toLowerCase() !== milik.toLowerCase()) throw new Error('Password Superadmin hanya bisa diatur dengan akun Google pemilik file database' + (saya ? '. Sekarang masuk sebagai ' + saya : '') + '.');
     var a = ambilAkun_(SUPER) || { u: SUPER, nama: 'Superadmin', menu: [], aktif: true }; pasang_(a, kunci); props_().setProperty('AKUN_' + SUPER, JSON.stringify(a)); CacheService.getScriptCache().remove('gagal_' + sidik_('', SUPER));
     SESI_ = profil_(a); catat_('Pengguna', ['Password superadmin diatur']); return buatSesi_(a);
   });
 }
-function gantiPassword_(lama, baru) {
-  return terkunci_(function () { var a = cobaPassword_(SESI_.u, lama); if (!a) throw new Error('Password lama salah.'); pasang_(a, baru); props_().setProperty('AKUN_' + a.u, JSON.stringify(a)); catat_('Pengguna', ['Ganti password ' + a.u]); return buatSesi_(a); });
+function gantiPassword_(lama, baru, dev) {
+  return terkunci_(function () { var a = cobaPassword_(SESI_.u, lama, dev); if (!a) throw new Error('Password lama salah.'); pasang_(a, baru); props_().setProperty('AKUN_' + a.u, JSON.stringify(a)); catat_('Pengguna', ['Ganti password ' + a.u]); return buatSesi_(a); });
 }
 function muatPengguna_() {
   var p = props_().getProperties(), l = Object.keys(p).filter(function (k) { return k.indexOf('AKUN_') === 0; }).map(function (k) { var a = JSON.parse(p[k]); return { u: a.u, nama: a.nama, menu: a.menu, aktif: a.aktif, semua: a.u === SUPER }; });
