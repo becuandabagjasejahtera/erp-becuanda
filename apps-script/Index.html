@@ -218,6 +218,8 @@ dialog:has(.gerak){width:min(1240px,calc(100vw - 20px))}
 .srn{display:none;margin-left:8px;padding:1px 8px;border-radius:99px;background:var(--btn);color:#fff;font-size:11.5px;font-weight:600;white-space:nowrap}.rekm .srn{display:inline-block}
 @media(max-width:640px){.lots tr{padding:8px 10px}.lots tr.ambl{background:light-dark(#e6edff,#1c2a57);box-shadow:inset 3px 0 var(--btn);border-radius:8px}.lots tr.ambl td,.lots tr.ambl td:first-child{background:none;box-shadow:none}.lots td:first-child,.lots td:last-child{padding-inline:0}.srn{margin-left:0;margin-right:6px}}
 .scg{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}#i-scan{font-size:17px;min-height:46px}.scket{border-radius:10px;padding:10px 14px;margin-bottom:12px;background:var(--pan);font-weight:600}.scket.ok{background:light-dark(#d9f5e6,#163c2b);color:light-dark(#0f6240,#8fe3b9)}.scket.gg{background:light-dark(#fde3e5,#4a2126);color:light-dark(#a3131f,#ffb3b7)}@media(max-width:640px){.scg{grid-template-columns:minmax(0,1fr)}}
+.tbl{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:1px solid var(--ln2);border-radius:9px;font-weight:600;cursor:pointer;background:var(--bg)}.tbl svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.sca{margin-bottom:12px}
+#sc-vid{position:relative;border-radius:12px;overflow:hidden;background:#000;margin-bottom:12px;max-width:560px}#sc-vid[hidden]{display:none}#sc-v{display:block;width:100%;max-height:46vh;object-fit:cover}#sc-vid i{position:absolute;inset:50% 8% auto;height:2px;background:#ff3b30;box-shadow:0 0 8px #ff3b30}#sc-snt{position:absolute;right:10px;bottom:10px}#sc-snt[hidden]{display:none}#sc-snt[aria-pressed=true]{background:#ffd84d;color:#000}@media(max-width:640px){.sca>*{flex:1;justify-content:center;min-height:44px}}
 </style>
 </head><body>
 <div id="app">
@@ -264,7 +266,7 @@ const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c
 const nf=new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}), N=x=>nf.format(Math.round(x)||0);
 const num=s=>{s=String(s??'').trim();const g=/^\(.*\)$/.test(s)||/^[-−]/.test(s),v=parseFloat(s.replace(/[^\d,]/g,'').replace(',','.'))||0;return g?-v:v};
 const nk=s=>String(s).toLowerCase().replace(/\s+/g,'');
-const IK={scan:'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M12 8v8M16 8v8',jual:'M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-6h6v6M4 9c0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0',kalender:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',gudang:'M3 9l9-5 9 5v11H3zM8 20v-7h8v7M8 16.5h8',master:'M5 4h14v16H5zM8 9h8M8 13h8M8 17h4',plus:'M12 5v14M5 12h14',beli:'M3 5h3l2 10h9l2-7H7M9 19h.01M16 19h.01',panah:'M9 6l6 6-6 6',burger:'M4 7h16M4 12h16M4 17h16',unduh:'M12 4v11M7 11l5 5 5-5M5 20h14',impor:'M12 16V5M7 9l5-5 5 5M5 20h14'};
+const IK={kamera:'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4',scan:'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M12 8v8M16 8v8',jual:'M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-6h6v6M4 9c0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0',kalender:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',gudang:'M3 9l9-5 9 5v11H3zM8 20v-7h8v7M8 16.5h8',master:'M5 4h14v16H5zM8 9h8M8 13h8M8 17h4',plus:'M12 5v14M5 12h14',beli:'M3 5h3l2 10h9l2-7H7M9 19h.01M16 19h.01',panah:'M9 6l6 6-6 6',burger:'M4 7h16M4 12h16M4 17h16',unduh:'M12 4v11M7 11l5 5 5-5M5 20h14',impor:'M12 16V5M7 9l5-5 5 5M5 20h14'};
 const ik=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IK[k]}"/></svg>`;
 const MENU=[{id:'master',nama:'Master Data',ikon:'master',sub:[['coa','COA'],['proses','Proses Produksi'],['produk','Database Produk'],['customer','Database Customer'],['vendor','Database Vendor'],['material','Database Material'],['karyawan','Database Karyawan'],['harga','Database Harga'],['harga-makloon','Harga Makloon'],['gaji-makloon','Gaji & Makloon']]},{id:'beli',nama:'Pembelian',ikon:'beli',sub:[['pr','Purchase Requisition'],['po','Purchase Order']]},{id:'jual',nama:'Penjualan',ikon:'jual',sub:[['marketplace','Marketplace'],['so','Non Marketplace']]},{id:'gudang',nama:'Gudang',ikon:'gudang',sub:[['masuk','Barang Masuk'],['keluar','Barang Keluar (Terjual)'],['keluar-produksi','Barang Keluar (Produksi)'],['retur','Retur Barang'],['stok','Stok']]}];
 const halaman={}, aksi={}, form={}, buka=new Set(['master','beli','jual','gudang']);
@@ -1490,6 +1492,27 @@ form.retur={
 </script>
 <script>
 {
+const LIB='https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js', MAU=['code_128','qr_code','code_39','code_93','codabar','itf','ean_13','data_matrix'];
+let janji=null, aliran=null, putar=0;
+const muat=src=>new Promise((ok,g)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>g(Error('lib'));document.head.append(s)});
+const pembaca=()=>janji??=(async()=>{const N=globalThis.BarcodeDetector;if(N)try{const ada=await N.getSupportedFormats();if(ada.includes('code_128')&&ada.includes('qr_code'))return new N({formats:MAU.filter(f=>ada.includes(f))})}catch{}
+  await muat(LIB);return new globalThis.BarcodeDetectionAPI.BarcodeDetector({formats:MAU})})().catch(e=>{janji=null;throw e});
+const teks=l=>[...new Set(l.map(x=>x.rawValue.trim()).filter(Boolean))];
+const stop=()=>{putar++;aliran?.getTracks().forEach(t=>t.stop());aliran=null};
+ERP.kamera={stop,nyala:()=>!!aliran,
+  async mulai(video,baca){stop();const no=putar;if(!navigator.mediaDevices?.getUserMedia)throw Error('blokir');
+    const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});if(no!==putar){s.getTracks().forEach(t=>t.stop());return}
+    aliran=s;video.srcObject=s;await video.play();const t=s.getVideoTracks()[0];try{if(t.getCapabilities?.().focusMode?.includes('continuous'))await t.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch{}
+    const D=await pembaca();(async()=>{while(no===putar){if(video.readyState>=2)try{const l=teks(await D.detect(video));if(no===putar)baca(l)}catch{}await new Promise(r=>setTimeout(r,120))}})()},
+  senter(on){const t=aliran?.getVideoTracks()[0];return t?.getCapabilities?.().torch?t.applyConstraints({advanced:[{torch:on}]}).then(()=>true,()=>false):Promise.resolve(false)},
+  bisaSenter:()=>!!aliran?.getVideoTracks()[0]?.getCapabilities?.().torch,
+  async foto(file){const D=await pembaca(),b=await createImageBitmap(file);let l=teks(await D.detect(b));
+    if(!l.length&&Math.max(b.width,b.height)>1600){const k=1600/Math.max(b.width,b.height),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);l=teks(await D.detect(c))}return l}};   // foto besar yang agak buram lebih mudah terbaca kalau dikecilkan
+}
+
+</script>
+<script>
+{
 const{$,esc,N,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,csv}=ERP;
 const{rapi,Q,b3,rp,tgl,kini,angka,ks,kepala,d,f,hlm,barangDaftar,stok,hargaU}=ERP.gudang;
 const DOK='jual/so', PPN_AWAL='11', PER=60, STATUS={Baru:'kuning','Sebagian keluar':'biru','Sudah keluar':'hijau',Batal:'abu'}, BAYAR=['Cash','QRIS','Transfer','Debit','Tempo'], CHN=['End Customer','Reseller/Agen','Reseller Lama','Reseller Baru','Dropshipper'];
@@ -1616,10 +1639,14 @@ form.mpkeluar={isi(F){const l=D.l.filter(siap),t=l.map(x=>x.tanggal).sort();retu
     tutup();D=null;ambilBulan(ui.bulan,true);pesan(`${N(no.length)} pesanan ${ch} dicatat keluar. Stok berkurang dan penjualan sudah diakui.`)}};
 
 let SC=[];   // hasil scan yang belum disimpan, tetap ada kalau formnya tertutup
-const bunyi=ok=>{try{const c=bunyi.c??=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=ok?1200:260;g.gain.value=.08;o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+(ok?.09:.35))}catch{}};
+const bunyi=ok=>{try{navigator.vibrate?.(ok?60:[80,60,80])}catch{}try{const c=bunyi.c??=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=ok?1200:260;g.gain.value=.08;o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+(ok?.09:.35))}catch{}};
 aksi['mp-scan']=()=>{if(!bisa())return;if(!halaman.masuk?.siap()||!halaman.keluar?.siap()||!halaman.retur?.siap())return pesan('Data gudang belum termuat. Tunggu sebentar.');bukaForm('mpscan',{muat:true})};
-form.mpscan={isi(){return `${kepala('Scan resi marketplace')}<div class="grid scg">${f('Resi atau nomor pesanan','<input id="i-scan" placeholder="Memuat pesanan…" autocomplete="off" spellcheck="false" disabled>')}${f('Tanggal keluar',`<input id="i-tgl" type="date" value="${kini()}">`)}</div><p id="sc-ket" class="scket" role="status" aria-live="assertive">Memuat pesanan yang menunggu dikirim…</p><div id="sc-l"></div><p class="salah" id="salah" role="alert"></p><div class="kaki">${btn('tutup','Tutup')}<button type="submit" class="u" id="simpan" disabled>Simpan</button></div>`},
-  async hidup(F){this.gambar();try{const x=await halaman.marketplace.tunggu();if(st.F!==F)return;F.P=new Map();for(const o of x.l){F.P.set(nk(o.nomor),o);if(o.resi)F.P.set(nk(o.resi),o)}F.muat=false;SC=SC.map(s=>F.P.get(nk(s.nomor))).filter(o=>o&&!o.asing&&!o.asal.keluar);const e=$('i-scan');e.disabled=false;e.placeholder='Arahkan alat scan ke barcode resi';e.focus();this.ket(x.l.length?`Siap. ${N(x.l.length)} pesanan menunggu dikirim.${x.lebih?' Hanya yang terbaru yang dimuat.':''}`:'Tidak ada pesanan yang menunggu dikirim. Import pesanannya dulu.','');this.gambar()}catch(e){if(st.F===F)this.ket('Pesanan gagal dimuat. Tutup lalu buka lagi. '+(e?.pesan||''),'gg')}},
+form.mpscan={isi(){return `${kepala('Scan resi marketplace')}<div class="grid scg">${f('Resi atau nomor pesanan','<input id="i-scan" placeholder="Memuat pesanan…" autocomplete="off" spellcheck="false" disabled>')}${f('Tanggal keluar',`<input id="i-tgl" type="date" value="${kini()}">`)}</div><div class="aksi sca">${btn('mp-kamera',ik('kamera')+'Pakai kamera','','id="sc-kam" disabled')}<label class="tbl">${ik('kamera')}Foto resi<input type="file" id="sc-foto" accept="image/*" capture="environment" hidden></label></div><div id="sc-vid" hidden><video id="sc-v" playsinline muted></video><i></i><button type="button" id="sc-snt" data-a="mp-senter" hidden>Senter</button></div><p id="sc-ket" class="scket" role="status" aria-live="assertive">Memuat pesanan yang menunggu dikirim…</p><div id="sc-l"></div><p class="salah" id="salah" role="alert"></p><div class="kaki">${btn('tutup','Tutup')}<button type="submit" class="u" id="simpan" disabled>Simpan</button></div>`},
+  async hidup(F){this.gambar();try{const x=await halaman.marketplace.tunggu();if(st.F!==F)return;F.P=new Map();for(const o of x.l){F.P.set(nk(o.nomor),o);if(o.resi)F.P.set(nk(o.resi),o)}F.muat=false;SC=SC.map(s=>F.P.get(nk(s.nomor))).filter(o=>o&&!o.asing&&!o.asal.keluar);const e=$('i-scan');e.disabled=false;e.placeholder='Scan atau ketik resi';$('sc-kam').disabled=false;this.fokus();this.ket(x.l.length?`Siap. ${N(x.l.length)} pesanan menunggu dikirim.${x.lebih?' Hanya yang terbaru yang dimuat.':''}`:'Tidak ada pesanan yang menunggu dikirim. Import pesanannya dulu.','');this.gambar()}catch(e){if(st.F===F)this.ket('Pesanan gagal dimuat. Tutup lalu buka lagi. '+(e?.pesan||''),'gg')}},
+  fokus(){if(!matchMedia('(pointer:coarse)').matches)$('i-scan')?.focus()},   // di HP, fokus akan memunculkan keyboard
+  kamera(l){const F=st.F;if(F?.k!=='mpscan'||F.muat)return;const t=Date.now(),K=F.kam??={kode:'',kapan:0,asing:'',sejak:0};if(!l.length){K.asing='';return}const s=l.find(x=>F.P.has(nk(x)));
+    if(s){K.asing='';const o=F.P.get(nk(s));if(K.kode===o&&t-K.kapan<2500){K.kapan=t;return}K.kode=o;K.kapan=t;if(SC.at(-1)===o)return;this.scan(s);return}
+    if(K.kode&&t-K.kapan<2500)return;if(K.asing!==l[0]){K.asing=l[0];K.sejak=t}else if(K.sejak&&t-K.sejak>1200){K.sejak=0;this.scan(l[0])}},
   ket(t,k){const e=$('sc-ket');e.textContent=t;e.className='scket '+k},
   scan(s){const F=st.F,e=$('i-scan');s=rapi(s);e.value='';if(!s||F.muat)return;const o=F.P.get(nk(s)),gagal=t=>{bunyi(false);this.ket(t,'gg')};if(!o)return gagal(`${s} tidak ditemukan. Mungkin belum diimport, batal, atau sudah dicatat keluar.`);
     if(SC.includes(o))return gagal(`${o.nomor} sudah discan.`);if(o.asing)return gagal(`${o.nomor}: SKU ${o.asing} belum cocok dengan Database Produk.`);if(o.asal.keluar)return gagal(`${o.nomor} sudah keluar sebagian. Lanjutkan di Barang Keluar (Terjual).`);
@@ -1633,7 +1660,15 @@ form.mpscan={isi(){return `${kepala('Scan resi marketplace')}<div class="grid sc
       const no=l.map(o=>o.nomor),nomor=ERP.keluar.nomor(t);try{await ERP.keluar.tungguK({nomor,tanggal:t,jenis:'Terjual',order:ERP.keluar.PASAR+ch,tujuan:ch,catatan:`${N(no.length)} pesanan, scan resi`,status:'Keluar',buat:true,...(ERP.panggil?{pasar:no,scan:true}:{barang:R.barang})})}catch(e){s.textContent=`Pesanan ${ch} tidak tersimpan. `+(e?.pesan||'Periksa koneksi.');this.gambar();return}
       halaman.marketplace.tandai(no,nomor);SC=SC.filter(o=>o.tujuan!==ch)}
     tutup();render();pesan(`${N(jml)} pesanan dicatat keluar. Stok berkurang dan penjualan sudah diakui.`)}};
-aksi['mp-scbuang']=b=>{SC.splice(+b.dataset.k,1);form.mpscan.gambar();$('i-scan').focus()};
+aksi['mp-scbuang']=b=>{SC.splice(+b.dataset.k,1);form.mpscan.gambar();form.mpscan.fokus()};
+const matikan=()=>{ERP.kamera.stop();const v=$('sc-vid');if(v){v.hidden=true;$('sc-kam').innerHTML=ik('kamera')+'Pakai kamera'}};
+aksi['mp-kamera']=async()=>{if(ERP.kamera.nyala())return matikan();const F=st.F,b=$('sc-kam');bunyi.c??=new AudioContext();b.disabled=true;$('sc-vid').hidden=false;form.mpscan.ket('Menyalakan kamera…','');
+  try{await ERP.kamera.mulai($('sc-v'),l=>form.mpscan.kamera(l));if(st.F!==F)return ERP.kamera.stop();b.innerHTML=ik('kamera')+'Matikan kamera';$('sc-snt').hidden=!ERP.kamera.bisaSenter();form.mpscan.ket('Arahkan kamera ke barcode resi.','')}
+  catch(e){if(st.F!==F)return ERP.kamera.stop();matikan();form.mpscan.ket(e?.message==='lib'?'Pembaca barcode gagal dimuat. Periksa koneksi internet.':e?.name==='NotFoundError'?'Kamera tidak ditemukan di perangkat ini.':e?.name==='NotReadableError'?'Kamera sedang dipakai aplikasi lain.':'Kamera tidak diizinkan di browser ini. Izinkan kamera untuk halaman ini, atau pakai Foto resi.','gg')}finally{if(b.isConnected)b.disabled=false}};
+aksi['mp-senter']=async b=>{const on=b.getAttribute('aria-pressed')!=='true';if(await ERP.kamera.senter(on))b.setAttribute('aria-pressed',on)};
+$('dlg').addEventListener('close',()=>ERP.kamera.stop());
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ERP.kamera.nyala())matikan()});
+document.addEventListener('change',async e=>{const t=e.target,f=t.files?.[0],M=form.mpscan;if(t.id!=='sc-foto'||!f)return;t.value='';const F=st.F;if(F.muat)return M.ket('Pesanan masih dimuat. Tunggu sebentar.','gg');M.ket('Membaca foto…','');let l;try{l=await ERP.kamera.foto(f)}catch(e){return M.ket(e?.message==='lib'?'Pembaca barcode gagal dimuat. Periksa koneksi internet.':'Foto tidak bisa dibaca.','gg')}if(st.F!==F)return;if(!l.length){bunyi(false);return M.ket('Barcode tidak terbaca. Foto lebih dekat, lurus, dan tidak buram.','gg')}M.scan(l.find(x=>F.P.has(nk(x)))||l[0])});
 document.addEventListener('keydown',e=>{if(st.F?.k==='mpscan'&&e.key==='Enter'&&e.target.id==='i-scan'){e.preventDefault();form.mpscan.scan(e.target.value)}});
 
 const angka=x=>{if(typeof x==='number')return Math.round(x);let s=rapi(x).replace(/rp|idr|\s/gi,'');if(!s)return 0;if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');else s=s.replace(',','.');const n=Number(s);return isFinite(n)?Math.round(n):0};
