@@ -88,6 +88,7 @@ function periksaCf_(c) {
 }
 function periksaKode_(l) { var ada = {}; l.forEach(function (a) { if (ada[a.kode]) throw new Error('Kode ' + a.kode + ' ada dua kali di sheet COA. Perbaiki di sheet dulu.'); ada[a.kode] = 1; }); }
 
+// Rumus selalu memakai titik koma, karena spreadsheet berformat Indonesia menolak koma.
 // ---------- tulis ----------
 function aman_(x) { x = teks_(x); return x === '' ? '' : "'" + x; }             // tanda petik: teks tidak dibaca sebagai rumus atau tanggal
 function urutKode_(k) { return (k.match(/[A-Z]|\d+|[.\-]/g) || []).map(function (x) { return /\d/.test(x) ? ('00000' + x).slice(-5) : x === "." ? "!" : x === "-" ? "#" : x; }).join(''); }
@@ -131,7 +132,7 @@ function tulisAkun_(sh, ubah, l) {
   tulisBlok_(sh, baris, kena, mulai, [[3, 2], [6, 7], [14, 4]], 1);
   for (var i = akhir; i < baris.length; i++) { // baris yang baru dipakai: lengkapi rumusnya
     var b = AWAL + i;
-    sh.getRange(b, 1, 1, 2).setFormulas([['=ROW(B' + b + ')', '=LEFT(C' + b + ',3)&"-"']]); sh.getRange(b, 5).setFormula('=C' + b + '&" | "&D' + b);
+    sh.getRange(b, 1, 1, 2).setFormulas([['=ROW(B' + b + ')', '=LEFT(C' + b + ';3)&"-"']]); sh.getRange(b, 5).setFormula('=C' + b + '&" | "&D' + b);
   }
 }
 function tulisCf_(sh, ubah, l) {
@@ -186,7 +187,7 @@ function sheetProduk_() {
   return sh;
 }
 function kunciProduk_(k) { return 'p' + String(k).toUpperCase().replace(/\s+/g, '').replace(/[^A-Z0-9]/g, function (c) { return '_' + c.charCodeAt(0).toString(16); }); }
-function judulBaris3_(sh, kolom, n) { return sh.getRange(3, kolom, 1, n).getValues()[0].map(function (x) { x = teks_(x); return x.charAt(0) === '#' ? '' : x; }); }
+function judulBaris3_(sh, kolom, n) { return sh.getRange(3, kolom, 1, n).getValues()[0].map(function (x) { x = teks_(x); if (x.charAt(0) === '#') throw new Error('Judul kolom di sheet Database Produk baris 3 rusak (' + x + '). Perbaiki dulu sebelum menyimpan.'); return x; }); }
 function judulProses_(sh) { return judulBaris3_(sh, KPROSES, MAKS_PROSES); }
 function judulSub_(sh) { return judulBaris3_(sh, KSUB, MAKS_SUB); }
 function barisProduk_(sh) { // baris terakhir yang berisi; rumus kosong di bawahnya tidak dihitung
@@ -299,7 +300,7 @@ function simpanSub(isi) {
     });
     tulisSub_(sh, kolom, pilihan, tetap);
     var dari = [], judul = [];
-    for (var i = 0; i < MAKS_SUB; i++) { dari.push(kolom[i] ? js.map(function (x) { return x ? idKolom_(x) : ''; }).indexOf(kolom[i].id) : -1); judul.push("=IFERROR(IF('" + SUB + "'!B" + (AWAL + i) + '="","",\'' + SUB + "'!B" + (AWAL + i) + '),"")'); }
+    for (var i = 0; i < MAKS_SUB; i++) { dari.push(kolom[i] ? js.map(function (x) { return x ? idKolom_(x) : ''; }).indexOf(kolom[i].id) : -1); judul.push("=IFERROR(IF('" + SUB + "'!B" + (AWAL + i) + '="";"";\'' + SUB + "'!B" + (AWAL + i) + ');"")'); }
     produk.getRange(3, KSUB, 1, MAKS_SUB).setFormulas([judul]);
     if (kolom.length) produk.showColumns(KSUB, kolom.length);
     if (kolom.length < MAKS_SUB) produk.hideColumns(KSUB + kolom.length, MAKS_SUB - kolom.length);
@@ -353,7 +354,7 @@ function simpanProses(isi) {
     return JSON.stringify({ proses: bacaProses_(sh) });
   });
 }
-function rumusProses_(i) { var b = AWAL + i, s = "'" + PROSES + "'!"; return '=IFERROR(IF(' + s + 'B' + b + '="","",' + s + 'A' + b + '&"_"&' + s + 'B' + b + '),"")'; }
+function rumusProses_(i) { var b = AWAL + i, s = "'" + PROSES + "'!"; return '=IFERROR(IF(' + s + 'B' + b + '="";"";' + s + 'A' + b + '&"_"&' + s + 'B' + b + ');"")'; }
 function penuhProses_(p) { return p.kode + '_' + teks_(p.nama); }
 function sheetProses_() {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PROSES);
