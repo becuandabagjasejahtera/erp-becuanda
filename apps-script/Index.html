@@ -145,6 +145,8 @@ table,.pohon,.pratinjau table{font-size:13px}th{font-size:12.5px;padding-block:6
 @media(min-width:961px){.gs{min-height:26px;height:26px;width:28px;font-size:15px}.proses td:first-child{width:45%}.proses .kn .bulat{margin-right:4px}}
 .proses td.kn>*{vertical-align:middle}.proses .n{align-items:baseline;min-height:26px;padding-top:3px}
 @media(max-width:640px){.proses td:not(:first-child):not(.kn){display:none}.proses td{align-self:center}}
+.nmkd{grid-template-columns:2.4fr minmax(130px,1fr);margin-bottom:8px}.saran{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:14px;font-size:13px;color:var(--mut);min-height:30px}.saran button{min-height:30px;padding:2px 11px;border-radius:99px;font-size:13px;color:var(--ink)}.saran small{color:var(--mut);font-weight:400;margin-left:6px;font-size:12px}.saran [aria-pressed=true]{border-color:var(--btn);background:light-dark(#edf2ff,#1b2444)}
+@media(max-width:640px){.nmkd{grid-template-columns:minmax(0,1fr)}.saran button{min-height:40px}}
 </style>
 </head><body>
 <div id="app">
@@ -508,18 +510,26 @@ aksi['pd-hapus']=b=>{const p=salin(ambil(b.dataset.k));tulis(p.kode,{hapus:true}
 aksi['pd-tambah']=()=>{if(bisa())bukaForm('produk',{awal:ui.kel&&ui.kel!=='Lainnya'?ui.kel:''})};aksi['pd-ubah']=b=>{if(bisa())bukaForm('produk',{kode:b.dataset.k})};
 aksi['pd-salin']=b=>{if(!bisa())return;const p=ambil(b.dataset.k);bukaForm('produk',{awal:depan(p.kode),dari:p.kode})};
 function kodeBaru(d){const l=S.produk.filter(p=>depan(p.kode)===d),c=l.at(-1)?.kode.match(/^(.*?)(\d+)\s*$/),n=Math.max(0,...l.map(p=>nomor(p.kode)))+1;return(c?c[1]:d+' - ')+String(n).padStart(c?c[2].length:4,'0')}
+const ABAI=new Set('dan and the with untuk for dari of di series seri edition edisi premium basic original full mix new model warna ukuran size dewasa anak pria wanita unisex all hitam putih merah biru hijau kuning coklat cokelat abu navy cream krem maroon pink ungu orange oren army black white red blue green yellow brown grey gray muda tua'.split(' '));
+const kata=n=>[...new Set(String(n).toLowerCase().split(/[^a-z]+/).filter(x=>x.length>1))];
+function saranKode(nama){const N0=S.produk.length,df=new Map();for(const p of S.produk)for(const x of kata(p.nama))df.set(x,(df.get(x)||0)+1);
+  const umum=x=>N0>=8&&(df.get(x)||0)>N0*.6,k=kata(nama).filter(x=>!umum(x)),inti=k.filter(x=>!ABAI.has(x)),out=[],tambah=(d,ket)=>{if(d&&d!=='Lainnya'&&!out.some(o=>o.d===d))out.push({d,kode:kodeBaru(d),ket})};
+  if(inti.length){const b=x=>Math.log(1+N0/(df.get(x)||1)),l=S.produk.map(p=>{const q=kata(p.nama),s=inti.filter(x=>q.includes(x));return[p,s.reduce((a,x)=>a+b(x),0)/Math.sqrt(q.length||1),s.length]}).filter(x=>x[2]>=Math.max(1,Math.ceil(inti.length*.5))).sort((a,b)=>b[1]-a[1]).slice(0,7),v=new Map();l.forEach(([p,s],i)=>{const d=depan(p.kode);v.set(d,(v.get(d)||0)+s/(i+1))});[...v].sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([d])=>tambah(d,'produk mirip'))}
+  const u=inti.length?inti:k;if(u.length>1){tambah(u.slice(0,3).map(x=>x[0]).join('').toUpperCase(),'singkatan');if(u.length>2)tambah(u.slice(0,2).map(x=>x[0]).join('').toUpperCase(),'singkatan')}else if(u.length&&u[0].length>2)tambah((u[0][0]+u[0].slice(1).replace(/[aeiou]/g,'').slice(0,2)).toUpperCase().padEnd(2,u[0][1].toUpperCase()),'singkatan');
+  return out.slice(0,3)}
 const f=(l,x,k='')=>`<label class="f ${k}">${l}${x}</label>`, uang=(id,v)=>`<input id="${id}" inputmode="numeric" data-uang value="${v?N(v):''}" placeholder="0" autocomplete="off">`;
 const v=i=>$(i).value.trim(), salah=t=>{$('salah').textContent=t};
-aksi['pd-depan']=b=>{$('i-kode').value=kodeBaru(b.dataset.k);form.produk.hidup();$('i-nama').focus()};
+aksi['pd-depan']=b=>{st.F.sendiri=true;$('i-kode').value=kodeBaru(b.dataset.k);form.produk.hidup();$('i-nama').focus()};
+aksi['pd-saran']=b=>{st.F.sendiri=true;$('i-kode').value=b.dataset.k;form.produk.hidup();$('i-kode').focus()};
 aksi['pd-lihat']=b=>{const F=st.F;F.info='';F.lihat=F.lihat===b.id?'':b.id;form.produk.ada(F)};
 const isiDari=p=>{$('i-jual').value=p.jual?N(p.jual):'';$('i-hpp').value=p.hpp?N(p.hpp):'';$('i-mp').value=p.mp?N(p.mp):'';document.querySelectorAll('[data-proses]').forEach(e=>e.checked=p.proses.includes(e.dataset.proses))};
-aksi['pd-contoh']=b=>{const p=ambil(b.dataset.k);isiDari(p);if(!v('i-kode'))$('i-kode').value=kodeBaru(depan(p.kode));st.F.lihat='';st.F.info=`Harga dan proses disalin dari ${p.kode}. Nama tidak ikut disalin.`;form.produk.hidup();$('i-nama').focus()};
+aksi['pd-contoh']=b=>{const p=ambil(b.dataset.k);isiDari(p);if(!st.F.sendiri){$('i-kode').value=kodeBaru(depan(p.kode));st.F.sendiri=true}st.F.lihat='';st.F.info=`Harga dan proses disalin dari ${p.kode}. Nama tidak ikut disalin.`;form.produk.hidup();$('i-nama').focus()};
 form.produk={
-  isi(F){const p=F.kode?ambil(F.kode):F.dari?{...ambil(F.dari),nama:''}:{proses:[]},kode=F.kode||(F.awal?kodeBaru(F.awal):'');
+  isi(F){F.sendiri??=!!(F.kode||F.awal);const p=F.kode?ambil(F.kode):F.dari?{...ambil(F.dari),nama:''}:{proses:[]},kode=F.kode||(F.awal?kodeBaru(F.awal):'');
     return `<div class="kepala"><h2 id="dj">${F.kode?'Ubah produk':'Produk baru'}</h2><button type="button" class="bulat" data-a="tutup" aria-label="Tutup">×</button></div><div class="${F.kode?'':'bagi'}"><div>
     ${!F.kode&&S.kel.length?`<div class="f langkah" role="group" aria-label="Kelompok kode"><span>Kelompok kode</span><div class="chips" id="kelp">${S.kel.filter(k=>k[0]!=='Lainnya').slice(0,30).map(([k])=>`<button type="button" data-a="pd-depan" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div></div>`:''}
-    <div class="grid kdnm">${f('Kode produk',`<input id="i-kode" value="${esc(kode)}" ${F.kode?'readonly':'placeholder="TBR - 0001"'} autocomplete="off">`)}${f('Nama barang',`<input id="i-nama" value="${esc(p.nama||'')}" autocomplete="off">`)}</div>
-    ${F.kode?'':'<p class="mut ket">Untuk kelompok baru, ketik singkatannya saja, misalnya TBR. Nomornya dibuat otomatis.</p>'}
+    <div class="grid nmkd">${f('Nama barang',`<input id="i-nama" value="${esc(p.nama||'')}" autocomplete="off">`)}${f('Kode produk',`<input id="i-kode" value="${esc(kode)}" ${F.kode?'readonly':'placeholder="TBR - 0001"'} autocomplete="off">`)}</div>
+    ${F.kode?'':'<div class="saran" id="saran"></div>'}
     <div class="grid">${f('Harga jual (Rp)',uang('i-jual',p.jual))}${f('HPP (Rp)',uang('i-hpp',p.hpp))}${f('Harga jual marketplace (Rp)',uang('i-mp',p.mp))}</div><p class="lengkap" id="mg"></p>
     <details ${p.proses.length?'open':''}><summary>Proses produksi<span class="jm" id="jp"></span></summary><div class="prs">${PR().map(x=>`<label class="f c"><input type="checkbox" data-proses="${esc(x)}" ${p.proses.includes(x)?'checked':''}>${esc(x)}</label>`).join('')}</div></details></div>${F.kode?'':'<div class="ada" id="ada"></div>'}</div>
     <p class="salah" id="salah" role="alert"></p><div class="kaki">${F.kode?'':'<button type="submit" value="lagi">Simpan &amp; tambah lagi</button>'}<button type="submit" class="u" id="simpan">Simpan</button></div>`},
@@ -530,10 +540,12 @@ form.produk={
     const sc=w.querySelector('.gulung')?.scrollTop,fid=document.activeElement?.id;
     w.innerHTML=`<p class="aj"><b>Produk yang sudah ada</b><span>${N(l.length)} produk</span></p>${F.info?`<p class="ok" role="status" style="font-weight:600;margin-bottom:10px">${esc(F.info)}</p>`:''}${mirip.length?`<div class="mirip"><p>Nama mirip sudah ada</p>${mirip.map(p=>br(p,'mr-')).join('')}</div>`:''}${l.length?`<div class="gulung" tabindex="0" role="region" aria-label="Produk yang sudah ada">${l.slice(0,60).map(p=>br(p,'br-')).join('')}</div>${l.length>60?'<p class="mut ket" style="margin:8px 0 0">60 terbaru ditampilkan.</p>':''}`:'<p class="mut">Belum ada produk.</p>'}`;
     const fk=fid&&$(fid);if(fk&&w.contains(fk))fk.focus({preventScroll:true});if(sc!=null&&w.querySelector('.gulung'))w.querySelector('.gulung').scrollTop=sc},
-  hidup(){const F=st.F;if(!F)return;const d=v('i-kode')?depan(v('i-kode')):'';$('kelp')?.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===d));
+  saran(F){const w=$('saran');if(!w)return;const n=v('i-nama'),l=n.length>2?saranKode(n):[];if(!F.sendiri)$('i-kode').value=l[0]?.kode||(F.awal?kodeBaru(F.awal):'');
+    w.innerHTML=l.length?`<span>Saran kode</span>${l.map(o=>`<button type="button" data-a="pd-saran" data-k="${esc(o.kode)}" aria-pressed="${kunci(o.kode)===kunci(v('i-kode')||'-')}">${esc(o.kode)}<small>${o.ket}</small></button>`).join('')}`:'<span>Kode disarankan dari nama barang. Bisa juga diketik sendiri.</span>'},
+  hidup(){const F=st.F;if(!F)return;this.saran(F);const d=v('i-kode')?depan(v('i-kode')):'';$('kelp')?.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===d));
     const p={jual:num(v('i-jual')),hpp:num(v('i-hpp')),mp:num(v('i-mp'))},m=margin(p);$('mg').innerHTML=m===null?'Margin muncul setelah harga jual dan HPP diisi.':`Margin dari harga jual<b class="${m<=0?'neg':''}">${rupiah(m)} (${persen(p)}%)</b>${p.mp?`Dari harga marketplace: ${rupiah(p.mp-p.hpp)} (${Math.round((p.mp-p.hpp)/p.mp*100)}%), belum dipotong biaya marketplace`:''}`;
     const c=document.querySelectorAll('[data-proses]:checked').length;$('jp').textContent=c?`${c} dipilih`:'belum dipilih';this.ada(F)},
-  input(){this.hidup()},
+  input(t,F){if(t.id==='i-kode')F.sendiri=!!t.value.trim();this.hidup()},
   lengkapi(){const e=$('i-kode');if(!e||e.readOnly)return;const x=e.value.trim().toUpperCase().replace(/\s*-?\s*$/,'');if(/^[A-Z]{1,8}$/.test(x)){e.value=kodeBaru(x);this.hidup()}},
   async simpan(F,lagi){this.lengkapi();const kode=v('i-kode').replace(/\s+/g,' '),nama=v('i-nama').replace(/\s+/g,' ');salah('');
     if(!kode)return salah('Isi kode produk.');if(kode.length>40||!/\d$/.test(kode)||!/^[A-Za-z0-9 ._\/-]+$/.test(kode))return salah('Format kode belum benar. Contoh: TBR - 0001.');
@@ -542,7 +554,7 @@ form.produk={
     const sama=S.produk.find(p=>nk(p.nama)===nk(nama)&&kunci(p.kode)!==kunci(kode));if(sama&&F.tetap!==nama){F.tetap=nama;return salah(`Nama ini sudah dipakai di ${sama.kode}. Klik Simpan lagi kalau memang benar.`)}
     const lama=F.kode?salin(ambil(F.kode)):null,isi={kode:lama?lama.kode:kode,nama,jual:j,hpp:h,mp:m,proses:[...document.querySelectorAll('[data-proses]:checked')].map(e=>e.dataset.proses),hapus:false,buat:!lama};
     if(!await tulis(isi.kode,isi,lama?'Perubahan tersimpan.':`${nama} tersimpan.`,()=>tulis(isi.kode,lama||{hapus:true},lama?'Dikembalikan seperti semula.':'Produk baru dibatalkan.')))return;
-    const d=depan(isi.kode);tutup();render();if(lagi){S=data();bukaForm('produk',{awal:d==='Lainnya'?'':d});$('i-nama').focus()}}};
+    const d=depan(isi.kode);tutup();render();if(lagi){S=data();bukaForm('produk',{awal:d==='Lainnya'?'':d,sendiri:false});$('i-nama').focus()}}};
 document.addEventListener('change',e=>{if(st.F?.k==='produk'){if(e.target.id==='i-kode')form.produk.lengkapi();else if(e.target.dataset.proses)form.produk.hidup()}});
 const angka=x=>{if(typeof x==='number')return x;const s=String(x||'').replace(/rp|\s/gi,'');if(!s||s==='-')return 0;if(/^\d{1,3}([.,]\d{3})+$/.test(s))return +s.replace(/[.,]/g,'');if(/^\d+([.,]\d{1,2})?$/.test(s))return +s.replace(',','.');return /^\d{1,3}(\.\d{3})+,\d+$/.test(s)?+s.replace(/\./g,'').replace(',','.'):/^\d{1,3}(,\d{3})+\.\d+$/.test(s)?+s.replace(/,/g,''):NaN};
 const NAMA={jual:'Harga jual',hpp:'HPP',mp:'Harga marketplace'};

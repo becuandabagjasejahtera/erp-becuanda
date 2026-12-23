@@ -140,3 +140,5 @@ table,.pohon,.pratinjau table{font-size:13px}th{font-size:12.5px;padding-block:6
 @media(min-width:961px){.gs{min-height:26px;height:26px;width:28px;font-size:15px}.proses td:first-child{width:45%}.proses .kn .bulat{margin-right:4px}}
 .proses td.kn>*{vertical-align:middle}.proses .n{align-items:baseline;min-height:26px;padding-top:3px}
 @media(max-width:640px){.proses td:not(:first-child):not(.kn){display:none}.proses td{align-self:center}}
+.nmkd{grid-template-columns:2.4fr minmax(130px,1fr);margin-bottom:8px}.saran{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:14px;font-size:13px;color:var(--mut);min-height:30px}.saran button{min-height:30px;padding:2px 11px;border-radius:99px;font-size:13px;color:var(--ink)}.saran small{color:var(--mut);font-weight:400;margin-left:6px;font-size:12px}.saran [aria-pressed=true]{border-color:var(--btn);background:light-dark(#edf2ff,#1b2444)}
+@media(max-width:640px){.nmkd{grid-template-columns:minmax(0,1fr)}.saran button{min-height:40px}}
