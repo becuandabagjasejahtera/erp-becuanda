@@ -24,4 +24,6 @@ Yang bisa membaca dan mengisi hanya akun Google yang diberi akses Editor ke spre
 
 ## Memperbarui
 
-Tempel ulang file yang berubah, lalu **Deploy > Manage deployments > Edit > New version > Deploy**. URL tetap sama.
+Setiap perubahan di `apps-script/` pada branch `main` dikirim otomatis ke Apps Script dan langsung dipakai web (lihat `.github/workflows/kirim-apps-script.yml`). Hasilnya terlihat di tab **Actions**. Perubahan yang diketik langsung di editor Apps Script akan tertimpa.
+
+Cara manual: tempel ulang file yang berubah, lalu **Deploy > Manage deployments > Edit > New version > Deploy**. URL tetap sama.

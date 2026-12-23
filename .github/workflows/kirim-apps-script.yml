@@ -1,0 +1,67 @@
+# Mengirim folder apps-script ke Google Apps Script setiap ada perubahan di branch main,
+# lalu memperbarui deployment yang sudah ada supaya alamat web tidak berubah.
+# Butuh dua secret: SCRIPT_ID dan CLASPRC_JSON (Settings > Secrets and variables > Actions).
+name: Kirim ke Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/**', '.github/workflows/kirim-apps-script.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kirim-apps-script
+
+env:
+  DEPLOYMENT_ID: AKfycbxAR-Mo_tnA347L7a49XVEGA40fHF_6weGaMKrQ53PVSrV9mSW-KRdKan68lcUHr0XR4Q
+
+jobs:
+  kirim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Periksa kode
+        run: |
+          node -e "new Function(require('fs').readFileSync('apps-script/Code.gs','utf8'))"
+          python3 build.py
+          git diff --exit-code --stat -- apps-script/Index.html
+
+      - name: Cek secret
+        id: cek
+        env:
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -n "$SCRIPT_ID" ] && [ -n "$CLASPRC_JSON" ]; then
+            echo "siap=ya" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Belum dikirim: secret SCRIPT_ID atau CLASPRC_JSON belum diisi."
+          fi
+
+      - name: Pasang clasp
+        if: steps.cek.outputs.siap == 'ya'
+        run: npm install -g --ignore-scripts @google/clasp@3.4.1
+
+      - name: Kirim dan terapkan versi baru
+        if: steps.cek.outputs.siap == 'ya'
+        env:
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          node -e 'require("fs").writeFileSync(".clasp.json", JSON.stringify({scriptId: process.env.SCRIPT_ID.trim(), rootDir: "apps-script"}))'
+          clasp push --force
+          clasp update-deployment "$DEPLOYMENT_ID" --description "GitHub ${GITHUB_SHA::7}"
+
+      - name: Hapus file login
+        if: always()
+        run: rm -f "$HOME/.clasprc.json" .clasp.json
