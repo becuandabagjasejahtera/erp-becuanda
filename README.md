@@ -4,6 +4,8 @@ Web ERP dengan Google Sheets sebagai tempat data. Menu yang sudah ada: **Dashboa
 
 HP bisa menjadi alat scan untuk **Scan resi** di komputer (`src/js/pindai.js`): hasil scan dititipkan sebentar di cache Apps Script, tidak ditulis ke sheet.
 
+Masuknya dengan username dan password (`src/js/pengguna.js`). Superadmin membuat pengguna dan menentukan menunya; pemeriksaannya di `panggil()` di `Code.gs`. Password hanya disimpan sebagai sidik acak di Script Properties.
+
 Repo ini hanya menyimpan kode. Data usaha tidak disimpan di sini, tetapi di spreadsheet.
 
 | Folder | Isi |
