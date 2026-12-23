@@ -13,6 +13,16 @@ function doGet() {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
+/** File 01. Lewat web GitHub (Apps Script API) file aktif bisa tidak tersedia, jadi alamatnya diingat dari pemakaian lewat link biasa. */
+var INDUK_ = null;
+function induk_() {
+  if (INDUK_) return INDUK_;
+  var ss = null, p = PropertiesService.getScriptProperties(), id = p.getProperty('FILE_01'); try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) {}
+  if (ss) { if (id !== ss.getId()) p.setProperty('FILE_01', ss.getId()); }
+  else if (!id) throw new Error('Buka ERP lewat link lama satu kali dulu, supaya file 01 dikenali.');
+  else try { ss = SpreadsheetApp.openById(id); } catch (e) { throw new Error('File 01 tidak bisa dibuka. Pastikan akun ini punya akses Editor ke file itu.'); }
+  return INDUK_ = ss;
+}
 function muatCoa() { return JSON.stringify(bacaCoa_(sheet_())); }
 
 /** isi: JSON {akun:{kunci:{...}}, cf:{id:{...}}} berisi perubahan saja. Mengembalikan data terbaru. */
@@ -29,14 +39,14 @@ function simpanCoa(isi) {
   });
 }
 function terkunci_(kerja) { // satu orang menyimpan pada satu waktu
-  var kunciTulis = LockService.getDocumentLock();
+  var kunciTulis = LockService.getScriptLock();
   if (!kunciTulis.tryLock(20000)) throw new Error('Sedang ada yang menyimpan. Coba lagi sebentar.');
   try { return kerja(); } finally { kunciTulis.releaseLock(); }
 }
 
 // ---------- baca ----------
 function sheet_() {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(COA);
+  var sh = induk_().getSheetByName(COA);
   if (!sh) throw new Error('Sheet COA tidak ditemukan.');
   if (String(sh.getRange(3, 3).getValue()).trim() !== 'Kode' || String(sh.getRange(3, 18).getValue()).trim() !== 'Nomor Akun') throw new Error('Judul kolom sheet COA berubah. Kode harus di C3 dan Nomor Akun di R3.');
   return sh;
@@ -161,7 +171,7 @@ function tulisCf_(sh, ubah, l) {
 }
 function catat_(menu, ringkas) {
   if (!ringkas.length) return;
-  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(LOG);
+  var ss = induk_(), sh = ss.getSheetByName(LOG);
   if (!sh) { sh = ss.insertSheet(LOG, ss.getNumSheets()); sh.appendRow(['Waktu', 'Pengguna', 'Menu', 'Perubahan']); sh.setFrozenRows(1); }
   var siapa = '', sebab = 'Google tidak memberi email';
   try { siapa = Session.getActiveUser().getEmail(); } catch (e) { sebab = String(e.message || e).slice(0, 160); }
@@ -190,7 +200,7 @@ function simpanProduk(isi) {
   });
 }
 function sheetProduk_() {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PRODUK);
+  var sh = induk_().getSheetByName(PRODUK);
   if (!sh) throw new Error('Sheet Database Produk tidak ditemukan.');
   var j = sh.getRange(3, 1, 1, LEBAR).getValues()[0], harus = { 1: 'Nama Barang', 2: 'Kode Produk', 3: 'Kode Induk', 4: 'Nama Induk', 38: 'Harga Jual', 39: 'HPP', 40: 'Harga Jual Marketplace', 42: 'Akun Masuk', 43: 'Akun Keluar' };
   Object.keys(harus).forEach(function (k) { if (teks_(j[k - 1]) !== harus[k]) throw new Error('Judul kolom sheet Database Produk berubah. ' + harus[k] + ' harus di ' + sh.getRange(3, Number(k)).getA1Notation() + '.'); });
@@ -270,7 +280,7 @@ function muatSub() { return JSON.stringify(bacaSub_(sheetSub_())); }
 function sandi_(s) { return teks_(s).toLowerCase().replace(/[^a-z0-9]/g, function (c) { return '_' + c.charCodeAt(0).toString(16); }); }
 function idKolom_(n) { return 'k' + sandi_(n); }
 function sheetSub_() {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SUB);
+  var sh = induk_().getSheetByName(SUB);
   if (!sh) throw new Error('Sheet Sub Produk tidak ditemukan.');
   if (teks_(sh.getRange(3, 2).getValue()) !== 'Nama Kolom' || teks_(sh.getRange(3, 6).getValue()) !== 'Pilihan') throw new Error('Judul kolom sheet Sub Produk berubah. Nama Kolom harus di B3 dan Pilihan di F3.');
   return sh;
@@ -353,7 +363,7 @@ function simpanProses(isi) {
     });
     if (baru.length > MAKS_PROSES) throw new Error('Maksimal ' + MAKS_PROSES + ' proses.');
     baru.sort(function (a, b) { var x = a.kode.split('_'), y = b.kode.split('_'); return x[0] - y[0] || (x[1] || 0) - (y[1] || 0); });
-    var makloon = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(MAKLOON), nm = makloon ? Math.max(0, makloon.getLastRow() - 4) : 0, tarif = nm ? makloon.getRange(5, 5, nm, 1).getValues() : [];
+    var makloon = induk_().getSheetByName(MAKLOON), nm = makloon ? Math.max(0, makloon.getLastRow() - 4) : 0, tarif = nm ? makloon.getRange(5, 5, nm, 1).getValues() : [];
     prosesDiProduk_(baru, tarif); // diperiksa dulu, baru semuanya ditulis
     tulisProses_(sh, baru);
     if (makloon) {
@@ -372,7 +382,7 @@ function simpanProses(isi) {
 function rumusProses_(i) { var b = AWAL + i, s = "'" + PROSES + "'!"; return '=IFERROR(IF(' + s + 'B' + b + '="";"";' + s + 'A' + b + '&"_"&' + s + 'B' + b + ');"")'; }
 function penuhProses_(p) { return p.kode + '_' + teks_(p.nama); }
 function sheetProses_() {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PROSES);
+  var sh = induk_().getSheetByName(PROSES);
   if (!sh) throw new Error('Sheet Nama Proses tidak ditemukan.');
   if (teks_(sh.getRange(3, 1).getValue()) !== 'No' || teks_(sh.getRange(3, 2).getValue()) !== 'Nama Proses') throw new Error('Judul kolom sheet Nama Proses berubah. No harus di A3 dan Nama Proses di B3.');
   return sh;
@@ -431,7 +441,7 @@ function simpanVendor(isi) { return simpanKontak_('vendor', isi); }
 function muatKontak_(jenis) { return kirimKontak_(jenis, bacaKontak_(jenis, sheetKontak_(jenis))); }
 function kirimKontak_(jenis, d) { var x = {}; x[jenis] = d.daftar; if (d.channel) x.channel = d.channel; return JSON.stringify(x); }
 function sheetKontak_(jenis) {
-  var K = KONTAK[jenis], sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(K.sheet);
+  var K = KONTAK[jenis], sh = induk_().getSheetByName(K.sheet);
   if (!sh) throw new Error('Sheet ' + K.sheet + ' tidak ditemukan.');
   var j = sh.getRange(3, 1, 1, K.lebar).getValues()[0];
   Object.keys(K.judul).forEach(function (k) { if (teks_(j[k - 1]) !== K.judul[k]) throw new Error('Judul kolom sheet ' + K.sheet + ' berubah. ' + K.judul[k] + ' harus di ' + sh.getRange(3, Number(k)).getA1Notation() + '.'); });
@@ -443,7 +453,7 @@ function channel_(sh) { // ikut daftar pilihan di sel C4
 }
 function kodeKontak_(jenis, no) { return jenis.toUpperCase() + ('0000000' + no).slice(-7); }
 function bacaKontak_(jenis, sh) {
-  var K = KONTAK[jenis], tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), l = [], pola = new RegExp('^' + jenis.toUpperCase() + '\\d+$');
+  var K = KONTAK[jenis], tz = induk_().getSpreadsheetTimeZone(), l = [], pola = new RegExp('^' + jenis.toUpperCase() + '\\d+$');
   sh.getRange(AWAL, 1, Math.max(1, akhirKolom_(sh, 1) - AWAL + 1), K.lebar).getValues().forEach(function (r, i) {
     if (!teks_(r[0])) return;
     var kode = teks_(r[K.kode - 1]), c = { no: i + 1, kode: pola.test(kode) ? kode : kodeKontak_(jenis, i + 1) };
@@ -459,7 +469,7 @@ function tanggal_(x, tz) {
 }
 function simpanKontak_(jenis, isi) {
   return terkunci_(function () {
-    var K = KONTAK[jenis], ubah = JSON.parse(isi)[jenis] || {}, sh = sheetKontak_(jenis), d = bacaKontak_(jenis, sh), peta = {}, akhir = 0, kena = {}, tambah = [], ringkas = [], tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+    var K = KONTAK[jenis], ubah = JSON.parse(isi)[jenis] || {}, sh = sheetKontak_(jenis), d = bacaKontak_(jenis, sh), peta = {}, akhir = 0, kena = {}, tambah = [], ringkas = [], tz = induk_().getSpreadsheetTimeZone();
     d.daftar.forEach(function (c) { peta[c.no] = c; akhir = Math.max(akhir, c.no); });
     Object.keys(ubah).map(function (k) { return ubah[k]; }).sort(function (a, b) { return a.no - b.no; }).forEach(function (u) {
       var no = Math.floor(Number(u.no)), lama = peta[no];
@@ -517,7 +527,7 @@ function periksaKonv_(x, s) {
   if (typeof x.kv !== 'number' || !isFinite(x.kv) || x.kv <= 0 || x.kv > 1e6 || x.uk.length > 20 || (rapat_(x.uk) === rapat_(x.satuan) && x.kv !== 1)) throw new Error(s + 'UM Conversion belum benar.');
 }
 function sheetMaterial_() {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(MATERIAL);
+  var sh = induk_().getSheetByName(MATERIAL);
   if (!sh) throw new Error('Sheet Database Material tidak ditemukan.');
   var j = sh.getRange(3, 1, 1, LEBAR_MAT).getValues()[0];
   ['Nama Material', 'Warna', 'Merk', 'Nama Material Fix', 'Satuan', 'Kategori', 'Kode Material', 'Akun Masuk', 'Akun Keluar Terjual', 'Akun Keluar Produksi', 'UM Kecil', 'UM Conversion'].forEach(function (x, i) { if (teks_(j[i]) !== x) throw new Error('Judul kolom sheet Database Material berubah. ' + x + ' harus di ' + sh.getRange(3, i + 1).getA1Notation() + '.'); });
@@ -632,7 +642,7 @@ function tulisPeta_(sh, peta, lebar) {
   }
 }
 function fileLuar_(nama) {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Link Data'); if (!sh) throw new Error('Sheet Link Data tidak ditemukan.');
+  var sh = induk_().getSheetByName('Link Data'); if (!sh) throw new Error('Sheet Link Data tidak ditemukan.');
   var r = sh.getRange(1, 1, 60, 2).getValues().filter(function (r) { return teks_(r[0]).toLowerCase() === nama.toLowerCase(); })[0], m = r && /[-\w]{25,}/.exec(teks_(r[1]));
   if (!m) throw new Error('Alamat file ' + nama + ' belum diisi di sheet Link Data.');
   try { return SpreadsheetApp.openById(m[0]); } catch (e) { throw new Error('File ' + nama + ' tidak bisa dibuka. Pastikan akun ini punya akses Editor ke file itu.'); }

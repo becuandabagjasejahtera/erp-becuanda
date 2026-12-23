@@ -27,3 +27,9 @@ Yang bisa membaca dan mengisi hanya akun Google yang diberi akses Editor ke spre
 Setiap perubahan di `apps-script/` pada branch `main` dikirim otomatis ke Apps Script dan langsung dipakai web (lihat `.github/workflows/kirim-apps-script.yml`). Hasilnya terlihat di tab **Actions**. Perubahan yang diketik langsung di editor Apps Script akan tertimpa.
 
 Cara manual: tempel ulang file yang berubah, lalu **Deploy > Manage deployments > Edit > New version > Deploy**. URL tetap sama.
+
+## Dua alamat
+- `web/index.html`: versi GitHub Pages. Login dengan akun Google (`src/js/masuk.js`), lalu memanggil `apps-script/Code.gs` lewat Apps Script API.
+- Link Apps Script: versi lama, tetap dikirim otomatis setiap ada perubahan.
+
+Keduanya dibuat oleh `python3 build.py` dari `src/`, dan datanya sama-sama di Google Sheets. Repo ini tidak menyimpan data maupun Client secret.
