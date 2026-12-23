@@ -3,7 +3,7 @@
 {
 const{$,esc,N,nk,btn,halaman,st,simpan}=ERP;
 const DOK='master/sub', MAKS=6;
-const TERPAKAI=['Nama Barang','Kode Produk','Kode Induk','Nama Induk','Barcode','Harga Jual','HPP','Harga Jual Marketplace'];
+const TERPAKAI=['Nama Barang','Kode Produk','Kode Induk','Nama Induk','Barcode','Harga Jual','HPP','Harga Jual Marketplace','Akun Masuk','Akun Keluar'];
 let A=null;
 // kuning -> Kuning; yang sudah memakai huruf besar dibiarkan
 const besar=x=>{x=String(x).trim().replace(/\s+/g,' ');return x===x.toLowerCase()?x.replace(/(^| )[a-z]/g,c=>c.toUpperCase()):x};

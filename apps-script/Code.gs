@@ -173,8 +173,8 @@ function catat_(menu, ringkas) {
 
 // ========== Database Produk ==========
 // A nama, B kode, C kode induk, D nama induk, E sampai J kolom dari sheet Sub Produk (judul di baris 3),
-// K sampai AJ centang proses (judul di baris 3), AK barcode (rumus), AL harga jual, AM HPP, AN harga marketplace.
-var PRODUK = 'Database Produk', LEBAR = 40, KSUB = 5, MAKS_SUB = 6, KPROSES = 11, KBARCODE = 37, KJUAL = 38;
+// K sampai AJ centang proses (judul di baris 3), AK barcode (rumus), AL harga jual, AM HPP, AN harga marketplace, AP akun masuk, AQ akun keluar.
+var PRODUK = 'Database Produk', LEBAR = 43, KAKUN = 42, KSUB = 5, MAKS_SUB = 6, KPROSES = 11, KBARCODE = 37, KJUAL = 38;
 function muatProduk() { return kirimProduk_(bacaProduk_(sheetProduk_())); }
 function kirimProduk_(d) { return JSON.stringify({ produk: d.produk, proses: d.proses }); }
 function simpanProduk(isi) {
@@ -185,14 +185,14 @@ function simpanProduk(isi) {
     try { samakanMaterial_(sheetMaterial_(), d); } catch (e) { } // kalau sheet material bermasalah, produk tetap tersimpan dan disamakan saat menu material dibuka
     catat_('Database Produk', ringkas);
     SpreadsheetApp.flush();
-    d.produk = d.produk.map(function (p) { return { kode: teks_(p.kode), nama: teks_(p.nama), ki: p.ki, ni: p.ni, sub: p.sub, proses: d.proses.filter(function (x) { return p.proses.indexOf(x) >= 0; }), jual: p.jual, hpp: p.hpp, mp: p.mp }; });
+    d.produk = d.produk.map(function (p) { return { kode: teks_(p.kode), nama: teks_(p.nama), ki: p.ki, ni: p.ni, sub: p.sub, proses: d.proses.filter(function (x) { return p.proses.indexOf(x) >= 0; }), jual: p.jual, hpp: p.hpp, mp: p.mp, am: p.am, ak: p.ak }; });
     return kirimProduk_(d); // hasilnya sudah diketahui, sheet tidak perlu dibaca ulang
   });
 }
 function sheetProduk_() {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PRODUK);
   if (!sh) throw new Error('Sheet Database Produk tidak ditemukan.');
-  var j = sh.getRange(3, 1, 1, LEBAR).getValues()[0], harus = { 1: 'Nama Barang', 2: 'Kode Produk', 3: 'Kode Induk', 4: 'Nama Induk', 38: 'Harga Jual', 39: 'HPP', 40: 'Harga Jual Marketplace' };
+  var j = sh.getRange(3, 1, 1, LEBAR).getValues()[0], harus = { 1: 'Nama Barang', 2: 'Kode Produk', 3: 'Kode Induk', 4: 'Nama Induk', 38: 'Harga Jual', 39: 'HPP', 40: 'Harga Jual Marketplace', 42: 'Akun Masuk', 43: 'Akun Keluar' };
   Object.keys(harus).forEach(function (k) { if (teks_(j[k - 1]) !== harus[k]) throw new Error('Judul kolom sheet Database Produk berubah. ' + harus[k] + ' harus di ' + sh.getRange(3, Number(k)).getA1Notation() + '.'); });
   return sh;
 }
@@ -209,9 +209,13 @@ function bacaProduk_(sh) {
     if (!teks_(r[0]) || !teks_(r[1])) return;
     var sub = {}; js.forEach(function (x, i) { var t = teks_(r[KSUB - 1 + i]); if (x && t) sub[idKolom_(x)] = t; });
     var ki = teks_(r[2]), ni = teks_(r[3]); if (!ki || !ni) ki = ni = '';
-    produk.push({ kode: teks_(r[1]), nama: teks_(r[0]), ki: ki, ni: ni, sub: sub, proses: j.filter(function (x, i) { return x && r[KPROSES - 1 + i] === true; }), jual: Number(r[KJUAL - 1]) || 0, hpp: Number(r[KJUAL]) || 0, mp: Number(r[KJUAL + 1]) || 0 });
+    produk.push({ kode: teks_(r[1]), nama: teks_(r[0]), ki: ki, ni: ni, sub: sub, proses: j.filter(function (x, i) { return x && r[KPROSES - 1 + i] === true; }), jual: Number(r[KJUAL - 1]) || 0, hpp: Number(r[KJUAL]) || 0, mp: Number(r[KJUAL + 1]) || 0, am: teks_(r[KAKUN - 1]), ak: teks_(r[KAKUN]) });
   });
   return { produk: produk, proses: j.filter(String), mentah: { j: j, js: js, v: v } };
+}
+function akun_(x, s) { // akun barang ditulis "kode | nama", boleh kosong
+  x = teks_(x); if (x && (x.length > 200 || !/^[1-9][\d.\-]*\d \| \S/.test(x))) throw new Error(s + 'penulisan akun "' + x + '" belum benar.');
+  return x;
 }
 function periksaProduk_(p, proses, sub) {
   var s = 'Produk ' + p.kode + ': ';
@@ -225,6 +229,7 @@ function periksaProduk_(p, proses, sub) {
     if (!sub.pilihan.some(function (x) { return x.kolom === id && x.nama === teks_(p.sub[id]); })) throw new Error(s + k.nama + ' "' + p.sub[id] + '" belum ada di daftar pilihan.');
   });
   ['jual', 'hpp', 'mp'].forEach(function (k) { p[k] = p[k] || 0; if (typeof p[k] !== 'number' || !isFinite(p[k]) || p[k] < 0) throw new Error(s + 'harga harus angka dan tidak boleh minus.'); });
+  p.am = akun_(p.am, s); p.ak = akun_(p.ak, s);
   p.proses = p.proses || [];
   p.proses.forEach(function (x) { if (proses.indexOf(x) < 0) throw new Error(s + 'proses "' + x + '" tidak ada di judul kolom sheet.'); });
 }
@@ -236,7 +241,7 @@ function tulisProduk_(sh, ubah, l, mentah) {
     r[0] = p ? p.nama : ''; r[1] = p ? p.kode : ''; r[2] = p ? p.ki : ''; r[3] = p ? p.ni : '';
     js.forEach(function (x, i) { r[KSUB - 1 + i] = p && x ? p.sub[idKolom_(x)] || '' : ''; });
     j.forEach(function (x, i) { r[KPROSES - 1 + i] = !!p && !!x && p.proses.indexOf(x) >= 0; });
-    r[KJUAL - 1] = p && p.jual || ''; r[KJUAL] = p && p.hpp || ''; r[KJUAL + 1] = p && p.mp || ''; kena.push(r);
+    r[KJUAL - 1] = p && p.jual || ''; r[KJUAL] = p && p.hpp || ''; r[KJUAL + 1] = p && p.mp || ''; r[KAKUN - 1] = p ? p.am : ''; r[KAKUN] = p ? p.ak : ''; kena.push(r);
   }
   var kunci = Object.keys(ubah);
   kunci.forEach(function (k) { if (!peta[k] && ada[k]) isi(ada[k], null); });
@@ -249,7 +254,7 @@ function tulisProduk_(sh, ubah, l, mentah) {
     }
     isi(r, p);
   });
-  tulisBlok_(sh, baris, kena, Infinity, [[1, KBARCODE - 1], [KJUAL, 3]], 1);
+  tulisBlok_(sh, baris, kena, Infinity, [[1, KBARCODE - 1], [KJUAL, 3], [KAKUN, 2]], 1);
   var sudah = {}, urut = []; // urutan hasil = urutan baris di sheet
   baris.forEach(function (r) { var k = teks_(r[1]) && kunciProduk_(teks_(r[1])); if (k && peta[k] && !sudah[k]) { sudah[k] = 1; urut.push(peta[k]); } });
   if (!baru.length) return urut;
@@ -285,7 +290,7 @@ function simpanSub(isi) {
     var kolom = terapkan_(lama.kolom, tandai(ubah.kolom, 'kolom'), id, ringkas, function () { }), pilihan = terapkan_(lama.pilihan, tandai(ubah.pilihan, 'pilihan'), id, ringkas, function () { });
     kolom.sort(function (a, b) { return a.no - b.no; });
     if (kolom.length > MAKS_SUB) throw new Error('Maksimal ' + MAKS_SUB + ' kolom.');
-    var nama = {}, tetap = {}; judulProses_(produk).concat(['Nama Barang', 'Kode Produk', 'Kode Induk', 'Nama Induk', 'Barcode', 'Harga Jual', 'HPP', 'Harga Jual Marketplace']).forEach(function (x) { nama[x.toLowerCase()] = 1; });
+    var nama = {}, tetap = {}; judulProses_(produk).concat(['Nama Barang', 'Kode Produk', 'Kode Induk', 'Nama Induk', 'Barcode', 'Harga Jual', 'HPP', 'Harga Jual Marketplace', 'Akun Masuk', 'Akun Keluar']).forEach(function (x) { nama[x.toLowerCase()] = 1; });
     kolom.forEach(function (k) {
       k.nama = teks_(k.nama); if (!k.nama || k.nama.length > 30 || !FUNGSI[k.fungsi]) throw new Error('Nama atau fungsi kolom belum benar.');
       if (nama[k.nama.toLowerCase()]) throw new Error('Judul ' + k.nama + ' sudah dipakai kolom lain.'); nama[k.nama.toLowerCase()] = 1; tetap[k.id] = k;
@@ -500,19 +505,19 @@ function periksaKontak_(K, c, channel, lama) {
 }
 
 // ========== Database Material ==========
-// A nama, B warna, C merk, D nama lengkap (rumus), E satuan, F kategori, G kode. Kode ditulis tetap supaya tidak bergeser saat ada baris yang dihapus.
+// A nama, B warna, C merk, D nama lengkap (rumus), E satuan, F kategori, G kode, H akun masuk, I akun keluar. Kode ditulis tetap supaya tidak bergeser saat ada baris yang dihapus.
 // Baris berkategori Barang Jadi adalah salinan otomatis dari Database Produk; hanya merk dan satuannya yang milik sheet ini.
 var MATERIAL = 'Database Material', KATEGORI = { 'Bahan Kain': 'BK', 'Bahan Penolong': 'BP', 'Aksesoris': 'AK' }, BARANG = 'Barang Jadi';
 function sheetMaterial_() {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(MATERIAL);
   if (!sh) throw new Error('Sheet Database Material tidak ditemukan.');
-  var j = sh.getRange(3, 1, 1, 7).getValues()[0];
-  ['Nama Material', 'Warna', 'Merk', 'Nama Material Fix', 'Satuan', 'Kategori', 'Kode Material'].forEach(function (x, i) { if (teks_(j[i]) !== x) throw new Error('Judul kolom sheet Database Material berubah. ' + x + ' harus di ' + sh.getRange(3, i + 1).getA1Notation() + '.'); });
+  var j = sh.getRange(3, 1, 1, 9).getValues()[0];
+  ['Nama Material', 'Warna', 'Merk', 'Nama Material Fix', 'Satuan', 'Kategori', 'Kode Material', 'Akun Masuk', 'Akun Keluar'].forEach(function (x, i) { if (teks_(j[i]) !== x) throw new Error('Judul kolom sheet Database Material berubah. ' + x + ' harus di ' + sh.getRange(3, i + 1).getA1Notation() + '.'); });
   return sh;
 }
 function bacaMaterial_(sh) { // semua baris, termasuk yang kosong, supaya nomornya sama dengan baris di sheet
   var n = akhirKolom_(sh, 1) - AWAL + 1;
-  return n < 1 ? [] : sh.getRange(AWAL, 1, n, 7).getValues().map(function (r, i) { return { no: i + 1, nama: teks_(r[0]), warna: teks_(r[1]), merk: teks_(r[2]), satuan: teks_(r[4]), kategori: teks_(r[5]), kode: teks_(r[6]) }; });
+  return n < 1 ? [] : sh.getRange(AWAL, 1, n, 9).getValues().map(function (r, i) { return { no: i + 1, nama: teks_(r[0]), warna: teks_(r[1]), merk: teks_(r[2]), satuan: teks_(r[4]), kategori: teks_(r[5]), kode: teks_(r[6]), am: teks_(r[7]), ak: teks_(r[8]) }; });
 }
 function kirimMaterial_(l) {
   var ada = l.filter(function (x) { return x.nama; });
@@ -532,7 +537,7 @@ function samakanBarang_(l, d) { // mengubah l, mengembalikan nomor baris yang be
   l.forEach(function (x) {
     if (!x.nama || x.kategori !== BARANG) return;
     var k = kunciProduk_(x.kode);
-    if (!produk[k] || peta[k]) { x.nama = x.warna = x.merk = x.satuan = x.kategori = x.kode = ''; kena[x.no] = 1; } else peta[k] = x;
+    if (!produk[k] || peta[k]) { x.nama = x.warna = x.merk = x.satuan = x.kategori = x.kode = x.am = x.ak = ''; kena[x.no] = 1; } else peta[k] = x;
   });
   d.produk.forEach(function (p) {
     var x = peta[kunciProduk_(p.kode)], nama = teks_(p.nama), warna = teks_(id && p.sub ? p.sub[id] : '');
@@ -541,7 +546,7 @@ function samakanBarang_(l, d) { // mengubah l, mengembalikan nomor baris yang be
       if (kosong === l.length) l.push({ no: l.length + 1 });
       x = l[kosong]; x.merk = ''; x.satuan = 'Pcs'; x.kategori = BARANG; x.kode = teks_(p.kode); x.nama = '';
     }
-    if (x.nama !== nama || x.warna !== warna || !x.satuan) { x.nama = nama; x.warna = warna; x.satuan = x.satuan || 'Pcs'; kena[x.no] = 1; }
+    if (x.nama !== nama || x.warna !== warna || !x.satuan || (x.am || '') !== (p.am || '') || (x.ak || '') !== (p.ak || '')) { x.nama = nama; x.warna = warna; x.am = p.am || ''; x.ak = p.ak || ''; x.satuan = x.satuan || 'Pcs'; kena[x.no] = 1; }
   });
   return Object.keys(kena).map(Number);
 }
@@ -550,10 +555,10 @@ function tulisMaterial_(sh, l, no) {
   no.sort(function (a, b) { return a - b; }); siapkan_(sh, no[no.length - 1]);
   for (var a = 0; a < no.length;) {
     var b = a; while (b + 1 < no.length && no[b + 1] === no[b] + 1) b++;
-    sh.getRange(AWAL + no[a] - 1, 1, b - a + 1, 7).setValues(no.slice(a, b + 1).map(function (n) {
-      var x = l[n - 1], r = AWAL + n - 1; if (!x.nama) return ['', '', '', '', '', '', ''];
+    sh.getRange(AWAL + no[a] - 1, 1, b - a + 1, 9).setValues(no.slice(a, b + 1).map(function (n) {
+      var x = l[n - 1], r = AWAL + n - 1; if (!x.nama) return ['', '', '', '', '', '', '', '', ''];
       var nama = x.kategori === BARANG ? 'A' + r : 'TRIM(A' + r + '&" "&B' + r + ')';
-      return [aman_(x.nama), aman_(x.warna), aman_(x.merk), '=' + nama + '&IF(C' + r + '="";"";" ("&C' + r + '&")")', aman_(x.satuan), aman_(x.kategori), aman_(x.kode)];
+      return [aman_(x.nama), aman_(x.warna), aman_(x.merk), '=' + nama + '&IF(C' + r + '="";"";" ("&C' + r + '&")")', aman_(x.satuan), aman_(x.kategori), aman_(x.kode), aman_(x.am), aman_(x.ak)];
     }));
     a = b + 1;
   }
@@ -574,9 +579,10 @@ function simpanMaterial(isi) {
       if (u.hapus) { if (lama) { ringkas.push('Hapus ' + lama.kode + ' ' + lama.nama); l[no - 1] = { no: no, nama: '' }; kena[no] = 1; } return; }
       if (!u.buat && !lama) throw new Error('Material ini sudah dihapus orang lain. Muat ulang halaman.');
       if (u.buat && (lama || no > l.length)) { no = l.length + 1; lama = null; }
-      var x = { no: no }; ['nama', 'warna', 'merk', 'satuan', 'kategori'].forEach(function (k) { x[k] = teks_(u[k] === undefined && lama ? lama[k] : u[k]); });
+      var x = { no: no }; ['nama', 'warna', 'merk', 'satuan', 'kategori', 'am', 'ak'].forEach(function (k) { x[k] = teks_(u[k] === undefined && lama ? lama[k] : u[k]); });
       var s = 'Material ' + x.nama + ': ', aw = KATEGORI[x.kategori];
       if (!x.nama || x.nama.length > 150 || x.warna.length > 60 || x.merk.length > 60 || x.satuan.length > 20) throw new Error(s + 'nama kosong atau isian terlalu panjang.');
+      akun_(x.am, s); akun_(x.ak, s);
       if (!aw) throw new Error(s + 'kategori harus ' + Object.keys(KATEGORI).join(', ') + '.');
       if (lama && lama.kategori === x.kategori && lama.kode) x.kode = lama.kode;
       else { x.kode = teks_(u.kode); if (!/^(BK|BP|AK)\d{10}$/.test(x.kode) || x.kode.slice(0, 2) !== aw || kode[x.kode]) x.kode = aw + ('0000000000' + ((akhir[aw] || 0) + 1)).slice(-10); }
