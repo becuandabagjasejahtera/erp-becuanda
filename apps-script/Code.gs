@@ -772,7 +772,7 @@ function tulisSetuju_(ss, l) {
   l.forEach(function (c, i) { p[n + i + 1] = [aman_(c[0]), "'" + w, c[3] || '', aman_(c[4] || ''), aman_(SESI_.u), aman_((a ? a.nama : SESI_.u) + (c[5] ? ' (mewakili)' : '')), c[1], aman_(c[2])]; }); tulisPeta_(sh, p, 8);
 }
 /** Identitas perusahaan di cetakan. Logo disimpan terpotong karena batas panjang satu isian. */
-function muatKop() { jaga_(); var p = props_().getProperties(), x = JSON.parse(p.KOP || '{}'), g = ''; for (var i = 0; p['LOGO_' + i]; i++) g += p['LOGO_' + i]; x.logo = g; return JSON.stringify(x); }
+function muatKop() { jaga_(); var p = props_().getProperties(), x = JSON.parse(p.KOP || '{}'), g = ''; for (var i = 0; p['LOGO_' + i]; i++) g += p['LOGO_' + i]; x.logo = g; var P = JSON.parse(p.POS || '{}'); x.pos = { toko: P.toko || '', alamat: P.alamat || '', kaki: P.kaki === undefined ? 'Terima kasih' : P.kaki, kertas: P.kertas || 58 }; return JSON.stringify(x); }
 function muatDokumen_() { return JSON.stringify({ atur: aturSetuju_(), kop: JSON.parse(muatKop()), pengguna: JSON.parse(muatPengguna_()).pengguna }); }
 function simpanDokumen_(isi) {
   return terkunci_(function () {
@@ -1428,9 +1428,9 @@ function aturanPos_(coa) {
   h.akun = kas.map(function (a) { return { kode: a.kode, nama: a.nama }; }); return h;
 }
 function strukPos_(x) { var m = /^Struk (P\d{6}-[A-Z0-9]{5})(?:, kasir (.*))?$/.exec(x.catatan); return m && x.sumber === 'POS' ? { struk: m[1], kasir: m[2] || '' } : null; }
-function riwayatPos_(l, keluar, kas, t) {
+function riwayatPos_(l, keluar, kas, t, mode) {
   return l.filter(function (x) { return x.tanggal === t && strukPos_(x); }).map(function (x) {
-    var s = strukPos_(x), tot = 0, b = x.barang.map(function (b) { var h = hitungSo_(b), n = h.netto + h.ppn; tot += n; return { nama: b.nama, qty: b.qty, total: n }; });
+    var s = strukPos_(x), tot = 0, b = x.barang.map(function (b) { var h = hitungSo_(b), n = h.netto + h.ppn; tot += n; var f = mode === 'tambah' || !h.netto ? 1 : n / h.netto; return { nama: b.nama, qty: b.qty, satuan: b.satuan, total: n, kotor: Math.round(h.bruto * f), ppn: mode === 'tambah' ? h.ppn : 0 }; });
     var lengkap = keluar.some(function (y) { return y.status === 'Keluar' && y.order === x.nomor; }) && (!tot || kas.some(function (y) { return y.status === 'Aktif' && y.ref === s.struk; }));
     return { struk: s.struk, kasir: s.kasir, nomor: x.nomor, tanggal: x.tanggal, bayar: x.bayar, customer: x.customer, total: tot, barang: b, status: x.status === 'Batal' ? 'Batal' : lengkap ? 'Lunas' : 'Belum lengkap' };
   }).reverse();
@@ -1442,7 +1442,7 @@ function muatPos() { jaga_();
   lotUrut_(lot_(bacaMasuk_(ss).l, keluar, bacaRetur_(ss).l), t).forEach(function (o) { stok[o.kode] = tiga_((stok[o.kode] || 0) + o.sisa); });
   var barang = bacaProduk_(sheetProduk_()).produk.map(function (p) { var m = mat[p.kode] || {}; return { kode: p.kode, nama: p.nama, ni: p.ni, harga: p.jual, satuan: m.satuan || 'Pcs', stok: Math.floor(tiga_((stok[p.kode] || 0) / (m.kv || 1))) }; });
   if (!SESI_.semua) delete P.akun;
-  return JSON.stringify({ tanggal: t, barang: barang, atur: P, riwayat: riwayatPos_(so.l, keluar, bacaKas_(fileLuar_('Buku Kas & Bank')).l, t), customer: bacaKontak_('customer', sheetKontak_('customer')).daftar.filter(function (c) { return c.nama && c.channel !== 'Marketplace'; }).map(function (c) { return { kode: kodeKontak_('customer', c.no), nama: c.nama, channel: c.channel }; }) });
+  return JSON.stringify({ tanggal: t, barang: barang, atur: P, riwayat: riwayatPos_(so.l, keluar, bacaKas_(fileLuar_('Buku Kas & Bank')).l, t, P.ppn), customer: bacaKontak_('customer', sheetKontak_('customer')).daftar.filter(function (c) { return c.nama && c.channel !== 'Marketplace'; }).map(function (c) { return { kode: kodeKontak_('customer', c.no), nama: c.nama, channel: c.channel }; }) });
 }
 function hitungPos_(b, mode) { // sama dengan hitung di web (src/js/pos.js)
   var B = Math.round(b.qty * b.harga), T = Math.round(b.qty * (b.harga - b.diskon)), n = function (x) { return mode === 'termasuk' ? Math.round(x * 100 / 111) : x; }, bruto = n(B), netto = n(T);
