@@ -148,6 +148,11 @@ table,.pohon,.pratinjau table{font-size:13px}th{font-size:12.5px;padding-block:6
 .nmkd{grid-template-columns:2.4fr minmax(130px,1fr);margin-bottom:8px}.saran{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:14px;font-size:13px;color:var(--mut);min-height:30px}.saran button{min-height:30px;padding:2px 11px;border-radius:99px;font-size:13px;color:var(--ink)}.saran small{color:var(--mut);font-weight:400;margin-left:6px;font-size:12px}.saran [aria-pressed=true]{border-color:var(--btn);background:light-dark(#edf2ff,#1b2444)}
 @media(max-width:640px){.nmkd{grid-template-columns:minmax(0,1fr)}.saran button{min-height:40px}}
 .prs .smua{grid-column:1/-1;font-weight:600;padding-bottom:9px;border-bottom:1px solid var(--line)}
+/* kolom proses di tabel produk */
+.pj{display:none}.pc,.ph,.pg{text-align:center}.pc{color:light-dark(#17663a,#7fd6a2);font-weight:700}
+.produk .ph{white-space:normal;vertical-align:bottom;font-size:12px;line-height:1.25;min-width:64px;max-width:84px;padding:4px 5px}.produk .ph span{display:block;color:var(--ink);font-weight:600}.produk .pg{color:var(--ink);font-weight:600;background:light-dark(#edf2ff,#1b2444);padding:4px 6px;border-radius:7px 7px 0 0}.produk .pc{padding-inline:5px}.produk .aw{border-left:1px solid var(--line)}
+@media(min-width:641px){.lebar-pr th[rowspan]{vertical-align:bottom}.lebar-pr .nmp{min-width:250px}.lebar-pr td,.lebar-pr th:not(.pg){background:var(--bg)}.produk .pg span{position:sticky;left:372px;right:48px;padding:0 6px}.lebar-pr tbody tr:hover td{background:light-dark(#fafbfc,#1c2028)}.lebar-pr td:first-child,.lebar-pr thead tr:first-child th:first-child{position:sticky;left:0;z-index:1;min-width:104px}.lebar-pr td:nth-child(2),.lebar-pr thead tr:first-child th:nth-child(2){position:sticky;left:104px;z-index:1;border-right:1px solid var(--line)}.lebar-pr td.kn,.lebar-pr th.kn{position:sticky;right:0;z-index:1;padding-left:6px}.lebar-pr td:nth-child(3),.lebar-pr thead tr:first-child th:nth-child(3){padding-left:12px}}
+@media(max-width:640px){.pc,.ps-tb{display:none}.produk .pc,.produk .ps-tb{display:none}.produk td.pj{display:block;grid-column:1/3;font-size:13px;color:var(--mut)}.produk td.pj::before{content:none}}
 </style>
 </head><body>
 <div id="app">
@@ -431,9 +436,11 @@ let A=null, S;
 const utama=k=>k.split('_')[0], anak=k=>+(k.split('_')[1]||0), dua=n=>String(n).padStart(2,'0'), penuh=p=>`${p.kode}_${p.nama}`;
 const urut=(a,b)=>utama(a.kode)-utama(b.kode)||anak(a.kode)-anak(b.kode);
 function data(){const m=new Map(A.proses.map(x=>[x.id||'x'+x.kode,x]));for(const[k,v]of Object.entries(st.doc[DOK]?.isi?.proses||{}))v.hapus?m.delete(k):m.set(k,{...(m.get(k)||{}),...v});
-  const l=[...m].map(([id,p])=>({...p,id})).sort(urut),T=[];for(const p of l){const u=utama(p.kode);if(T.at(-1)?.u!==u)T.push({u,l:[]});T.at(-1).l.push(p)}
+  const l=[...m].map(([id,p])=>({...p,id})).sort(urut);return{l,T:tahap(l)}}
+function tahap(l){const T=[];for(const p of l){const u=utama(p.kode);if(T.at(-1)?.u!==u)T.push({u,l:[]});T.at(-1).l.push(p)}
   for(const t of T){const k=t.l.map(p=>p.nama.split(' ')),s=[];if(t.l.length>1)for(let i=0;i<k[0].length&&k.every(x=>x[i]===k[0][i]);i++)s.push(k[0][i]);t.nama=t.l.find(p=>!anak(p.kode))?.nama||s.join(' ')||(t.l.length>1?'Tahap '+t.u:t.l[0].nama)}
-  return{l,T}}
+  return T}
+ERP.tahapProses=daftar=>tahap(daftar.map(x=>{const m=/^(\d+(?:_\d{2})?)_(.*)$/.exec(x)||[0,'0',x];return{kode:m[1],nama:m[2],penuh:x}}));
 const pakai=p=>halaman.produk?.pakaiProses?.(penuh(p))||0;
 const panah=(id,ke,mati,nama)=>`<button type="button" class="gs" id="gs-${id}-${ke}" data-a="pr-geser" data-k="${id}" data-ke="${ke}" ${mati?'disabled':''} aria-label="${ke<0?'Naikkan':'Turunkan'} ${esc(nama)}">${ke<0?'↑':'↓'}</button>`;
 halaman.proses={judul:'Proses Produksi',dok:DOK,siap:()=>!!A,daftar:()=>A?data().l.map(penuh):null,
@@ -475,7 +482,7 @@ form.proses={
 const{$,esc,N,num,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,csv}=ERP;
 const DOK='master/produk', PER=100;
 const PR=()=>st.doc['master/proses']?.isi?.proses?ERP.halaman.proses.daftar():A.proses;
-let A=null, S, ui={cari:'',kel:'',cek:'',urut:'',turun:false,hlm:0};
+let A=null, S, ui={cari:'',kel:'',cek:'',urut:'',turun:false,hlm:0,proses:true};
 const rapat=k=>String(k).toUpperCase().replace(/\s+/g,'');
 const kunci=k=>'p'+rapat(k).replace(/[^A-Z0-9]/g,c=>'_'+c.charCodeAt(0).toString(16));   // TBR - 0001 -> pTBR_2d0001
 const depan=k=>(rapat(k).match(/^(.*?)-?\d+$/)||[])[1]||'Lainnya', nomor=k=>+(rapat(k).match(/(\d+)$/)||[])[1]||0;
@@ -488,22 +495,25 @@ function data(){const m=new Map(A.produk.map(x=>[kunci(x.kode),x]));for(const[k,
   for(const p of produk)kel.set(depan(p.kode),(kel.get(depan(p.kode))||0)+1);return{produk,P:new Map(produk.map(p=>[kunci(p.kode),p])),kel:[...kel].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}}
 function hasil(){const s=nk(ui.cari);let l=S.produk.filter(p=>(!ui.kel||depan(p.kode)===ui.kel)&&(!ui.cek||CEK[ui.cek][1](p))&&(!s||nk(p.kode+p.nama).includes(s)));if(ui.urut)l=[...l].sort((a,b)=>banding[ui.urut](a,b)*(ui.turun?-1:1));return l}
 const th=(k,t,r)=>`<th class="${r?'r':''}" ${ui.urut===k?`aria-sort="${ui.turun?'descending':'ascending'}"`:''}><button type="button" class="ur" id="ur-${k}" data-a="pd-urut" data-k="${k}">${t}<i aria-hidden="true">${ui.urut===k?(ui.turun?'↓':'↑'):''}</i></button></th>`;
+let KP=[],TP=[];const siapProses=()=>{TP=ERP.tahapProses(PR());KP=TP.flatMap(t=>t.l.map((x,i)=>({...x,awal:!i,judul:t.l.length>1&&x.nama.startsWith(t.nama+' ')?x.nama.slice(t.nama.length+1):x.nama})))};
 const teksMargin=p=>{const m=margin(p);return m===null?'<span class="mut">–</span>':`<span class="${m<=0?'neg':''}">${N(m)} <small class="ps">${persen(p)}%</small></span>`};
-const baris=p=>`<tr><td class="kdp">${esc(p.kode)}</td><td class="nmp"><b>${esc(p.nama)}</b></td><td class="r" data-l="Harga jual">${rp(p.jual)}</td><td class="r" data-l="HPP">${rp(p.hpp)}</td><td class="r" data-l="Margin">${teksMargin(p)}</td><td class="r" data-l="Marketplace">${rp(p.mp)}</td><td class="r" data-l="Proses" title="${esc(p.proses.join(', '))}">${p.proses.length||'–'}</td>
+const baris=p=>`<tr><td class="kdp">${esc(p.kode)}</td><td class="nmp"><b>${esc(p.nama)}</b></td><td class="r" data-l="Harga jual">${rp(p.jual)}</td><td class="r" data-l="HPP">${rp(p.hpp)}</td><td class="r" data-l="Margin">${teksMargin(p)}</td><td class="r" data-l="Marketplace">${rp(p.mp)}</td><td class="pj" data-l="Proses">${p.proses.length?`${p.proses.length} dari ${KP.length} proses`:'Belum ada proses'}</td>${ui.proses?KP.map(k=>`<td class="pc ${k.awal?'aw':''}">${p.proses.includes(k.penuh)?`<span title="${esc(k.penuh)}">✓</span>`:''}</td>`).join(''):''}
   <td class="kn"><button type="button" class="titik" data-a="titik" aria-label="Aksi ${esc(p.nama)}">⋯</button><template>${btn('pd-ubah','Ubah','',`data-k="${esc(p.kode)}"`)}${btn('pd-salin','Buat yang mirip','',`data-k="${esc(p.kode)}"`)}${btn('pd-hapus','Hapus','bhy',`data-k="${esc(p.kode)}"`)}</template></td></tr>`;
+const kepalaTabel=()=>{const p=ui.proses&&KP.length,a=x=>p?x.replace('<th','<th rowspan="2"'):x;return `<tr>${a(th('kode','Kode'))}${a(th('nama','Nama barang'))}${a(th('jual','Harga jual',1))}${a(th('hpp','HPP',1))}${a(th('margin','Margin',1))}${a(th('mp','Harga market­place',1))}<th class="pj"></th>${p?TP.map(t=>t.l.length>1?`<th class="pg aw" colspan="${t.l.length}"><span>${t.u}. ${esc(t.nama)}</span></th>`:`<th class="ph aw" rowspan="2" title="${esc(t.l[0].penuh)}"><span>${esc(t.l[0].kode)}</span>${esc(t.l[0].nama)}</th>`).join(''):''}${a('<th class="kn"></th>')}</tr>${p&&TP.some(t=>t.l.length>1)?`<tr>${KP.filter(k=>TP.some(t=>t.l.length>1&&t.l.some(x=>x.penuh===k.penuh))).map(k=>`<th class="ph ${k.awal?'aw':''}" title="${esc(k.penuh)}"><span>${esc(k.kode)}</span>${esc(k.judul)}</th>`).join('')}</tr>`:''}`};
 halaman.produk={pakaiProses:n=>A?data().produk.filter(p=>p.proses.includes(n)).length:0,judul:'Database Produk',dok:DOK,siap:()=>!!A,
   async muat(){const r=await fetch('data/produk.json');if(!r.ok)throw 0;A=await r.json()},
-  tampil(){S=data();const jm=S.produk.length;if(ui.kel&&!S.kel.some(k=>k[0]===ui.kel))ui.kel='';
+  tampil(){S=data();siapProses();const jm=S.produk.length;if(ui.kel&&!S.kel.some(k=>k[0]===ui.kel))ui.kel='';
     const alat=`<div class="aksi">${btn('pd-tambah',plus('Produk'),'u')}${jm?`<input id="q-pd" type="search" placeholder="Cari kode atau nama barang" aria-label="Cari produk" value="${esc(ui.cari)}">`:''}${btn('impor',ik('impor')+'Import','','data-k="produk"')}${st.dl&&jm?btn('pd-csv',ik('unduh')+'Unduh CSV'):''}</div>`;
     if(!jm)return alat+`<section class="awal"><h2>Belum ada produk</h2><p class="mut">Tambah satu per satu lewat tombol Produk, atau Import dari file 01 sheet Database Produk.</p></section>`;
     const l=hasil(),mx=Math.max(0,Math.ceil(l.length/PER)-1);ui.hlm=Math.min(ui.hlm,mx);const aw=ui.hlm*PER,t=l.slice(aw,aw+PER);
     const kp=(k,n,v)=>`<button type="button" id="kp-pd-${k||'semua'}" data-a="pd-cek" data-k="${k}" aria-pressed="${ui.cek===k}"><span>${n}</span><p class="angka">${N(v)}</p></button>`;
     return `<div class="kpi tiga">${kp('','Total produk',jm)}${Object.entries(CEK).map(([k,[n,f]])=>kp(k,n,S.produk.filter(f).length)).join('')}</div>${alat}
     <div class="chips grup" role="group" aria-label="Kelompok kode">${[['','Semua',jm],...S.kel.map(([k,n])=>[k,k,n])].map(([k,n,j])=>`<button type="button" data-a="pd-kel" data-k="${esc(k)}" aria-pressed="${ui.kel===k}">${esc(n)}<small>${N(j)}</small></button>`).join('')}</div>
-    <section><div class="kpala"><h2>${ui.cek?esc(CEK[ui.cek][0]):'Daftar produk'}<span class="jm">${N(l.length)}</span></h2></div><div class="scroll"><table class="produk"><thead><tr>${th('kode','Kode')}${th('nama','Nama barang')}${th('jual','Harga jual',1)}${th('hpp','HPP',1)}${th('margin','Margin',1)}${th('mp','Harga marketplace',1)}<th class="r">Proses</th><th></th></tr></thead><tbody>${t.map(baris).join('')||'<tr class="kosongr"><td colspan="8"><p class="kosong">Tidak ada produk yang cocok.</p></td></tr>'}</tbody></table></div>
+    <section><div class="kpala"><h2>${ui.cek?esc(CEK[ui.cek][0]):'Daftar produk'}<span class="jm">${N(l.length)}</span></h2>${KP.length?btn('pd-proses',ui.proses?'Sembunyikan proses':'Tampilkan proses','l ps-tb'):''}</div><div class="scroll"><table class="produk ${ui.proses&&KP.length?'lebar-pr':''}"><thead>${kepalaTabel()}</thead><tbody>${t.map(baris).join('')||'<tr class="kosongr"><td colspan="${8+KP.length}"><p class="kosong">Tidak ada produk yang cocok.</p></td></tr>'}</tbody></table></div>
     ${mx?`<div class="hlm"><span>${N(aw+1)}–${N(aw+t.length)} dari ${N(l.length)}</span><div>${btn('pd-hlm','Sebelumnya','',`data-k="-1" id="hl-a" ${ui.hlm?'':'disabled'}`)}${btn('pd-hlm','Berikutnya','',`data-k="1" id="hl-b" ${ui.hlm<mx?'':'disabled'}`)}</div></div>`:''}</section>`},
   input(t){if(t.id==='q-pd'){ui.cari=t.value;ui.hlm=0;render()}}};
 aksi['pd-cek']=b=>{ui.cek=b.dataset.k;ui.hlm=0;if(!ui.cek){ui.kel='';ui.cari=''}render()};aksi['pd-kel']=b=>{ui.kel=b.dataset.k;ui.hlm=0;render()};aksi['pd-hlm']=b=>{ui.hlm+=+b.dataset.k;render();scrollTo(0,0)};
+aksi['pd-proses']=()=>{ui.proses=!ui.proses;render()};
 aksi['pd-urut']=b=>{const k=b.dataset.k;if(ui.urut!==k){ui.urut=k;ui.turun=false}else if(!ui.turun)ui.turun=true;else{ui.urut='';ui.turun=false}ui.hlm=0;render()};
 aksi['pd-csv']=()=>csv('produk-becuanda.csv',[['Nama Barang','Kode Produk',...PR(),'Harga Jual','HPP','Harga Jual Marketplace'],...S.produk.map(p=>[p.nama,p.kode,...PR().map(x=>p.proses.includes(x)?'TRUE':'FALSE'),p.jual||'',p.hpp||'',p.mp||''])]);
 const tulis=(k,isi,ok,undo)=>simpan(DOK,{produk:{[kunci(k)]:isi}},ok,undo), salin=p=>Object.fromEntries(KOL.map(k=>[k,p[k]])), ambil=k=>S.P.get(kunci(k));

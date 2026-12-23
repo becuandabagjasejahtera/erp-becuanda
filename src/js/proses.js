@@ -7,9 +7,12 @@ let A=null, S;
 const utama=k=>k.split('_')[0], anak=k=>+(k.split('_')[1]||0), dua=n=>String(n).padStart(2,'0'), penuh=p=>`${p.kode}_${p.nama}`;
 const urut=(a,b)=>utama(a.kode)-utama(b.kode)||anak(a.kode)-anak(b.kode);
 function data(){const m=new Map(A.proses.map(x=>[x.id||'x'+x.kode,x]));for(const[k,v]of Object.entries(st.doc[DOK]?.isi?.proses||{}))v.hapus?m.delete(k):m.set(k,{...(m.get(k)||{}),...v});
-  const l=[...m].map(([id,p])=>({...p,id})).sort(urut),T=[];for(const p of l){const u=utama(p.kode);if(T.at(-1)?.u!==u)T.push({u,l:[]});T.at(-1).l.push(p)}
+  const l=[...m].map(([id,p])=>({...p,id})).sort(urut);return{l,T:tahap(l)}}
+// kelompokkan per tahap utama; nama tahap = kata depan yang sama, misalnya Finishing
+function tahap(l){const T=[];for(const p of l){const u=utama(p.kode);if(T.at(-1)?.u!==u)T.push({u,l:[]});T.at(-1).l.push(p)}
   for(const t of T){const k=t.l.map(p=>p.nama.split(' ')),s=[];if(t.l.length>1)for(let i=0;i<k[0].length&&k.every(x=>x[i]===k[0][i]);i++)s.push(k[0][i]);t.nama=t.l.find(p=>!anak(p.kode))?.nama||s.join(' ')||(t.l.length>1?'Tahap '+t.u:t.l[0].nama)}
-  return{l,T}}
+  return T}
+ERP.tahapProses=daftar=>tahap(daftar.map(x=>{const m=/^(\d+(?:_\d{2})?)_(.*)$/.exec(x)||[0,'0',x];return{kode:m[1],nama:m[2],penuh:x}}));
 const pakai=p=>halaman.produk?.pakaiProses?.(penuh(p))||0;
 const panah=(id,ke,mati,nama)=>`<button type="button" class="gs" id="gs-${id}-${ke}" data-a="pr-geser" data-k="${id}" data-ke="${ke}" ${mati?'disabled':''} aria-label="${ke<0?'Naikkan':'Turunkan'} ${esc(nama)}">${ke<0?'↑':'↓'}</button>`;
 halaman.proses={judul:'Proses Produksi',dok:DOK,siap:()=>!!A,daftar:()=>A?data().l.map(penuh):null,

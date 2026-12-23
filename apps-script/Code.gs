@@ -183,7 +183,7 @@ function sheetProduk_() {
   return sh;
 }
 function kunciProduk_(k) { return 'p' + String(k).toUpperCase().replace(/\s+/g, '').replace(/[^A-Z0-9]/g, function (c) { return '_' + c.charCodeAt(0).toString(16); }); }
-function judulProses_(sh) { return sh.getRange(3, 3, 1, 26).getValues()[0].map(teks_); }
+function judulProses_(sh) { return sh.getRange(3, 3, 1, 26).getValues()[0].map(function (x) { x = teks_(x); return x.charAt(0) === '#' ? '' : x; }); }
 function barisProduk_(sh) { // baris terakhir yang berisi; rumus kosong di bawahnya tidak dihitung
   var v = sh.getRange(AWAL, 1, Math.max(1, sh.getLastRow() - AWAL + 1), 2).getValues(), n = 0;
   v.forEach(function (r, i) { if (teks_(r[0]) || teks_(r[1])) n = i + 1; });
@@ -229,7 +229,7 @@ function tulisProduk_(sh, ubah, l) {
 }
 
 // ========== Proses Produksi ==========
-// Sheet Nama Proses: A no, B nama, D gabungan (rumus). Judul kolom C3 sampai AB3 di Database Produk dan daftar I5 di database_harga_makloon mengikuti sheet ini.
+// Sheet Nama Proses: A no, B nama, D gabungan (rumus). Judul kolom C3 sampai AB3 di Database Produk dan daftar I5 di database_harga_makloon berupa rumus ke sheet ini.
 var PROSES = 'Nama Proses', MAKLOON = 'database_harga_makloon', MAKS_PROSES = 26;
 function muatProses() { return JSON.stringify({ proses: bacaProses_(sheetProses_()) }); }
 function simpanProses(isi) {
@@ -252,9 +252,9 @@ function simpanProses(isi) {
     if (makloon) {
       var ke = {}, ganti = false; baru.forEach(function (p) { if (p.asal) ke[p.asal] = penuhProses_(p); });
       tarif.forEach(function (r) { var t = ke[teks_(r[0])]; if (t && t !== r[0]) { r[0] = t; ganti = true; } });
-      var daftar = []; for (var i = 0; i < MAKS_PROSES; i++) daftar.push([baru[i] ? aman_(penuhProses_(baru[i])) : '']);
+      var daftar = []; for (var i = 0; i < MAKS_PROSES; i++) daftar.push([rumusProses_(i)]);
       if (makloon.getMaxRows() < 4 + MAKS_PROSES) makloon.insertRowsAfter(makloon.getMaxRows(), MAKS_PROSES);
-      makloon.getRange(5, 9, MAKS_PROSES, 1).setValues(daftar); SpreadsheetApp.flush();
+      makloon.getRange(5, 9, MAKS_PROSES, 1).setFormulas(daftar); SpreadsheetApp.flush();
       if (ganti) makloon.getRange(5, 5, nm, 1).setValues(tarif.map(function (r) { return [aman_(r[0])]; }));
     }
     catat_('Proses Produksi', ringkas);
@@ -262,6 +262,7 @@ function simpanProses(isi) {
     return JSON.stringify({ proses: bacaProses_(sh) });
   });
 }
+function rumusProses_(i) { var b = AWAL + i, s = "'" + PROSES + "'!"; return '=IFERROR(IF(' + s + 'B' + b + '="","",' + s + 'A' + b + '&"_"&' + s + 'B' + b + '),"")'; }
 function penuhProses_(p) { return p.kode + '_' + teks_(p.nama); }
 function sheetProses_() {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PROSES);
@@ -296,7 +297,9 @@ function prosesDiProduk_(baru, tarif) {
     if (tarif.some(function (r) { return teks_(r[0]) === x; })) throw new Error('Proses ' + x + ' masih dipakai di harga makloon, jadi tidak bisa dihapus.');
   });
   var judul = [], asal = [];
-  for (i = 0; i < MAKS_PROSES; i++) { judul.push(baru[i] ? aman_(penuhProses_(baru[i])) : ''); asal.push(baru[i] && baru[i].asal ? j.indexOf(baru[i].asal) : -1); }
-  sh.getRange(3, 3, 1, MAKS_PROSES).setValues([judul]);
-  if (n && asal.some(function (x, k) { return x !== k && (x >= 0 || j[k]); })) sh.getRange(AWAL, 3, n, MAKS_PROSES).setValues(v.map(function (r) { return asal.map(function (x) { return x >= 0 && r[x] === true; }); }));
+  for (i = 0; i < MAKS_PROSES; i++) { judul.push(rumusProses_(i)); asal.push(baru[i] && baru[i].asal ? j.indexOf(baru[i].asal) : -1); }
+  sh.getRange(3, 3, 1, MAKS_PROSES).setFormulas([judul]);
+  if (baru.length) sh.showColumns(3, baru.length);
+  if (baru.length < MAKS_PROSES) sh.hideColumns(3 + baru.length, MAKS_PROSES - baru.length); // kolom cadangan
+  if (n) sh.getRange(AWAL, 3, n, MAKS_PROSES).setValues(v.map(function (r) { return asal.map(function (x) { return x >= 0 && r[x] === true; }); }));
 }
