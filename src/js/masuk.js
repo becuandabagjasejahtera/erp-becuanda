@@ -12,7 +12,7 @@ const lewatWeb=async(f,a)=>{const baca=f==='masukAkun'||f==='panggil'&&/^(muat|s
   try{const r=await fetch(WEB,{method:'POST',credentials:'omit',headers:{'content-type':'text/plain;charset=utf-8'},body:JSON.stringify({f,a})});x=JSON.parse(await r.text())}catch{x=null;putus=!navigator.onLine}
   if(x&&'ok'in x)return x.ok;if(x?.err)throw gagal(rapi(x.err));
   if(baca&&n<3&&!putus){await tunggu(700*2**n+Math.random()*500);continue}
-  throw gagal(baca||f==='pindaiHp'?'Tidak bisa menghubungi server. Periksa koneksi internet, lalu coba lagi.':'Koneksi terputus saat menyimpan. Muat ulang halaman dan periksa apakah datanya sudah masuk, sebelum mengisi lagi.')}};
+  throw gagal(baca||f==='pindaiHp'?'Tidak bisa menghubungi server. Periksa koneksi internet, lalu coba lagi.':'Koneksi terputus saat menyimpan. Muat ulang halaman dan periksa apakah datanya sudah masuk, sebelum mengisi lagi.','putus')}};
 
 // ---- akun Google pemilik, hanya untuk mengatur password Superadmin ----
 const el=i=>document.getElementById(i);let pustaka=null;

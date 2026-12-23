@@ -12,6 +12,7 @@ Repo ini hanya menyimpan kode. Data usaha tidak disimpan di sini, tetapi di spre
 |---|---|
 | `src/` | Kode tampilan. Ubah di sini. |
 | `index.html` | Halaman alamat pendek (GitHub Pages) yang mengarahkan ke web ERP |
+| `src/js/pos.js`, `src/js/lapkeu.js` | Layar kasir (`?pos`), dan laporan Laba Rugi, Arus Kas, Neraca |
 | `apps-script/Code.gs` | Penghubung ke Google Sheets (baca dan simpan) |
 | `apps-script/Index.html` | Hasil gabungan `src/`. Jangan diubah langsung, jalankan `python3 build.py` |
 
