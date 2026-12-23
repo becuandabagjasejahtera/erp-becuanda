@@ -65,7 +65,7 @@ form.produk={
     <div class="grid nmkd">${f('Nama barang',`<input id="i-nama" value="${esc(p.nama||'')}" autocomplete="off">`)}${f('Kode produk',`<input id="i-kode" value="${esc(kode)}" ${F.kode?'readonly':'placeholder="TBR - 0001"'} autocomplete="off">`)}</div>
     ${F.kode?'':'<div class="saran" id="saran"></div>'}
     <div class="grid">${f('Harga jual (Rp)',uang('i-jual',p.jual))}${f('HPP (Rp)',uang('i-hpp',p.hpp))}${f('Harga jual marketplace (Rp)',uang('i-mp',p.mp))}</div><p class="lengkap" id="mg"></p>
-    <details ${p.proses.length?'open':''}><summary>Proses produksi<span class="jm" id="jp"></span></summary><div class="prs">${PR().map(x=>`<label class="f c"><input type="checkbox" data-proses="${esc(x)}" ${p.proses.includes(x)?'checked':''}>${esc(x)}</label>`).join('')}</div></details></div>${F.kode?'':'<div class="ada" id="ada"></div>'}</div>
+    <details ${p.proses.length?'open':''}><summary>Proses produksi<span class="jm" id="jp"></span></summary><div class="prs"><label class="f c smua"><input type="checkbox" id="semua-pr">Pilih semua</label>${PR().map(x=>`<label class="f c"><input type="checkbox" data-proses="${esc(x)}" ${p.proses.includes(x)?'checked':''}>${esc(x)}</label>`).join('')}</div></details></div>${F.kode?'':'<div class="ada" id="ada"></div>'}</div>
     <p class="salah" id="salah" role="alert"></p><div class="kaki">${F.kode?'':'<button type="submit" value="lagi">Simpan &amp; tambah lagi</button>'}<button type="submit" class="u" id="simpan">Simpan</button></div>`},
   // produk yang sudah ada: yang namanya mirip di atas, lalu yang sekelompok dengan kode yang sedang diisi
   ada(F){const w=$('ada');if(!w)return;const k=v('i-kode'),d=k?depan(/\d$/.test(k)?k:k+'0'):'',n=nk(v('i-nama')),kata=v('i-nama').toLowerCase().split(/\s+/).filter(x=>x.length>2);
@@ -80,8 +80,8 @@ form.produk={
     w.innerHTML=l.length?`<span>Saran kode</span>${l.map(o=>`<button type="button" data-a="pd-saran" data-k="${esc(o.kode)}" aria-pressed="${kunci(o.kode)===kunci(v('i-kode')||'-')}">${esc(o.kode)}<small>${o.ket}</small></button>`).join('')}`:'<span>Kode disarankan dari nama barang. Bisa juga diketik sendiri.</span>'},
   hidup(){const F=st.F;if(!F)return;this.saran(F);const d=v('i-kode')?depan(v('i-kode')):'';$('kelp')?.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===d));
     const p={jual:num(v('i-jual')),hpp:num(v('i-hpp')),mp:num(v('i-mp'))},m=margin(p);$('mg').innerHTML=m===null?'Margin muncul setelah harga jual dan HPP diisi.':`Margin dari harga jual<b class="${m<=0?'neg':''}">${rupiah(m)} (${persen(p)}%)</b>${p.mp?`Dari harga marketplace: ${rupiah(p.mp-p.hpp)} (${Math.round((p.mp-p.hpp)/p.mp*100)}%), belum dipotong biaya marketplace`:''}`;
-    const c=document.querySelectorAll('[data-proses]:checked').length;$('jp').textContent=c?`${c} dipilih`:'belum dipilih';this.ada(F)},
-  input(t,F){if(t.id==='i-kode')F.sendiri=!!t.value.trim();this.hidup()},
+    const c=document.querySelectorAll('[data-proses]:checked').length;const jm=document.querySelectorAll('[data-proses]').length,sm=$('semua-pr');$('jp').textContent=c?(c===jm?`semua dipilih (${c})`:`${c} dari ${jm} dipilih`):'belum dipilih';sm.checked=c>0&&c===jm;sm.indeterminate=c>0&&c<jm;sm.closest('label').hidden=!jm;this.ada(F)},
+  input(t,F){if(t.id==='semua-pr')return;if(t.id==='i-kode')F.sendiri=!!t.value.trim();this.hidup()},
   lengkapi(){const e=$('i-kode');if(!e||e.readOnly)return;const x=e.value.trim().toUpperCase().replace(/\s*-?\s*$/,'');if(/^[A-Z]{1,8}$/.test(x)){e.value=kodeBaru(x);this.hidup()}},
   async simpan(F,lagi){this.lengkapi();const kode=v('i-kode').replace(/\s+/g,' '),nama=v('i-nama').replace(/\s+/g,' ');salah('');
     if(!kode)return salah('Isi kode produk.');if(kode.length>40||!/\d$/.test(kode)||!/^[A-Za-z0-9 ._\/-]+$/.test(kode))return salah('Format kode belum benar. Contoh: TBR - 0001.');
@@ -91,7 +91,7 @@ form.produk={
     const lama=F.kode?salin(ambil(F.kode)):null,isi={kode:lama?lama.kode:kode,nama,jual:j,hpp:h,mp:m,proses:[...document.querySelectorAll('[data-proses]:checked')].map(e=>e.dataset.proses),hapus:false,buat:!lama};
     if(!await tulis(isi.kode,isi,lama?'Perubahan tersimpan.':`${nama} tersimpan.`,()=>tulis(isi.kode,lama||{hapus:true},lama?'Dikembalikan seperti semula.':'Produk baru dibatalkan.')))return;
     const d=depan(isi.kode);tutup();render();if(lagi){S=data();bukaForm('produk',{awal:d==='Lainnya'?'':d,sendiri:false});$('i-nama').focus()}}};
-document.addEventListener('change',e=>{if(st.F?.k==='produk'){if(e.target.id==='i-kode')form.produk.lengkapi();else if(e.target.dataset.proses)form.produk.hidup()}});
+document.addEventListener('change',e=>{if(st.F?.k==='produk'){if(e.target.id==='i-kode')form.produk.lengkapi();else if(e.target.id==='semua-pr'){document.querySelectorAll('[data-proses]').forEach(x=>x.checked=e.target.checked);form.produk.hidup()}else if(e.target.dataset.proses)form.produk.hidup()}});
 // ---- import dari sheet Database Produk ----
 const angka=x=>{if(typeof x==='number')return x;const s=String(x||'').replace(/rp|\s/gi,'');if(!s||s==='-')return 0;if(/^\d{1,3}([.,]\d{3})+$/.test(s))return +s.replace(/[.,]/g,'');if(/^\d+([.,]\d{1,2})?$/.test(s))return +s.replace(',','.');return /^\d{1,3}(\.\d{3})+,\d+$/.test(s)?+s.replace(/\./g,'').replace(',','.'):/^\d{1,3}(,\d{3})+\.\d+$/.test(s)?+s.replace(/,/g,''):NaN};
 const NAMA={jual:'Harga jual',hpp:'HPP',mp:'Harga marketplace'};
