@@ -171,8 +171,8 @@ table,.pohon,.pratinjau table{font-size:13px}th{font-size:12.5px;padding-block:6
 .kbs{background:#fff;color:#000;border-radius:12px;border:1px solid var(--line);padding:26px 20px;display:flex;flex-wrap:wrap;gap:26px 40px;align-items:center;justify-content:center;margin-bottom:12px}.kbq{width:190px;height:190px}.kbb{text-align:center;max-width:100%}.kbb svg{height:92px}.kbb b{display:block;margin-top:10px}
 @media(max-width:640px){.produk thead .bqs,.produk .induk .bqs{display:none}.produk td.bqs{grid-column:1/3;padding:6px 0}.bq{width:190px}.bqr{width:42px;height:42px}.bqb{height:32px;width:130px}}
 /* customer */
-.cust .al{min-width:220px;max-width:380px}.cust .nt{white-space:nowrap}.cust .kn{text-align:right}textarea#i-alamat{min-height:72px;font:inherit}.cpd{display:flex;flex-wrap:wrap;gap:6px}.cpd:empty{display:none}.cpd span{display:inline-flex;align-items:center;gap:2px;background:var(--pan);border-radius:8px;padding:2px 2px 2px 10px}.cpd button{border:0;background:none;min-height:30px;width:30px;padding:0;font-size:17px;line-height:1}
+.cust .al{min-width:220px;max-width:380px}.cust .nt{white-space:nowrap}.cust .kn{text-align:right}textarea#i-alamat{min-height:72px;font:inherit}
 @media(max-width:640px){.cust tr{position:relative}.cust td.kn{position:absolute;top:4px;right:0;padding:0}.cust td.kn::before{display:none}}
 @media(min-width:641px){.cust tbody td{padding-block:3px}.cust .titik{min-height:32px;height:32px}}
 .op small{margin-left:auto;color:var(--mut);font-weight:400;font-size:12.5px;padding-left:10px;text-align:right}.cust .al{min-width:180px}.cust td small{line-height:1.3}
-.cust tbody td:nth-child(7){min-width:150px}
+#wil .ddp{top:auto;bottom:calc(100% + 4px)}

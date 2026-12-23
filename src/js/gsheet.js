@@ -1,7 +1,7 @@
 // Dipakai di versi Apps Script: mengganti penyimpanan bawaan dengan Google Sheets (lihat apps-script/Code.gs).
 (()=>{
 const panggil=(f,...a)=>new Promise((ok,gagal)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>gagal({code:'gsheet',pesan:String(e?.message||e).replace(/^(Exception|Error):\s*/,'')}))[f](...a));
-const M={coa:'Coa',proses:'Proses',sub:'Sub',produk:'Produk',customer:'Customer'},data={},kapan={},dengar={};       // halaman -> akhiran nama fungsi muat/simpan di Code.gs
+const M={coa:'Coa',proses:'Proses',sub:'Sub',produk:'Produk',customer:'Customer',kodepos:'Kodepos'},data={},kapan={},dengar={};       // halaman -> akhiran nama fungsi muat/simpan di Code.gs
 const potret=()=>({exists:true,data:()=>({}),metadata:{fromCache:false}});
 const terima=async(k,s)=>{data[k]=JSON.parse(s);kapan[k]=Date.now();if(k==='proses'||k==='sub'){if(k==='sub')await ERP.halaman.sub.muat();data.produk=JSON.parse(await panggil('muatProduk'));kapan.produk=Date.now();await ERP.halaman.produk.muat()}await ERP.halaman[k].muat();(dengar[k]||[]).forEach(f=>f(potret()))};
 const asli=globalThis.fetch;globalThis.fetch=async(u,...x)=>{const k=/^data\/(\w+)\.json$/.exec(u)?.[1];if(!M[k])return asli(u,...x);if(!data[k]){data[k]=JSON.parse(await panggil('muat'+M[k]));kapan[k]=Date.now()}return{ok:true,json:async()=>data[k]}};
