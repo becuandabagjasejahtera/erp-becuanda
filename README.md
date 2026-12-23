@@ -2,6 +2,8 @@
 
 Web ERP dengan Google Sheets sebagai tempat data. Menu yang sudah ada: **Master Data > COA**, **Proses Produksi**, **Database Produk**, **Database Customer**, **Database Vendor**, **Database Material**, **Pembelian > Permintaan Pembelian (PR)** dan **Pesanan Pembelian (PO)** (file 05), **Penjualan > Marketplace** dan **Non Marketplace** (file 06), dan **Gudang > Barang Masuk**, **Barang Keluar (Terjual)**, **Barang Keluar (Produksi)**, **Retur Barang**, dan **Stok** (file 07), serta **Keuangan > Kas & Bank** (file 02) dan **Jurnal** (disusun dari transaksi di file 07 dan 02).
 
+HP bisa menjadi alat scan untuk **Scan resi** di komputer (`src/js/pindai.js`): hasil scan dititipkan sebentar di cache Apps Script, tidak ditulis ke sheet.
+
 Repo ini hanya menyimpan kode. Data usaha tidak disimpan di sini, tetapi di spreadsheet.
 
 | Folder | Isi |

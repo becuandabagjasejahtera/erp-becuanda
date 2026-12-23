@@ -1309,3 +1309,26 @@ function simpanKas(isi) {
     return kirimKas_(l);
   });
 }
+
+// ========== HP sebagai alat scan untuk web yang terbuka di komputer ==========
+// Hasil scan dititipkan sebentar di cache Google, tidak ditulis ke sheet. Setiap sisi hanya menulis kuncinya sendiri, jadi tidak perlu mengunci
+// dan tidak menghalangi orang yang sedang menyimpan. HP mengirim ulang sampai komputer menjawab, jadi hasil scan tidak hilang kalau koneksi putus.
+var UMUR_PINDAI = 21600;
+function kunciPindai_(kode, sisi) { if (!/^[a-z0-9]{16}$/.test(kode)) throw new Error('Kode sambungan tidak benar.'); return 'pindai_' + kode + sisi; }
+/** Dipanggil komputer. jawab: {id: [jenis, pesan]}. Mengembalikan scan yang belum dijawab dan berapa lama (ms) sejak kabar terakhir dari HP. */
+function pindaiKomputer(kode, jawab, tahap) {
+  var c = CacheService.getScriptCache(), k = kunciPindai_(kode, '_pc'), h = kunciPindai_(kode, '_hp');
+  if (tahap === 'putus') { c.remove(k); c.remove(h); return '{}'; }
+  if (tahap === 'buka') induk_();
+  c.put(k, JSON.stringify({ j: JSON.parse(jawab || '{}'), t: Date.now() }), UMUR_PINDAI);
+  var x = JSON.parse(c.get(h) || 'null'); return JSON.stringify({ l: x ? x.l : [], umur: x ? Date.now() - x.t : null });
+}
+/** Dipanggil HP. l: [[id, kode]] yang belum dijawab komputer. Saat bergabung, ikut dikirim daftar nomor dan resi yang menunggu dikirim. */
+function pindaiHp(kode, hp, l, gabung) {
+  var c = CacheService.getScriptCache(), h = kunciPindai_(kode, '_hp'), s = c.get(kunciPindai_(kode, '_pc')), o = {}; if (!s) throw new Error('Sambungan sudah berakhir. Scan QR yang baru di komputer.');
+  if (gabung) JSON.parse(muatTungguPasar()).baris.forEach(function (r) { o[r[0]] = r[JUDUL_MP.indexOf('No Resi') - 1]; }); // kolom Total Netto tidak ikut dikirim
+  else { var x = JSON.parse(c.get(h) || 'null'); if (x && x.hp !== teks_(hp)) throw new Error('Sambungan ini sedang dipakai HP lain.'); }
+  l = JSON.parse(l || '[]').slice(0, 300).map(function (x) { return [teks_(x[0]).slice(0, 20), teks_(x[1]).slice(0, 80)]; });
+  c.put(h, JSON.stringify({ hp: teks_(hp).slice(0, 20), l: l, t: Date.now() }), UMUR_PINDAI);
+  s = JSON.parse(s); return JSON.stringify({ jawab: s.j, umur: Date.now() - s.t, kenal: gabung ? Object.keys(o).map(function (n) { return [n, o[n]]; }) : null });
+}
