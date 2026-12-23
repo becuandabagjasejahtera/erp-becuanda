@@ -7,6 +7,7 @@ Repo ini hanya menyimpan kode. Data usaha tidak disimpan di sini, tetapi di spre
 | Folder | Isi |
 |---|---|
 | `src/` | Kode tampilan. Ubah di sini. |
+| `index.html` | Halaman alamat pendek (GitHub Pages) yang mengarahkan ke web ERP |
 | `apps-script/Code.gs` | Penghubung ke Google Sheets (baca dan simpan) |
 | `apps-script/Index.html` | Hasil gabungan `src/`. Jangan diubah langsung, jalankan `python3 build.py` |
 
