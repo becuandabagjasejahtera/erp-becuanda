@@ -1004,3 +1004,131 @@ function simpanRetur(isi) {
       var L = K.lot(); x.barang.forEach(function (b) { var o = L[b.por + '|' + b.kode]; if (!o || o.sisa < b.qty) throw new Error(b.nama + ' dari retur ini sudah keluar lagi, jadi ' + x.nomor + ' tidak bisa dibatalkan.'); }); },
     baris: function (x, b, hari) { return [aman_(x.nomor), hari(x.tanggal), x.jenis, aman_(x.asal), aman_(x.order), aman_(x.pihak), aman_(b.kode), aman_(b.nama), aman_(b.por), b.qty, aman_(b.satuan), unit_(b), b.nilai, b.ppn || '', b.nilai + b.ppn, aman_(x.alasan), x.status, aman_(b.debit), aman_(b.kredit), x.status !== 'Batal' && b.ppn ? aman_(AKUN_PPN) : '']; } });
 }
+
+// ========== Penjualan: Non Marketplace ==========
+// File 06. Penjualan (Link Data baris "Sales Order"), sheet SO Non Marketplace. Satu baris satu barang. Kolom Sumber: Manual, atau POS kalau nanti dari kasir.
+// Pesanan belum menjadi jurnal.
+var JUDUL_SO = ['Nomor SO', 'Tanggal', 'Channel Penjualan', 'Kode Customer', 'Nama Customer', 'Kode Produk', 'Nama Barang', 'Qty', 'Satuan', 'Harga / Unit', 'Diskon / Unit', 'Total Bruto', 'Total Diskon', 'Total Netto', 'Metode Pembayaran', 'Catatan', 'Sumber', 'Status'];
+var BAYAR_SO = ['Cash', 'QRIS', 'Transfer', 'Debit', 'Tempo'];
+function bacaSo_(ss) {
+  return bacaBaris_(ss, 'SO Non Marketplace', JUDUL_SO, function (r, tz) { return {
+    x: { tanggal: tanggal_(r[1], tz), channel: teks_(r[2]), ck: teks_(r[3]), customer: teks_(r[4]), bayar: teks_(r[14]), catatan: teks_(r[15]), sumber: teks_(r[16]) || 'Manual', status: teks_(r[17]) === 'Batal' ? 'Batal' : 'Baru' },
+    b: { kode: teks_(r[5]), nama: teks_(r[6]), qty: Number(r[7]) || 0, satuan: teks_(r[8]), harga: Number(r[9]) || 0, diskon: Number(r[10]) || 0 } }; });
+}
+function kirimSo_(l) { return JSON.stringify({ so: polos_(l, ['nomor', 'tanggal', 'channel', 'ck', 'customer', 'bayar', 'catatan', 'sumber', 'status', 'barang']) }); }
+function muatSo() { return kirimSo_(bacaSo_(fileLuar_('Sales Order')).l); }
+function simpanSo(isi) {
+  return terkunci_(function () {
+    var ubah = JSON.parse(isi).so || {}, d = bacaSo_(fileLuar_('Sales Order')), l = d.l, ringkas = [], tulis = {};
+    Object.keys(ubah).forEach(function (k) {
+      var u = ubah[k], x = l.filter(function (y) { return y.nomor === teks_(u.nomor); })[0];
+      if (!u.buat && !x) throw new Error(u.nomor + ' tidak ditemukan. Muat ulang halaman.');
+      if (!u.buat && u.cek && x.status !== u.cek) throw new Error('Status ' + u.nomor + ' baru saja diubah orang lain menjadi ' + x.status + '. Muat ulang halaman.');
+      if (!u.barang) {
+        if (u.status !== 'Baru' && u.status !== 'Batal') throw new Error('Status belum benar.');
+        x.status = u.status; ringkas.push(x.nomor + ' menjadi ' + u.status);
+      } else {
+        if (!u.buat && x.status === 'Batal') throw new Error(x.nomor + ' sudah dibatalkan, jadi tidak bisa diubah.');
+        var c = { nomor: teks_(u.nomor), tanggal: teks_(u.tanggal), channel: teks_(u.channel), ck: teks_(u.ck), customer: teks_(u.customer), bayar: teks_(u.bayar), catatan: teks_(u.catatan), sumber: u.buat ? 'Manual' : x.sumber, status: 'Baru', baris: u.buat ? [] : x.baris,
+          barang: u.barang.map(function (b) { return { kode: teks_(b.kode), nama: teks_(b.nama), qty: b.qty, satuan: teks_(b.satuan), harga: b.harga, diskon: b.diskon || 0 }; }) };
+        periksaSo_(c);
+        if (u.buat) { c.nomor = nomorUrut_('SO', c.tanggal, c.nomor, l); l.push(c); } else l[l.indexOf(x)] = c;
+        while (c.baris.length > c.barang.length) tulis[c.baris.pop()] = null;
+        while (c.baris.length < c.barang.length) c.baris.push(++d.akhir);
+        x = c; ringkas.push((u.buat ? 'Tambah ' : 'Ubah ') + c.nomor + ' (' + (c.customer || 'Umum') + ', ' + c.barang.length + ' barang)');
+      }
+      x.barang.forEach(function (b, i) { var br = Math.round(b.qty * b.harga), ds = Math.round(b.qty * b.diskon); tulis[x.baris[i]] = [aman_(x.nomor), Utilities.parseDate(x.tanggal, d.tz, 'yyyy-MM-dd'), aman_(x.channel), aman_(x.ck), aman_(x.customer), aman_(b.kode), aman_(b.nama), b.qty, aman_(b.satuan), b.harga, b.diskon || '', br, ds || '', br - ds, aman_(x.bayar), aman_(x.catatan), aman_(x.sumber), x.status]; });
+    });
+    tulisPeta_(d.sh, tulis, JUDUL_SO.length);
+    catat_('Pesanan Non Marketplace', ringkas);
+    SpreadsheetApp.flush();
+    return kirimSo_(l);
+  });
+}
+function periksaSo_(c) {
+  var ok = function (x, max) { return typeof x === 'number' && isFinite(x) && x >= 0 && x <= max; };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(c.tanggal)) throw new Error('Tanggal belum benar.');
+  if (!c.channel || c.channel.length > 80 || c.customer.length > 150 || c.catatan.length > 500) throw new Error('Channel kosong atau isian terlalu panjang.');
+  if (BAYAR_SO.indexOf(c.bayar) < 0) throw new Error('Metode pembayaran belum benar.');
+  if (c.bayar === 'Tempo' && !c.ck) throw new Error('Pembayaran tempo harus memilih customer dari Database Customer.');
+  if (!c.barang.length || c.barang.length > 300) throw new Error('Pesanan harus berisi 1 sampai 300 barang.');
+  c.barang.forEach(function (b) { if (!b.kode || !b.nama || !ok(b.qty, 1e9) || !b.qty || !ok(b.harga, 1e12) || !b.harga || !ok(b.diskon, b.harga)) throw new Error('Qty, harga, atau diskon ' + (b.nama || b.kode) + ' belum benar.'); });
+}
+
+// ========== Penjualan: Marketplace ==========
+// Sheet SO Marketplace, satu baris satu barang, diisi dari import. Sheet Peta SKU mengingat SKU marketplace yang sudah dicocokkan dengan Database Produk.
+// Barisnya bisa puluhan ribu, jadi halaman hanya mengambil satu bulan dan tidak membaca seluruh sheet.
+var JUDUL_MP = ['Nomor Pesanan', 'Tanggal', 'Channel', 'Status', 'SKU Marketplace', 'Variasi', 'Nama di Marketplace', 'Kode Produk', 'Nama Barang', 'Qty', 'Qty Retur', 'Harga / Unit', 'Total Bruto', 'Diskon Penjual', 'Total Netto', 'Username Pembeli', 'Kota/Kabupaten', 'Provinsi', 'Metode Bayar', 'No Resi'];
+var JUDUL_PSKU = ['SKU Marketplace', 'Variasi', 'Nama di Marketplace', 'Kode Produk', 'Nama Barang'];
+var URUT_MP = ['Belum Bayar', 'Perlu Dikirim', 'Dikirim', 'Diterima', 'Selesai', 'Batal'], ANGKA_MP = [9, 10, 11, 12, 13, 14];
+function sheetMp_(ss) { return sheetBerjudul_(ss, 'SO Marketplace', JUDUL_MP, 'Penjualan'); }
+function rapatKode_(s) { return teks_(s).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function kunciSku_(sku, variasi, nama) { return rapat_(sku) ? rapat_(sku) + '|' + rapat_(variasi) : '|' + rapat_(variasi) + '|' + rapat_(nama); } // sama dengan kunciSku di web (src/js/marketplace.js)
+function bacaPeta_(ss) {
+  var sh = sheetBerjudul_(ss, 'Peta SKU', JUDUL_PSKU, 'Penjualan'), n = Math.max(0, akhirKolom_(sh, 4) - AWAL + 1), p = {};
+  (n ? sh.getRange(AWAL, 1, n, 5).getValues() : []).forEach(function (r, i) { if (teks_(r[3])) p[kunciSku_(r[0], r[1], r[2])] = { kode: teks_(r[3]), barang: teks_(r[4]), no: i + 1 }; });
+  return { sh: sh, p: p, akhir: n };
+}
+function muatPasar(bulan) {
+  if (!/^\d{4}-\d{2}$/.test(bulan)) throw new Error('Bulan belum benar.');
+  var ss = fileLuar_('Sales Order'), sh = sheetMp_(ss), tz = ss.getSpreadsheetTimeZone(), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), ada = {}, a = 0, z = 0, baris = [], hafal = {};
+  (n ? sh.getRange(AWAL, 2, n, 1).getValues() : []).forEach(function (r, i) {
+    var k = r[0] instanceof Date ? +r[0] : teks_(r[0]), b = hafal[k]; if (b === undefined) b = hafal[k] = tanggal_(r[0], tz).slice(0, 7);
+    if (b) ada[b] = 1; if (b === bulan) { a = a || i + 1; z = i + 1; }
+  });
+  (a ? sh.getRange(AWAL + a - 1, 1, z - a + 1, JUDUL_MP.length).getValues() : []).forEach(function (r) {
+    if (!teks_(r[0])) return; var k = r[1] instanceof Date ? +r[1] : teks_(r[1]), h = k + 't', t = hafal[h] || (hafal[h] = tanggal_(r[1], tz)); if (t.slice(0, 7) !== bulan) return;
+    var o = r.map(function (x, i) { return ANGKA_MP.indexOf(i) < 0 ? teks_(x) : Number(x) || 0; }); o[1] = t; o.splice(14, 1); baris.push(o); // Total Netto dihitung di web
+  });
+  return JSON.stringify({ bulan: bulan, bulanAda: Object.keys(ada).sort(), baris: baris, peta: Object.keys(bacaPeta_(ss).p) });
+}
+/** isi.baris: [nomor, tanggal, channel, status, sku, variasi, nama, qty, retur, harga, bruto, diskon, user, kota, prov, metode, resi]. Semua baris satu pesanan harus datang bersama. */
+function simpanPasar(isi) {
+  return terkunci_(function () {
+    var masuk = JSON.parse(isi).baris || [], ss = fileLuar_('Sales Order'), sh = sheetMp_(ss), tz = ss.getSpreadsheetTimeZone(), peta = bacaPeta_(ss).p, W = JUDUL_MP.length, produk = {}, order = {}, urut = [], letak = {}, a = 0, z = 0, hari = {};
+    if (!masuk.length || masuk.length > 6000) throw new Error('Jumlah baris import belum benar.');
+    bacaProduk_(sheetProduk_()).produk.forEach(function (p) { produk[rapatKode_(p.kode)] = p; });
+    masuk.forEach(function (r) {
+      var no = teks_(r[0]), t = teks_(r[1]), sku = teks_(r[4]), m = peta[kunciSku_(sku, r[5], r[6])], p = !m && rapatKode_(sku) && produk[rapatKode_(sku)];
+      if (!no || no.length > 60 || !/^\d{4}-\d{2}-\d{2}$/.test(t) || URUT_MP.indexOf(r[3]) < 0) throw new Error('Pesanan ' + no + ' belum benar.');
+      for (var i = 7; i < 12; i++) if (typeof r[i] !== 'number' || !isFinite(r[i]) || Math.abs(r[i]) > 1e12) throw new Error('Angka di pesanan ' + no + ' belum benar.');
+      if (!order[no]) { order[no] = []; urut.push(no); }
+      var x = function (i) { return teks_(r[i]).slice(0, 250); };
+      order[no].push([no, t, x(2), r[3], x(4), x(5), x(6), m ? m.kode : p ? p.kode : '', m ? m.barang : p ? p.nama : '', r[7], r[8] || '', r[9], r[10], r[11] || '', r[10] - r[11], x(12), x(13), x(14), x(15), x(16)]);
+    });
+    var n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), hasil = { baru: 0, ubah: 0, sama: 0 }, tambah = [], ganti = {};
+    (n ? sh.getRange(AWAL, 1, n, 1).getValues() : []).forEach(function (r, i) { var no = teks_(r[0]); if (order[no]) { (letak[no] = letak[no] || []).push(i + 1); a = a || i + 1; z = i + 1; } });
+    var lama = a ? sh.getRange(AWAL + a - 1, 1, z - a + 1, W).getValues() : [], isiLama = function (b) { return lama[b - a].map(function (x, i) { return i === 1 ? tanggal_(x, tz) : ANGKA_MP.indexOf(i) < 0 ? teks_(x) : x === '' ? '' : Number(x) || 0; }); };
+    urut.forEach(function (no) {
+      var b = order[no], L = letak[no]; if (!L) { hasil.baru++; b.forEach(function (r) { tambah.push(r); }); return; }
+      var S = L.map(isiLama);
+      if (URUT_MP.indexOf(b[0][3]) < URUT_MP.indexOf(S[0][3]) || JSON.stringify(S) === JSON.stringify(b)) { hasil.sama++; return; } // file yang lebih lama tidak memundurkan status
+      hasil.ubah++; b.forEach(function (r, i) { if (i < L.length) ganti[L[i]] = r; else tambah.push(r); }); L.slice(b.length).forEach(function (x) { ganti[x] = null; });
+    });
+    var sel = function (r) { return r.map(function (x, i) { return i === 1 ? hari[x] || (hari[x] = Utilities.parseDate(x, tz, 'yyyy-MM-dd')) : ANGKA_MP.indexOf(i) < 0 ? aman_(x) : x; }); }, g = Object.keys(ganti).map(Number).sort(function (x, y) { return x - y; });
+    // baris yang berubah ditulis dalam satu blok, karena menulis ribuan baris satu per satu terlalu lama
+    if (g.length) { var blok = [], kosong = JUDUL_MP.map(function () { return ''; }); for (var i = g[0]; i <= g[g.length - 1]; i++) { var r = ganti[i] === undefined ? isiLama(i) : ganti[i]; blok.push(r && r[0] ? sel(r) : kosong); } sh.getRange(AWAL + g[0] - 1, 1, blok.length, W).setValues(blok); }
+    if (tambah.length) { siapkan_(sh, n + tambah.length); sh.getRange(AWAL + n, 1, tambah.length, W).setValues(tambah.map(sel)); }
+    if (hasil.baru + hasil.ubah) catat_('Pesanan Marketplace', ['Import ' + hasil.baru + ' pesanan baru, ' + hasil.ubah + ' diperbarui']);
+    SpreadsheetApp.flush();
+    return JSON.stringify(hasil);
+  });
+}
+function simpanPetaSku(isi) {
+  return terkunci_(function () {
+    var u = JSON.parse(isi).peta || [], ss = fileLuar_('Sales Order'), d = bacaPeta_(ss), sh = sheetMp_(ss), produk = {}, baru = {}, tulis = {}, kena = 0;
+    if (!u.length || u.length > 500) throw new Error('Pilih barang untuk minimal satu SKU.');
+    bacaProduk_(sheetProduk_()).produk.forEach(function (p) { produk[p.kode] = p; });
+    u.forEach(function (x) {
+      var p = produk[teks_(x.kode)], k = kunciSku_(x.sku, x.variasi, x.nama); if (!p) throw new Error(x.kode + ' tidak ada di Database Produk. Muat ulang halaman.');
+      baru[k] = p; tulis[d.p[k] ? d.p[k].no : ++d.akhir] = [aman_(x.sku), aman_(x.variasi), aman_(x.nama), aman_(p.kode), aman_(p.nama)];
+    });
+    tulisPeta_(d.sh, tulis, 5);
+    var n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), v = n ? sh.getRange(AWAL, 5, n, 5).getValues() : [];
+    var o = v.map(function (r) { var p = (teks_(r[0]) || teks_(r[1]) || teks_(r[2])) && baru[kunciSku_(r[0], r[1], r[2])]; if (p) kena++; return p ? [aman_(p.kode), aman_(p.nama)] : [aman_(r[3]), aman_(r[4])]; });
+    if (kena) sh.getRange(AWAL, 8, n, 2).setValues(o);
+    catat_('Pesanan Marketplace', ['Cocokkan ' + u.length + ' SKU (' + kena + ' baris pesanan)']);
+    SpreadsheetApp.flush();
+    return JSON.stringify({ baris: kena });
+  });
+}

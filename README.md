@@ -1,6 +1,6 @@
 # ERP BECUANDA
 
-Web ERP dengan Google Sheets sebagai tempat data. Menu yang sudah ada: **Master Data > COA**, **Proses Produksi**, **Database Produk**, **Database Customer**, **Database Vendor**, **Database Material**, **Pembelian > Purchase Requisition** dan **Purchase Order** (file 05), dan **Gudang > Barang Masuk**, **Barang Keluar (Terjual)**, **Barang Keluar (Produksi)**, **Retur Barang**, dan **Stok** (file 07).
+Web ERP dengan Google Sheets sebagai tempat data. Menu yang sudah ada: **Master Data > COA**, **Proses Produksi**, **Database Produk**, **Database Customer**, **Database Vendor**, **Database Material**, **Pembelian > Purchase Requisition** dan **Purchase Order** (file 05), **Penjualan > Marketplace** dan **Non Marketplace** (file 06), dan **Gudang > Barang Masuk**, **Barang Keluar (Terjual)**, **Barang Keluar (Produksi)**, **Retur Barang**, dan **Stok** (file 07).
 
 Repo ini hanya menyimpan kode. Data usaha tidak disimpan di sini, tetapi di spreadsheet.
 

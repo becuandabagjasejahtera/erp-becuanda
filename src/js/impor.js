@@ -6,6 +6,7 @@ ERP.impor={};
 const LIB=['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'];
 let janji=null,H=null;                                  // H = hasil baca file yang sedang dibuka
 const lib=()=>janji??=(async()=>{for(const src of LIB){if(globalThis.XLSX)break;await new Promise(r=>{const s=document.createElement('script');s.src=src;s.onload=s.onerror=r;document.head.append(s)})}if(!globalThis.XLSX){janji=null;throw Error('lib')}return XLSX})();
+ERP.pustakaExcel=lib;
 const rapi=s=>String(s??'').replace(/\s+/g,' ').trim(), kecil=s=>rapi(s).toLowerCase();
 // cari baris judul: baris pertama yang memuat semua kolom wajib
 function judul(R,wajib){for(let i=0;i<Math.min(R.length,30);i++){const b=R[i].map(kecil);if(wajib.every(w=>b.includes(kecil(w))))return i}return-1}
