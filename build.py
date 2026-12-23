@@ -4,7 +4,7 @@ import re, pathlib
 R = pathlib.Path(__file__).parent; S = R / 'src'
 h = (S / 'index.html').read_text()
 h = h.replace('<link rel="stylesheet" href="css/app.css">', '<style>\n' + (S / 'css/app.css').read_text() + '</style>')
-h = h.replace('<script src="js/inti.js">', '<script src="js/gsheet.js"></script>\n<script src="js/inti.js">')
+h = h.replace('<script src="js/ikon.js">', '<script src="js/gsheet.js"></script>\n<script src="js/ikon.js">')
 h = re.sub(r'<meta name="(claude:search|viewport)"[^>]*>\n', '', h)
 def js(m):
     t = (S / m[1]).read_text()
