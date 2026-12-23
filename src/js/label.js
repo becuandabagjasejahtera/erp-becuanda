@@ -56,5 +56,12 @@ form.label={isi(F){const c=(id,t,a)=>`<label class="f c"><input type="checkbox" 
       if(pil.kertas==='a4'){W=210;H=297;const kol=Math.max(1,Math.floor((W-16)/w)),bar=Math.max(1,Math.floor((H-16)/h)),x0=(W-kol*w)/2,y0=(H-bar*h)/2;hal=[];g.forEach((x,i)=>{const n=i%(kol*bar);if(!n)hal.push([]);hal.at(-1).push({g:x,x:x0+n%kol*w,y:y0+Math.floor(n/kol)*h,garis:[w,h]})})}else hal=g.map(x=>[{g:x,x:0,y:0}]);
       await st.dl.save({filename:`label-${F.l.length===1?F.l[0].kode.replace(/[^A-Za-z0-9]+/g,'-'):'produk'}-${w}x${h}.pdf`,data:buatPdf(hal,W,H)});ERP.tutup();pesan(`PDF ${N(t)} label dibuat.`)}
     catch(e){if(e?.code!=='declined')$('salah').textContent=e.message==='lib'?'Pembuat QR code gagal dimuat. Periksa koneksi internet.':'PDF tidak bisa dibuat. Coba lagi.'}}};
-ERP.ujiLabel={gambar,keSvg,buatPdf,lib};
+// gambar kecil di tabel produk: barcode dan QR, disimpan supaya tidak dihitung ulang setiap tabel digambar
+const simpanan=new Map(), svgKotak=(w,h,d,x='')=>`<svg viewBox="0 0 ${w} ${h}" ${x} shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;
+const svgKode=p=>{const k=isiKode(p);let x=simpanan.get(k);if(!x){const c=kode128(k),q=kodeQr(k);x={bar:svgKotak(c.lebar,40,c.g.map(([s,l])=>`M${s} 0h${l}v40h${-l}z`).join(''),'preserveAspectRatio="none"'),qr:svgKotak(q.n,q.n,q.r.map(([s,b,l])=>`M${s} ${b}h${l}v1h${-l}z`).join('')),lebar:c.lebar};simpanan.set(k,x)}return x};
+let amati=null;
+ERP.isiKodeGambar=cari=>{amati?.disconnect();const l=document.querySelectorAll('[data-bq]');if(!l.length)return;lib().then(()=>{amati=new IntersectionObserver(E=>{for(const e of E)if(e.isIntersecting){amati.unobserve(e.target);const p=cari(e.target.dataset.bq);if(p)try{const x=svgKode(p);e.target.innerHTML=`<i class="bqr">${x.qr}</i><i class="bqb">${x.bar}</i>`}catch{}}},{rootMargin:'300px'});l.forEach(e=>e.isConnected&&amati.observe(e))}).catch(()=>{})};
+form.kode={isi(F){const p=F.p,x=svgKode(p);return `<div class="kepala"><h2 id="dj">${esc(p.nama)}</h2><button type="button" class="bulat" data-a="tutup" aria-label="Tutup">×</button></div><div class="kbs"><div class="kbq">${x.qr}</div><div class="kbb"><div style="width:min(100%,${x.lebar*2}px)">${x.bar}</div><b>${esc(p.kode)}</b></div></div><p class="mut" style="text-align:center">Bisa langsung dipindai dari layar.</p><div class="kaki"><button type="submit" class="u">Cetak label</button></div>`},
+  async simpan(F){ERP.cetakLabel([F.p],F.p.nama)}};
+ERP.lihatKode=p=>lib().then(()=>bukaForm('kode',{p})).catch(()=>pesan('Pembuat QR code gagal dimuat. Periksa koneksi internet.'));
 }
