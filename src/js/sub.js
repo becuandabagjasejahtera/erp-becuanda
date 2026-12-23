@@ -5,6 +5,8 @@ const{$,esc,N,nk,btn,halaman,st,simpan}=ERP;
 const DOK='master/sub', MAKS=6;
 const TERPAKAI=['Nama Barang','Kode Produk','Kode Induk','Nama Induk','Barcode','Harga Jual','HPP','Harga Jual Marketplace'];
 let A=null;
+// kuning -> Kuning; yang sudah memakai huruf besar dibiarkan
+const besar=x=>{x=String(x).trim().replace(/\s+/g,' ');return x===x.toLowerCase()?x.replace(/(^| )[a-z]/g,c=>c.toUpperCase()):x};
 const sandi=s=>String(s).toLowerCase().replace(/\s+/g,' ').trim().replace(/[^a-z0-9]/g,c=>'_'+c.charCodeAt(0).toString(16)), idKolom=n=>'k'+sandi(n), idPilihan=(k,n)=>k+'~'+sandi(n);
 function data(){const isi=st.doc[DOK]?.isi||{},gab=(l,o)=>{const m=new Map(l.map(x=>[x.id,x]));for(const[k,v]of Object.entries(o||{}))v.hapus?m.delete(k):m.set(k,{...(m.get(k)||{}),...v,id:k});return[...m.values()]};
   const kolom=gab(A.kolom,isi.kolom).sort((a,b)=>a.no-b.no),pil=gab(A.pilihan,isi.pilihan);for(const k of kolom)k.l=pil.filter(p=>p.kolom===k.id);return kolom}
@@ -14,11 +16,11 @@ function singkat(n,ada){const w=String(n).toUpperCase().replace(/[^A-Z0-9 ]/g,' 
   if(s1.length<=4&&(w.length===1&&s1.length<=3||/\d/.test(s1)||/^X+[SL]$/.test(s1)))s=s1;else if(w.length>1)s=(mati(w[0]).padEnd(2,w[0][1]||'X').slice(0,2)+w.slice(1).map(x=>x[0]).join('')).slice(0,4);else{s=mati(s1).slice(0,3);if(s.length<3)s=(s+s1.at(-1)).slice(0,3)}
   let r=s,i=2;while(ada.has(r))r=s.slice(0,5)+i++;return r}
 // menambah pilihan baru dari halaman mana pun: {idKolom:[nama,...]}
-ERP.tambahPilihan=(peta,ok)=>{const K=data(),isi={};for(const[id,l]of Object.entries(peta)){const k=K.find(k=>k.id===id);if(!k)continue;const sk=new Set(k.l.map(p=>p.singkat)),nm=new Set(k.l.map(p=>nk(p.nama)));for(let n of l){n=String(n).trim().replace(/\s+/g,' ');if(!n||nm.has(nk(n)))continue;const s=singkat(n,sk);sk.add(s);nm.add(nk(n));isi[idPilihan(id,n)]={kolom:id,nama:n,singkat:s,hapus:false}}}
+ERP.tambahPilihan=(peta,ok)=>{const K=data(),isi={};for(const[id,l]of Object.entries(peta)){const k=K.find(k=>k.id===id);if(!k)continue;const sk=new Set(k.l.map(p=>p.singkat)),nm=new Set(k.l.map(p=>nk(p.nama)));for(let n of l){n=besar(n);if(!n||nm.has(nk(n)))continue;const s=singkat(n,sk);sk.add(s);nm.add(nk(n));isi[idPilihan(id,n)]={kolom:id,nama:n,singkat:s,hapus:false}}}
   return Object.keys(isi).length?simpan(DOK,{pilihan:isi},ok||'',ok?()=>simpan(DOK,{pilihan:Object.fromEntries(Object.keys(isi).map(k=>[k,{hapus:true}]))},'Dibatalkan.'):null):Promise.resolve(true)};
 const pakai=(k,n)=>halaman.produk?.pakaiSub?.(k,n)||0;
 halaman.sub={tanpaMenu:true,judul:'Kolom sub produk',dok:DOK,siap:()=>!!A,tampil:()=>'',async muat(){const r=await fetch('data/sub.json');if(!r.ok)throw 0;A=await r.json()}};
-const rapi=x=>String(x).trim().replace(/\s+/g,' '), pecah=x=>x.split(/[,;\n]/).map(rapi).filter(Boolean);
+const rapi=x=>String(x).trim().replace(/\s+/g,' '), pecah=x=>x.split(/[,;\n]/).map(besar).filter(Boolean);
 // panel di dalam form produk: id = kolom yang diatur, atau 'baru'
 ERP.sub={bisaTambah:()=>data().length<MAKS,
   panel(id){const K=data(),k=K.find(k=>k.id===id)||{nama:'',fungsi:'sub',l:[]},baru=id==='baru',n=baru?0:pakai(id),i=K.indexOf(k);

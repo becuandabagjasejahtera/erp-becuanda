@@ -157,8 +157,10 @@ function catat_(menu, ringkas) {
   if (!ringkas.length) return;
   var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(LOG);
   if (!sh) { sh = ss.insertSheet(LOG, ss.getNumSheets()); sh.appendRow(['Waktu', 'Pengguna', 'Menu', 'Perubahan']); sh.setFrozenRows(1); }
-  var siapa = ''; try { siapa = Session.getActiveUser().getEmail() || Session.getEffectiveUser().getEmail(); } catch (e) { }
-  sh.appendRow([new Date(), siapa || 'Tidak diketahui', menu, aman_(ringkas.slice(0, 20).join('; ') + (ringkas.length > 20 ? '; dan ' + (ringkas.length - 20) + ' lainnya' : ''))]);
+  var siapa = '', sebab = 'Google tidak memberi email';
+  try { siapa = Session.getActiveUser().getEmail(); } catch (e) { sebab = String(e.message || e).slice(0, 160); }
+  if (!siapa) try { siapa = Session.getEffectiveUser().getEmail(); } catch (e) { sebab = String(e.message || e).slice(0, 160); }
+  sh.appendRow([new Date(), siapa || 'Tidak diketahui (' + sebab + ')', menu, aman_(ringkas.slice(0, 20).join('; ') + (ringkas.length > 20 ? '; dan ' + (ringkas.length - 20) + ' lainnya' : ''))]);
 }
 
 // ========== Database Produk ==========
