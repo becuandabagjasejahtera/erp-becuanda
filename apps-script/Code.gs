@@ -689,7 +689,7 @@ function periksaPr_(c) {
 
 // ========== Pembelian: Purchase Order ==========
 // File 05. Purchase Order. Sheet PO: satu baris satu barang. Sheet Jurnal_PO: satu baris satu nomor PO, berisi jumlah diskon, PPN, ongkos kirim, dan total. PPN dan ongkos kirim diisi per barang; diskon per PO, dibagi ke setiap barang menurut nilainya.
-var LEBAR_PO = 17, LEBAR_JPO = 15, STATUS_PO = ['Menunggu', 'Disetujui', 'Ditolak', 'Batal'], AKUN_PO = ['1.1-4-2 | PO Outstanding', '2.1-1-1 | Hutang Dagang'];
+var LEBAR_PO = 17, LEBAR_JPO = 15, STATUS_PO = ['Menunggu', 'Disetujui', 'Ditolak', 'Batal'];
 var JUDUL_PO = ['Nomor PO', 'Tanggal', 'Kode Vendor', 'Nama Vendor', 'Nomor PR', 'Kode Material', 'Nama Material', 'Qty', 'Satuan', 'Harga / Unit', 'Total Pembelian', 'Diskon', 'PPN %', 'PPN', 'Ongkos Kirim', 'Total', 'Status'];
 var JUDUL_JPO = ['Nomor PO', 'Tanggal', 'Kode Vendor', 'Nama Vendor', 'Subtotal', 'Diskon %', 'Diskon', 'PPN', 'Ongkos Kirim', 'Total', 'Jatuh Tempo', 'Catatan', 'Status', 'Akun Debit', 'Akun Kredit'];
 function sheetBerjudul_(ss, nama, judul, file) {
@@ -748,9 +748,9 @@ function simpanPo(isi) {
         while (c.baris.length < c.barang.length) c.baris.push(++d.akhir);
         x = c; ringkas.push((u.buat ? 'Tambah ' : 'Ubah ') + c.nomor + ' (' + c.vendor + ', ' + c.barang.length + ' barang, total ' + hitungPo_(c).total + ')');
       }
-      var h = hitungPo_(x), jalan = x.status === 'Disetujui'; // jurnal baru berlaku setelah PO disetujui
+      var h = hitungPo_(x); // PO belum menjadi jurnal, jadi kolom akun dikosongkan; Hutang Dagang dicatat saat barang diterima (sheet IN)
       x.barang.forEach(function (b, i) { tulis[x.baris[i]] = [aman_(x.nomor), hari(x.tanggal), aman_(x.vk), aman_(x.vendor), aman_(b.pr), aman_(b.kode), aman_(b.nama), b.qty, aman_(b.satuan), b.harga, h.br[i].jml, h.br[i].dis || '', b.ppnp || '', h.br[i].ppn || '', h.br[i].ong || '', h.br[i].total, x.status]; });
-      jurnal[x.bj] = [aman_(x.nomor), hari(x.tanggal), aman_(x.vk), aman_(x.vendor), h.sub, x.dpct || '', h.dis || '', h.ppn || '', h.ong || '', h.total, hari(x.tempo), aman_(x.catatan), x.status, jalan ? aman_(AKUN_PO[0]) : '', jalan ? aman_(AKUN_PO[1]) : ''];
+      jurnal[x.bj] = [aman_(x.nomor), hari(x.tanggal), aman_(x.vk), aman_(x.vendor), h.sub, x.dpct || '', h.dis || '', h.ppn || '', h.ong || '', h.total, hari(x.tempo), aman_(x.catatan), x.status, '', ''];
     });
     tulisPeta_(d.sh, tulis, LEBAR_PO); tulisPeta_(d.sj, jurnal, LEBAR_JPO);
     catat_('Purchase Order', ringkas);
@@ -769,9 +769,9 @@ function periksaPo_(c) {
 }
 
 // ========== Gudang: Barang Masuk ==========
-// File 07. Gudang (Link Data baris "Warehouse"), sheet IN. Satu baris satu barang. Akun debit = akun masuk barang di Database Material dan PPN Masukan, akun kredit = PO Outstanding.
+// File 07. Gudang (Link Data baris "Warehouse"), sheet IN. Satu baris satu barang. Akun debit = akun masuk barang di Database Material dan PPN Masukan, akun kredit = Hutang Dagang.
 // Nilai = harga setelah diskon ditambah ongkos kirim, tanpa PPN; nilai dan PPN dibagi menurut qty yang diterima; penerimaan terakhir menghabiskan sisanya. Yang salah dibatalkan, tidak dihapus.
-var LEBAR_IN = 20, AKUN_PPN = '1.1-6-7 | PPN Masukan', STATUS_IN = ['Diterima', 'Batal'];
+var LEBAR_IN = 20, AKUN_PPN = '1.1-6-7 | PPN Masukan', AKUN_HUTANG = '2.1-1-1 | Hutang Dagang', STATUS_IN = ['Diterima', 'Batal'];
 var JUDUL_IN = ['Nomor PO Receipt', 'Tanggal', 'Nomor PO', 'Kode Vendor', 'Nama Vendor', 'Surat Jalan', 'Penerima', 'Kode Material', 'Nama Material', 'Qty', 'Satuan', 'Harga Pokok / Unit', 'Total Nilai', 'PPN', 'Total', 'Catatan', 'Status', 'Akun Debit', 'Akun PPN', 'Akun Kredit'];
 function bacaMasuk_(ss) {
   var sh = sheetBerjudul_(ss, 'IN', JUDUL_IN, 'Gudang'), tz = ss.getSpreadsheetTimeZone(), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), peta = {}, l = [];
@@ -822,7 +822,7 @@ function simpanMasuk(isi) {
         l.push(c); x = c; ringkas.push('Tambah ' + c.nomor + ' (' + c.po + ', ' + c.vendor + ', ' + c.barang.length + ' barang)');
       }
       var jalan = x.status === 'Diterima';
-      x.barang.forEach(function (b, i) { tulis[x.baris[i]] = [aman_(x.nomor), Utilities.parseDate(x.tanggal, d.tz, 'yyyy-MM-dd'), aman_(x.po), aman_(x.vk), aman_(x.vendor), aman_(x.sj), aman_(x.penerima), aman_(b.kode), aman_(b.nama), b.qty, aman_(b.satuan), Math.round(b.nilai / b.qty * 100) / 100, b.nilai, b.ppn || '', b.nilai + b.ppn, aman_(x.catatan), x.status, jalan ? aman_(b.akun) : '', jalan && b.ppn ? aman_(AKUN_PPN) : '', jalan ? aman_(AKUN_PO[0]) : '']; if (!jalan) b.akun = ''; });
+      x.barang.forEach(function (b, i) { tulis[x.baris[i]] = [aman_(x.nomor), Utilities.parseDate(x.tanggal, d.tz, 'yyyy-MM-dd'), aman_(x.po), aman_(x.vk), aman_(x.vendor), aman_(x.sj), aman_(x.penerima), aman_(b.kode), aman_(b.nama), b.qty, aman_(b.satuan), Math.round(b.nilai / b.qty * 100) / 100, b.nilai, b.ppn || '', b.nilai + b.ppn, aman_(x.catatan), x.status, jalan ? aman_(b.akun) : '', jalan && b.ppn ? aman_(AKUN_PPN) : '', jalan ? aman_(AKUN_HUTANG) : '']; if (!jalan) b.akun = ''; });
     });
     tulisPeta_(d.sh, tulis, LEBAR_IN);
     catat_('Barang Masuk', ringkas);

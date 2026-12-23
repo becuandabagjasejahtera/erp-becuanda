@@ -1,9 +1,9 @@
 // Gudang > Barang Masuk dan Stok. Barang masuk mengacu ke Purchase Order yang sudah disetujui, boleh diterima bertahap.
 // Nilai barang = harga di PO setelah diskon ditambah ongkos kirim, dibagi menurut qty yang diterima. PPN dicatat terpisah ke PPN Masukan,
-// jadi harga pokok tidak memuat PPN, dan setelah semua barang diterima PO Outstanding habis. Penerimaan yang salah dibatalkan, tidak dihapus.
+// jadi harga pokok tidak memuat PPN, dan setelah semua barang diterima jumlahnya sama dengan total PO. Hutang Dagang muncul di sini, bukan saat PO disetujui. Penerimaan yang salah dibatalkan, tidak dihapus.
 {
 const{$,esc,N,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,csv}=ERP;
-const DOK='gudang/masuk', PER=60, STATUS={Diterima:'hijau',Batal:'abu'}, KREDIT='1.1-4-2 | PO Outstanding', PPN='1.1-6-7 | PPN Masukan';
+const DOK='gudang/masuk', PER=60, STATUS={Diterima:'hijau',Batal:'abu'}, KREDIT='2.1-1-1 | Hutang Dagang', PPN='1.1-6-7 | PPN Masukan';
 let A=null, S, ui={cari:'',st:'',hlm:0}, us={cari:'',cek:'',hlm:0};
 const rapi=s=>String(s??'').replace(/\s+/g,' ').trim(), v=i=>rapi($(i).value), salah=t=>{$('salah').textContent=t}, kunci=n=>'m'+n, f3=new Intl.NumberFormat('id-ID',{maximumFractionDigits:3}), Q=x=>f3.format(x), b3=x=>Math.round(x*1000)/1000, rp=x=>(x<0?'-':'')+'Rp'+N(Math.abs(x)), dua=n=>String(n).padStart(2,'0');
 const tgl=s=>s?s.split('-').reverse().join('/'):'', kini=()=>{const d=new Date();return`${d.getFullYear()}-${dua(d.getMonth()+1)}-${dua(d.getDate())}`};
@@ -47,7 +47,7 @@ const status=(n,ke,ok)=>{const x=data().P.get(n);if(!x||x.status===ke)return;con
 aksi['bm-batal']=b=>{if(!bisa())return;const n=b.dataset.k;tutup();status(n,'Batal',`${n} dibatalkan. Stoknya dikurangi lagi.`)};
 aksi['bm-aktif']=b=>{if(!bisa())return;const n=b.dataset.k;tutup();status(n,'Diterima',`${n} diaktifkan lagi.`)};
 const kepala=t=>`<div class="kepala"><h2 id="dj">${t}</h2><button type="button" class="bulat" data-a="tutup" aria-label="Tutup">×</button></div>`, f=(l,x,k='')=>`<label class="f ${k}">${l}${x}</label>`, d=(t,y)=>`<div><dt>${t}</dt><dd>${y||'–'}</dd></div>`;
-// jurnal: satu baris debit per akun masuk, satu baris PPN Masukan, lawannya PO Outstanding
+// jurnal: satu baris debit per akun masuk, satu baris PPN Masukan, lawannya Hutang Dagang
 const jurnal=l=>{const m=new Map();let t=0,p=0;for(const b of l){m.set(b.akun,(m.get(b.akun)||0)+b.nilai);t+=b.nilai+(b.ppn||0);p+=b.ppn||0}if(p)m.set(PPN,(m.get(PPN)||0)+p);return `<table class="jrn"><thead><tr><th>Jurnal</th><th class="r">Debit</th><th class="r">Kredit</th></tr></thead><tbody>${[...m].map(([a,n])=>`<tr><td>${esc(a)||'<span class="neg">Akun masuk belum dipilih</span>'}</td><td class="r">${N(n)}</td><td></td></tr>`).join('')}<tr><td class="kre">${KREDIT}</td><td></td><td class="r">${N(t)}</td></tr></tbody></table>`};
 form.masuklihat={
   isi(F){const x=ambil(F.nomor);return `${kepala(x.nomor)}<dl class="rinci">${d('Status',pill(x.status,STATUS[x.status]||'abu'))}${d('Tanggal',tgl(x.tanggal))}${d('Nomor PO',`<button type="button" class="nmb" data-a="po-lihat" data-k="${x.po}">${x.po}</button>`)}${d('Vendor',esc(x.vendor))}${d('Surat jalan',esc(x.sj))}${d('Penerima',esc(x.penerima))}${x.catatan?d('Catatan',esc(x.catatan)):''}</dl>

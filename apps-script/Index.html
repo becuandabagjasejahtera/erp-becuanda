@@ -392,7 +392,7 @@ aksi['coa-csv']=()=>csv('coa-becuanda.csv',[['Head','Kode','Nama Akun','Nama Aku
 const tulis=(k,isi,ok,undo)=>simpan(DOK,{akun:{[kunci(k)]:isi}},ok,undo);
 const salin=a=>Object.fromEntries(['kode',...KOL,'nonaktif'].map(k=>[k,a[k]??(k==='awal'?0:k==='kasbank'||k==='nonaktif'?false:'')]));
 aksi['coa-aktif']=b=>{if(!bisa())return;const a=S.P.get(b.dataset.k),v=!a.nonaktif;tulis(a.kode,{kode:a.kode,nonaktif:v},v?'Akun dinonaktifkan.':'Akun diaktifkan.',()=>tulis(a.kode,{nonaktif:!v},'Dikembalikan.'))};
-aksi['coa-hapus']=b=>{if(!bisa())return;const a=salin(S.P.get(b.dataset.k)),pk=ERP.akun.dipakai(a.kode);if(['1.1-4-2','1.1-6-7','2.1-1-1'].includes(a.kode))return ERP.pesan(`${a.nama} dipakai jurnal otomatis pembelian dan gudang, jadi tidak bisa dihapus.`);if(pk)return ERP.pesan(`${a.nama} masih dipakai ${N(pk)} barang di Database Material, jadi tidak bisa dihapus.`);tulis(a.kode,{hapus:true},`${a.nama} dihapus.`,()=>tulis(a.kode,{...a,hapus:false},'Akun dikembalikan.'))};
+aksi['coa-hapus']=b=>{if(!bisa())return;const a=salin(S.P.get(b.dataset.k)),pk=ERP.akun.dipakai(a.kode);if(['1.1-6-7','2.1-1-1'].includes(a.kode))return ERP.pesan(`${a.nama} dipakai jurnal otomatis barang masuk, jadi tidak bisa dihapus.`);if(pk)return ERP.pesan(`${a.nama} masih dipakai ${N(pk)} barang di Database Material, jadi tidak bisa dihapus.`);tulis(a.kode,{hapus:true},`${a.nama} dihapus.`,()=>tulis(a.kode,{...a,hapus:false},'Akun dikembalikan.'))};
 function kodeBaru(ind){const p=S.P.get(ind);if(!p)return'';if(ind.length===1){const n=Math.max(0,...S.akun.filter(a=>a.kode.startsWith(ind+'.')).map(a=>+a.kode.slice(2).split('-')[0]||0));return `${ind}.${n+1}-`+(p.anak.some(a=>a.kode.endsWith('-'))?'':'1')}
   const aw=ind.endsWith('-')?ind:ind+'-',n=S.akun.filter(a=>a.kode!==ind&&a.kode.startsWith(aw)).map(a=>+a.kode.slice(aw.length).split('-')[0]||0).filter(x=>x<99);let i=Math.max(0,...n)+1;while(S.P.has(aw+i))i++;return aw+i}
 const pindah=x=>{const n=$('i-nama')?.value||st.F?.nama||'';bukaForm('akun',{...x,nama:n,nilai:n?{'i-nama':n}:{}});const L=[...$('form').querySelectorAll('.langkah')];if($('i-nama'))$('i-nama').focus();else L.at(-1)?.querySelector('button')?.focus()};
@@ -1193,7 +1193,7 @@ aksi['po-pdf']=async b=>{const x=(S??=data()).P.get(b.dataset.k),vd=vendorDaftar
 <script>
 {
 const{$,esc,N,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,csv}=ERP;
-const DOK='gudang/masuk', PER=60, STATUS={Diterima:'hijau',Batal:'abu'}, KREDIT='1.1-4-2 | PO Outstanding', PPN='1.1-6-7 | PPN Masukan';
+const DOK='gudang/masuk', PER=60, STATUS={Diterima:'hijau',Batal:'abu'}, KREDIT='2.1-1-1 | Hutang Dagang', PPN='1.1-6-7 | PPN Masukan';
 let A=null, S, ui={cari:'',st:'',hlm:0}, us={cari:'',cek:'',hlm:0};
 const rapi=s=>String(s??'').replace(/\s+/g,' ').trim(), v=i=>rapi($(i).value), salah=t=>{$('salah').textContent=t}, kunci=n=>'m'+n, f3=new Intl.NumberFormat('id-ID',{maximumFractionDigits:3}), Q=x=>f3.format(x), b3=x=>Math.round(x*1000)/1000, rp=x=>(x<0?'-':'')+'Rp'+N(Math.abs(x)), dua=n=>String(n).padStart(2,'0');
 const tgl=s=>s?s.split('-').reverse().join('/'):'', kini=()=>{const d=new Date();return`${d.getFullYear()}-${dua(d.getMonth()+1)}-${dua(d.getDate())}`};
