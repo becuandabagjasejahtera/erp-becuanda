@@ -33,7 +33,7 @@ Setiap perubahan di `apps-script/` pada branch `main` dikirim otomatis ke Apps S
 Cara manual: tempel ulang file yang berubah, lalu **Deploy > Manage deployments > Edit > New version > Deploy**. URL tetap sama.
 
 ## Dua alamat
-- `index.html`: versi GitHub Pages, alamat utama. Login dengan akun Google (`src/js/masuk.js`), lalu memanggil `apps-script/Code.gs` lewat Apps Script API.
+- `index.html`: versi GitHub Pages, alamat utama. Masuk dengan username dan password (`src/js/masuk.js`). Perintahnya diterima `doPost` di `apps-script/Code.gs`, pada deployment yang dijalankan atas nama pemilik (`ANONIM = true` di `Mode.gs`, diatur oleh workflow). Akun Google hanya diminta saat pemilik mengatur password Superadmin.
 - Link Apps Script: versi lama, tetap dikirim otomatis setiap ada perubahan.
 
 Keduanya dibuat oleh `python3 build.py` dari `src/`, dan datanya sama-sama di Google Sheets. Repo ini tidak menyimpan data maupun Client secret.

@@ -14,7 +14,12 @@ let rantai=Promise.resolve();const kirim=(k,isi)=>rantai=rantai.catch(()=>{}).th
 const cepat=(k,isi)=>{const t={isi},l=TUNDA[k]??=[];l.push(t);kabari(k);const lepas=()=>l.splice(l.indexOf(t),1);
   return kirim(k,isi).then(s=>{lepas();return terima(k,s)},async e=>{lepas();kabari(k);try{const s=await aman('muat'+M[k]);await terima(k,s)}catch{}throw e})};
 addEventListener('beforeunload',e=>{if(Object.values(TUNDA).some(l=>l.length)){e.preventDefault();e.returnValue=''}});
-const asli=globalThis.fetch;globalThis.fetch=async(u,...x)=>{const k=/^data\/(\w+)\.json$/.exec(u)?.[1];if(!M[k])return asli(u,...x);if(dataAkun&&!dataAkun.has(k))throw{code:'izin',pesan:'Akun ini tidak punya akses ke data ini.'};if(!data[k]){data[k]=JSON.parse(await aman('muat'+M[k]));kapan[k]=Date.now()}return{ok:true,json:async()=>data[k]}};
+// data yang diminta bersamaan dikirim dalam beberapa rombongan, supaya permintaan yang berjalan serentak sedikit
+const ROMBONG=[['coa','proses','sub','produk'],['customer','vendor','material'],['pr','po','so'],['masuk','keluar','retur','kas'],['kodepos']];let antri=null;
+const berangkat=()=>{const q=antri;antri=null;for(const g of ROMBONG){const l=g.filter(k=>q.has(k));if(!l.length)continue;const jawab=(k,r)=>q.get(k).forEach(([ok,g])=>r&&'ok'in r?ok(r.ok):g(r?.err?{code:'gsheet',pesan:String(r.err).replace(/^(Exception|Error):\s*/,'')}:r));
+  if(l.length===1)aman('muat'+M[l[0]]).then(s=>jawab(l[0],{ok:s}),e=>jawab(l[0],e));else aman('muatBanyak',l).then(s=>{const o=JSON.parse(s);for(const k of l)jawab(k,o[k])},e=>{for(const k of l)jawab(k,e)})}};
+const ambil=k=>new Promise((ok,g)=>{if(!antri){antri=new Map();setTimeout(berangkat,0)}antri.set(k,[...(antri.get(k)||[]),[ok,g]])});
+const asli=globalThis.fetch;globalThis.fetch=async(u,...x)=>{const k=/^data\/(\w+)\.json$/.exec(u)?.[1];if(!M[k])return asli(u,...x);if(dataAkun&&!dataAkun.has(k))throw{code:'izin',pesan:'Akun ini tidak punya akses ke data ini.'};if(!data[k]){data[k]=JSON.parse(await ambil(k));kapan[k]=Date.now()}return{ok:true,json:async()=>data[k]}};
 const dok=p=>{const k=p.split('/')[1],tulis=async isi=>terima(k,await kirim(k,isi));return{get:async()=>potret(k),onSnapshot:f=>{(dengar[k]??=[]).push(f);setTimeout(()=>f(potret(k)),0)},update:tulis,set:tulis,...(k==='sub'?{}:{cepat:isi=>cepat(k,isi)})}};
 const unduh={async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}};
 globalThis.claude={use:async k=>k==='db'?{doc:dok}:k==='downloads'?unduh:null};

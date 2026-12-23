@@ -16,8 +16,8 @@ concurrency:
   group: kirim-apps-script
 
 env:
-  # deployment untuk web GitHub: dijalankan atas nama pemilik, dijaga username dan password. Kosong = dibuat baru, ID-nya muncul di log.
-  WEB_ID: ''
+  # deployment untuk web GitHub: dijalankan atas nama pemilik, dijaga username dan password.
+  WEB_ID: AKfycbyojvrK_sgqDr4Vx7L0dSmpmq34b2bH50cCD_cixOkV66Uxc4KdtssXJqzbG4FBAmRq5w
   DEPLOYMENT_ID: AKfycbxAR-Mo_tnA347L7a49XVEGA40fHF_6weGaMKrQ53PVSrV9mSW-KRdKan68lcUHr0XR4Q
 
 jobs:
@@ -65,7 +65,7 @@ jobs:
           cp apps-script/appsscript.json /tmp/manifest.json; cp apps-script/Mode.gs /tmp/Mode.gs
           node -e 'const fs=require("fs"),f="apps-script/appsscript.json",m=JSON.parse(fs.readFileSync(f));m.webapp={executeAs:"USER_DEPLOYING",access:"ANYONE_ANONYMOUS"};delete m.executionApi;fs.writeFileSync(f,JSON.stringify(m));const g="apps-script/Mode.gs",t=fs.readFileSync(g,"utf8"),b=t.replace("ANONIM = false","ANONIM = true");if(b===t)throw Error("Mode.gs");fs.writeFileSync(g,b)'
           clasp push --force
-          if [ -n "$WEB_ID" ]; then clasp update-deployment "$WEB_ID" --description "Web ${GITHUB_SHA::7}"; else clasp create-deployment --description "Web ${GITHUB_SHA::7}"; fi
+          clasp update-deployment "$WEB_ID" --description "Web ${GITHUB_SHA::7}"
           # 2. versi untuk link Apps Script dan pengaturan Superadmin (login Google)
           cp /tmp/manifest.json apps-script/appsscript.json; cp /tmp/Mode.gs apps-script/Mode.gs
           clasp push --force

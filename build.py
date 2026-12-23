@@ -13,7 +13,7 @@ def js(m):
     return '<script>\n' + t + '\n</script>'
 h = re.sub(r'<script src="(js/[^"]+)"></script>', js, h)
 (R / 'apps-script/Index.html').write_text(h); print('apps-script/Index.html', len(h))
-# versi web di GitHub Pages: isinya sama, ditambah login Google (src/js/masuk.js)
+# versi web di GitHub Pages: isinya sama, ditambah penghubung ke server (src/js/masuk.js)
 w = h.replace('<script>\n', js(re.match(r'(.*)', 'js/masuk.js')) + '\n<script>\n', 1)
 assert w.count('</head>') == 1
 w = w.replace('</head>', '<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex">\n</head>')

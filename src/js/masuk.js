@@ -1,29 +1,29 @@
-// Hanya untuk versi web di GitHub Pages: masuk dengan akun Google, lalu memanggil fungsi di apps-script/Code.gs lewat Apps Script API.
-// Tidak ada data atau kunci rahasia di sini. Client ID memang bersifat publik; data hanya terbuka untuk akun yang punya akses ke file di Drive.
+// Hanya untuk versi web di GitHub Pages: meneruskan perintah ke apps-script/Code.gs. Karyawan cukup username dan password, tanpa akun Google.
+// Tidak ada data atau kunci rahasia di sini. Setiap perintah diperiksa di server: tanpa sesi username yang sah, tidak ada data yang keluar.
+// Akun Google hanya diminta saat pemilik mengatur password Superadmin.
 (()=>{
-const CLIENT='71106138454-f4dnpneun4hnt2neq7fpqqeslkr0plos.apps.googleusercontent.com', DEPLOY='AKfycbxAR-Mo_tnA347L7a49XVEGA40fHF_6weGaMKrQ53PVSrV9mSW-KRdKan68lcUHr0XR4Q', SCOPE='https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email', SIMPAN='erp-sesi';
+const WEB='https://script.google.com/macros/s/AKfycbyojvrK_sgqDr4Vx7L0dSmpmq34b2bH50cCD_cixOkV66Uxc4KdtssXJqzbG4FBAmRq5w/exec';
+const CLIENT='71106138454-f4dnpneun4hnt2neq7fpqqeslkr0plos.apps.googleusercontent.com', DEPLOY='AKfycbxAR-Mo_tnA347L7a49XVEGA40fHF_6weGaMKrQ53PVSrV9mSW-KRdKan68lcUHr0XR4Q', SCOPE='https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email';
 if(top!==self){document.documentElement.innerHTML='';throw Error('bingkai')}
-let sesi=null, janji=null, klien=null;try{sesi=JSON.parse(sessionStorage.getItem(SIMPAN))}catch{}
-const ingat=s=>{sesi=s;try{s?sessionStorage.setItem(SIMPAN,JSON.stringify(s)):sessionStorage.removeItem(SIMPAN)}catch{}}, sah=()=>sesi&&sesi.habis>Date.now()+60000, email=()=>{try{return localStorage.getItem('erp-email')||''}catch{return''}};
-const pustaka=new Promise((ok,g)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=ok;s.onerror=()=>g(Error('gsi'));document.head.append(s)});pustaka.catch(()=>{});
-const kotak=document.createElement('dialog');kotak.id='masuk';kotak.setAttribute('aria-labelledby','msk-j');
-kotak.innerHTML='<h2 id="msk-j">Sambungkan akun Google</h2><p id="msk-k"></p><button type="button" class="u" id="msk-b">Masuk dengan Google</button><p class="salah" id="msk-s" role="alert"></p>';document.body.append(kotak);kotak.addEventListener('cancel',e=>e.preventDefault());
-const el=i=>document.getElementById(i), salah=t=>{el('msk-s').textContent=t;el('msk-b').disabled=false};
-function token(){if(sah())return Promise.resolve(sesi.token);return janji??=new Promise(ok=>{
-  el('msk-k').textContent=sesi?'Sesi Anda sudah habis. Masuk lagi untuk melanjutkan, isian yang sedang terbuka tidak hilang.':'Datanya tersimpan di Google Sheets. Pilih akun Google yang sudah diberi akses, sekali saja untuk setiap sesi.';el('msk-s').textContent='';el('msk-b').disabled=false;if(!kotak.open)kotak.showModal();
-  const terima=r=>{if(r.error)return salah(r.error==='access_denied'?'Akses tidak diberikan. Pastikan akun ini sudah didaftarkan, lalu setujui izinnya.':'Gagal masuk ('+r.error+'). Coba lagi.');if(!google.accounts.oauth2.hasGrantedAllScopes(r,...SCOPE.split(' ')))return salah('Izin ke Google Sheets belum dicentang. Masuk lagi, lalu centang semua izin.');
-    ingat({token:r.access_token,habis:Date.now()+r.expires_in*1000});kotak.close();janji=null;ok(sesi.token);siapa()};
-  el('msk-b').onclick=()=>{el('msk-s').textContent='';el('msk-b').disabled=true;const buka=()=>{klien=google.accounts.oauth2.initTokenClient({client_id:CLIENT,scope:SCOPE,login_hint:email(),callback:terima,error_callback:e=>salah(e.type==='popup_failed_to_open'?'Jendela login diblokir browser. Izinkan pop-up untuk halaman ini, lalu coba lagi.':'Jendela login tertutup sebelum selesai. Coba lagi.')});klien.requestAccessToken({prompt:''})};
-    globalThis.google?.accounts?buka():pustaka.then(buka,()=>salah('Halaman login Google tidak bisa dimuat. Periksa koneksi, lalu muat ulang.'))}})}
-async function siapa(){try{const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{authorization:'Bearer '+sesi.token}}),x=await r.json();if(!x.email)return;try{localStorage.setItem('erp-email',x.email)}catch{}tampil(x.email)}catch{}}
-function tampil(e){let d=el('akun-saya');if(!d){d=document.createElement('div');d.id='akun-saya';el('nav').after(d)}d.replaceChildren(Object.assign(document.createElement('span'),{textContent:e}),Object.assign(document.createElement('button'),{type:'button',className:'l',textContent:'Ganti akun Google',onclick:()=>{const t=sesi?.token;ingat(null);try{localStorage.removeItem('erp-email');sessionStorage.removeItem(SIMPAN)}catch{}const muat=()=>location.reload();t&&globalThis.google?.accounts?google.accounts.oauth2.revoke(t,muat):muat()}}))}
-if(sah())siapa();
-const gagal=(pesan,kode='gsheet')=>({code:kode,pesan});
-globalThis.serverWeb=async(f,...a)=>{for(let ulang=0;;ulang++){const t=await token();let r,x;
-  try{r=await fetch(`https://script.googleapis.com/v1/scripts/${DEPLOY}:run`,{method:'POST',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify({function:f,parameters:a})})}catch{throw gagal('Tidak bisa menghubungi Google. Periksa koneksi internet.')}
-  try{x=await r.json()}catch{x={}}
-  if(r.status===401&&!ulang){ingat({...sesi,habis:0});continue}
-  if(r.status===403||r.status===404){const m=String(x.error?.message||''),sebab=JSON.stringify(x.error?.details||'')+m;   // sebutkan penyebab yang tepat, beserta kode dari Google
-    throw gagal((/SERVICE_DISABLED|has not been used|is disabled/i.test(sebab)?'Google Apps Script API belum aktif di proyek Google Cloud. Klik Enable dulu, lalu tunggu beberapa menit.':/SCOPE_INSUFFICIENT|insufficient authentication scopes/i.test(sebab)?'Izin belum lengkap. Klik Ganti akun Google di kiri bawah, masuk lagi, lalu centang semua izin.':r.status===404?'Alamat program tidak ditemukan oleh Google.':'Apps Script belum tersambung ke proyek 71106138454. Buka Project Settings di Apps Script, lalu Change project.')+` (Google ${r.status}: ${m.slice(0,160)||'tanpa keterangan'})`)}if(r.status===429)throw gagal('Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.');if(!r.ok)throw gagal('Google sedang bermasalah (kode '+r.status+'). Coba lagi sebentar.');
-  if(x.error){const d=x.error.details?.[0]||{};throw gagal(String(d.errorMessage||x.error.message||'Terjadi kesalahan.').replace(/^(Exception|Error):\s*/,''))}return x.response?.result}};
+try{sessionStorage.removeItem('erp-sesi');localStorage.removeItem('erp-email')}catch{}
+const gagal=(pesan,kode='gsheet')=>({code:kode,pesan}), rapi=t=>String(t||'Terjadi kesalahan.').replace(/^(Exception|Error):\s*/,''), tunggu=ms=>new Promise(k=>setTimeout(k,ms));
+// membaca boleh diulang sendiri kalau Google sedang sibuk. Menyimpan tidak, supaya tidak tercatat dua kali
+const lewatWeb=async(f,a)=>{const baca=f==='masukAkun'||f==='panggil'&&/^(muat|saya)/.test(a[1]);for(let n=0;;n++){let x,putus=false;
+  try{const r=await fetch(WEB,{method:'POST',credentials:'omit',headers:{'content-type':'text/plain;charset=utf-8'},body:JSON.stringify({f,a})});x=JSON.parse(await r.text())}catch{x=null;putus=!navigator.onLine}
+  if(x&&'ok'in x)return x.ok;if(x?.err)throw gagal(rapi(x.err));
+  if(baca&&n<3&&!putus){await tunggu(700*2**n+Math.random()*500);continue}
+  throw gagal(baca||f==='pindaiHp'?'Tidak bisa menghubungi server. Periksa koneksi internet, lalu coba lagi.':'Koneksi terputus saat menyimpan. Muat ulang halaman dan periksa apakah datanya sudah masuk, sebelum mengisi lagi.')}};
+
+// ---- akun Google pemilik, hanya untuk mengatur password Superadmin ----
+const el=i=>document.getElementById(i);let pustaka=null;
+const muatPustaka=()=>pustaka??=new Promise((ok,g)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=ok;s.onerror=()=>{pustaka=null;g(Error('gsi'))};document.head.append(s)});
+const token=()=>new Promise((ok,batal)=>{const K=document.createElement('dialog');K.id='masuk';K.setAttribute('aria-labelledby','msk-j');K.innerHTML='<h2 id="msk-j">Buktikan Anda pemiliknya</h2><p>Masuk dengan akun Google pemilik file database. Ini hanya diminta saat mengatur password Superadmin.</p><button type="button" class="u" id="msk-b" disabled>Masuk dengan Google</button><button type="button" class="l" id="msk-x">Batal</button><p class="salah" id="msk-s" role="alert"></p>';document.body.append(K);
+  const salah=t=>{el('msk-s').textContent=t;el('msk-b').disabled=false},tutup=()=>{K.close();K.remove()},mundur=e=>{e?.preventDefault?.();tutup();batal(gagal('Dibatalkan.'))};K.addEventListener('cancel',mundur);el('msk-x').onclick=mundur;K.showModal();
+  const siap=()=>muatPustaka().then(()=>el('msk-b')&&(el('msk-b').disabled=false),()=>el('msk-s')&&salah('Halaman login Google tidak bisa dimuat. Periksa koneksi, lalu coba lagi.'));siap();
+  const terima=r=>{if(r.error)return salah(r.error==='access_denied'?'Akses tidak diberikan.':'Gagal masuk ('+r.error+'). Coba lagi.');if(!google.accounts.oauth2.hasGrantedAllScopes(r,...SCOPE.split(' ')))return salah('Izin ke Google Sheets belum dicentang. Masuk lagi, lalu centang semua izin.');tutup();ok(r.access_token)};
+  el('msk-b').onclick=()=>{el('msk-s').textContent='';if(!globalThis.google?.accounts)return siap();el('msk-b').disabled=true;google.accounts.oauth2.initTokenClient({client_id:CLIENT,scope:SCOPE,callback:terima,error_callback:e=>salah(e.type==='popup_failed_to_open'?'Jendela login diblokir browser. Izinkan pop-up untuk halaman ini, lalu coba lagi.':'Jendela login tertutup sebelum selesai. Coba lagi.')}).requestAccessToken()}});
+const lewatGoogle=async(f,a)=>{const t=await token();let r,x;try{r=await fetch(`https://script.googleapis.com/v1/scripts/${DEPLOY}:run`,{method:'POST',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify({function:f,parameters:a})});x=await r.json()}catch{throw gagal('Tidak bisa menghubungi Google. Periksa koneksi internet.')}
+  if(!r.ok)throw gagal(r.status===403||r.status===404?'Akun Google ini tidak punya akses. Pakai akun pemilik file database.':'Google sedang bermasalah (kode '+r.status+'). Coba lagi sebentar.');
+  if(x.error){const d=x.error.details?.[0]||{};throw gagal(rapi(d.errorMessage||x.error.message))}return x.response?.result};
+globalThis.serverWeb=(f,...a)=>f==='aturSuper'?lewatGoogle(f,a):lewatWeb(f,a);
 })();
