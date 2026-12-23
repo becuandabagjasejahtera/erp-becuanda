@@ -395,3 +395,75 @@ function prosesDiProduk_(baru, tarif) {
   if (baru.length < MAKS_PROSES) sh.hideColumns(KPROSES + baru.length, MAKS_PROSES - baru.length); // kolom cadangan
   if (n) sh.getRange(AWAL, KPROSES, n, MAKS_PROSES).setValues(v.map(function (r) { return asal.map(function (x) { return x >= 0 && r[x] === true; }); }));
 }
+
+// ========== Database Customer ==========
+// A nama, B produk yang dipesan, C channel (daftar pilihan), D tanggal update, E no telepon, F alamat, G kode (rumus dari nomor baris).
+// Kode mengikuti nomor baris, jadi baris yang dihapus dikosongkan saja dan customer baru selalu ditaruh setelah baris terakhir.
+var CUSTOMER = 'Database Customer', CHANNEL = ['Reseller/Agen', 'Reseller Lama', 'Reseller Baru', 'Marketplace', 'End Customer', 'Dropshipper'];
+function muatCustomer() { return JSON.stringify(bacaCustomer_(sheetCustomer_())); }
+function sheetCustomer_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CUSTOMER);
+  if (!sh) throw new Error('Sheet Database Customer tidak ditemukan.');
+  var j = sh.getRange(3, 1, 1, 7).getValues()[0];
+  ['Nama Customer', 'Produk Yang Di Pesan', 'Channel Penjualan', 'Tanggal Update Customer', 'No Telpon Customer', 'Alamat Lengkap Customer', 'Kode Customer'].forEach(function (x, i) { if (teks_(j[i]) !== x) throw new Error('Judul kolom sheet Database Customer berubah. ' + x + ' harus di ' + sh.getRange(3, i + 1).getA1Notation() + '.'); });
+  return sh;
+}
+function channel_(sh) { // ikut daftar pilihan di sel C4
+  try { var a = sh.getRange(AWAL, 3).getDataValidation(), v = a && a.getCriteriaValues()[0]; if (v && v.length && typeof v[0] === 'string') return v.slice(); } catch (e) { }
+  return CHANNEL;
+}
+function kodeCustomer_(no) { return 'CUSTOMER' + ('0000000' + no).slice(-7); }
+function bacaCustomer_(sh) {
+  var tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), l = [];
+  sh.getRange(AWAL, 1, Math.max(1, sh.getLastRow() - AWAL + 1), 7).getValues().forEach(function (r, i) {
+    if (!teks_(r[0])) return;
+    var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(teks_(r[3]));
+    var t = r[3] instanceof Date ? Utilities.formatDate(r[3], tz, 'yyyy-MM-dd') : m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : '';
+    l.push({ no: i + 1, kode: /^CUSTOMER\d+$/.test(teks_(r[6])) ? teks_(r[6]) : kodeCustomer_(i + 1), nama: teks_(r[0]), produk: teks_(r[1]), channel: teks_(r[2]), tanggal: t, telp: teks_(r[4]), alamat: teks_(r[5]) });
+  });
+  return { customer: l, channel: channel_(sh) };
+}
+function simpanCustomer(isi) {
+  return terkunci_(function () {
+    var ubah = JSON.parse(isi).customer || {}, sh = sheetCustomer_(), d = bacaCustomer_(sh), peta = {}, akhir = 0, kena = {}, tambah = [], ringkas = [], tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+    d.customer.forEach(function (c) { peta[c.no] = c; akhir = Math.max(akhir, c.no); });
+    Object.keys(ubah).map(function (k) { return ubah[k]; }).sort(function (a, b) { return a.no - b.no; }).forEach(function (u) {
+      var no = Math.floor(Number(u.no)), lama = peta[no];
+      if (!(no >= 1)) throw new Error('Nomor customer belum benar.');
+      if (u.cek && (!lama || lama.nama !== u.cek)) throw new Error('Data customer baru saja diubah orang lain. Muat ulang halaman, lalu coba lagi.');
+      if (u.hapus) { if (lama) { ringkas.push('Hapus ' + lama.kode + ' ' + lama.nama); delete peta[no]; kena[no] = 1; } return; }
+      if (u.buat && (lama || no > akhir + 1)) { no = akhir + 1; lama = null; }
+      if (!u.buat && !lama) throw new Error('Customer ini sudah dihapus orang lain. Muat ulang halaman.');
+      var c = { no: no, kode: lama ? lama.kode : kodeCustomer_(no) };
+      ['nama', 'produk', 'channel', 'tanggal', 'telp', 'alamat'].forEach(function (k) { c[k] = teks_(u[k] === undefined && lama ? lama[k] : u[k]); });
+      periksaCustomer_(c, d.channel, lama);
+      if (!lama) tambah.push(no);
+      peta[no] = c; kena[no] = 1; akhir = Math.max(akhir, no); ringkas.push((lama ? 'Ubah ' : 'Tambah ') + c.kode + ' ' + c.nama);
+    });
+    var ada = {};
+    Object.keys(peta).forEach(function (no) { var n = peta[no].nama.toLowerCase().replace(/\s+/g, ''); if (ada[n] && (kena[no] || kena[ada[n]])) throw new Error('Nama ' + peta[no].nama + ' sudah dipakai ' + peta[ada[n]].kode + '.'); ada[n] = no; });
+    var no = Object.keys(kena).map(Number); if (!no.length) return JSON.stringify(d);
+    var n = Math.max.apply(null, no), baris = [], tulis = [];
+    for (var i = 1; i <= n; i++) {
+      var c = peta[i], r = ['', '', '', '', '', '']; baris.push(r);
+      if (!kena[i]) continue;
+      if (c) { r[0] = c.nama; r[1] = c.produk; r[2] = c.channel; r[3] = c.tanggal ? Utilities.parseDate(c.tanggal, tz, 'yyyy-MM-dd') : ''; r[4] = c.telp; r[5] = c.alamat; }
+      tulis.push(r);
+    }
+    tulisBlok_(sh, baris, tulis, Infinity, [[1, 6]], 1);
+    if (tambah.length) { // rumus kode sudah ada di sheet; dilengkapi hanya kalau barisnya belum punya
+      var a = Math.min.apply(null, tambah), f = sh.getRange(AWAL + a - 1, 7, Math.max.apply(null, tambah) - a + 1, 1).getFormulas();
+      tambah.forEach(function (x) { if (!f[x - a][0]) sh.getRange(AWAL + x - 1, 7).setFormula('=IF(A' + (AWAL + x - 1) + '="";"";"CUSTOMER"&TEXT(ROW(A' + x + ');"0000000"))'); });
+    }
+    catat_('Database Customer', ringkas);
+    SpreadsheetApp.flush();
+    return JSON.stringify(bacaCustomer_(sh));
+  });
+}
+function periksaCustomer_(c, channel, lama) {
+  var s = 'Customer ' + (c.nama || c.kode) + ': ';
+  if (!c.nama || c.nama.length > 150) throw new Error(s + 'nama kosong atau terlalu panjang.');
+  if (c.channel && channel.indexOf(c.channel) < 0 && !(lama && lama.channel === c.channel)) throw new Error(s + 'channel "' + c.channel + '" tidak ada di daftar pilihan sheet.');
+  if (c.tanggal && !/^\d{4}-\d{2}-\d{2}$/.test(c.tanggal)) throw new Error(s + 'tanggal belum benar.');
+  if (c.telp.length > 40 || c.alamat.length > 500 || c.produk.length > 1000) throw new Error(s + 'telepon, alamat, atau produk terlalu panjang.');
+}
