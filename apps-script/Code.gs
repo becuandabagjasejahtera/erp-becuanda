@@ -414,9 +414,9 @@ var KONTAK = {
   customer: { sheet: 'Database Customer', nama: 'Customer', lebar: 10, kode: 7, blok: [[1, 6], [8, 3]],
     kolom: { nama: 1, produk: 2, channel: 3, tanggal: 4, telp: 5, alamat: 6, prov: 8, kota: 9, pos: 10 },
     judul: { 1: 'Nama Customer', 2: 'Produk Yang Di Pesan', 3: 'Channel Penjualan', 4: 'Tanggal Update Customer', 5: 'No Telpon Customer', 6: 'Alamat Lengkap Customer', 7: 'Kode Customer', 8: 'Provinsi', 9: 'Kota/Kabupaten', 10: 'Kode Pos' } },
-  vendor: { sheet: 'Database Vendor', nama: 'Vendor', lebar: 8, kode: 2, blok: [[1, 1], [3, 1], [6, 3]],
-    kolom: { nama: 1, alamat: 3, prov: 6, kota: 7, pos: 8 },
-    judul: { 1: 'Nama Vendor', 2: 'Kode Vendor', 3: 'Alamat Lengkap Vendor', 6: 'Provinsi', 7: 'Kota/Kabupaten', 8: 'Kode Pos' } }
+  vendor: { sheet: 'Database Vendor', nama: 'Vendor', lebar: 9, kode: 2, blok: [[1, 1], [3, 1], [6, 4]],
+    kolom: { nama: 1, alamat: 3, prov: 6, kota: 7, pos: 8, telp: 9 },
+    judul: { 1: 'Nama Vendor', 2: 'Kode Vendor', 3: 'Alamat Lengkap Vendor', 6: 'Provinsi', 7: 'Kota/Kabupaten', 8: 'Kode Pos', 9: 'No Telpon Vendor' } }
 };
 function muatCustomer() { return muatKontak_('customer'); }
 function muatVendor() { return muatKontak_('vendor'); }
