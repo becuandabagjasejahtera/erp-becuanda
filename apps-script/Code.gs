@@ -960,7 +960,7 @@ function bagiJual_(o, b) { // bagian penjualan untuk jumlah yang keluar sekarang
   b.jb = p(o.jb, o.sb); b.jd = p(o.jd, o.sd); b.jp = p(o.jp, o.sp); o.sudah = tiga_(o.sudah + b.qty); o.sb += b.jb; o.sd += b.jd; o.sp += b.jp;
 }
 /** Pesanan marketplace yang dicatat keluar bersama: digabung per barang. Harganya sudah termasuk PPN 11%, jadi PPN dikeluarkan dari netto. */
-function ambilPasar_(channel, daftar, mat, sebagian) { // sebagian: satu pesanan dari form Barang Keluar, boleh keluar bertahap dan boleh yang masih Perlu Dikirim
+function ambilPasar_(channel, daftar, mat, sebagian, scan) { // sebagian: satu pesanan dari form Barang Keluar, boleh keluar bertahap dan boleh yang masih Perlu Dikirim
   var sh = sheetMp_(fileLuar_('Sales Order')), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), mau = {}, a = 0, z = 0, g = {}, no = [];
   if (!daftar.length || daftar.length > 20000) throw new Error('Tidak ada pesanan yang dipilih.');
   daftar.forEach(function (x) { mau[teks_(x)] = 1; });
@@ -968,7 +968,7 @@ function ambilPasar_(channel, daftar, mat, sebagian) { // sebagian: satu pesanan
   (a ? sh.getRange(AWAL + a - 1, 1, z - a + 1, JUDUL_MP.length).getValues() : []).forEach(function (r, i) {
     var k = teks_(r[0]), kode = teks_(r[7]), m = mat[kode]; if (!mau[k]) return; mau[k] = 2;
     if (teks_(r[20]) && !(sebagian && sebagian(k))) throw new Error('Pesanan ' + k + ' sudah dicatat di ' + teks_(r[20]) + '. Muat ulang halaman.');
-    if (teks_(r[2]) !== channel || (sebagian ? TUNGGU_MP : KIRIM_MP).indexOf(teks_(r[3])) < 0) throw new Error('Status pesanan ' + k + ' sudah berubah. Muat ulang halaman.');
+    if (teks_(r[2]) !== channel || (sebagian || scan ? TUNGGU_MP : KIRIM_MP).indexOf(teks_(r[3])) < 0) throw new Error('Status pesanan ' + k + ' sudah berubah. Muat ulang halaman.');
     if (!m) throw new Error('SKU di pesanan ' + k + ' belum cocok dengan Database Produk.');
     var o = g[kode] = g[kode] || { nama: m.nama, qs: 0, t: 0, d: 0, sudah: 0, sb: 0, sd: 0, sp: 0 };
     o.qs = tiga_(o.qs + (Number(r[9]) || 0) * (m.kv || 1)); o.t += (Number(r[12]) || 0) - (Number(r[13]) || 0); o.d += Number(r[13]) || 0; no.push(a + i);
@@ -995,7 +995,7 @@ function simpanKeluar(isi) {
         c.pasar = ambilPasar_(c.tujuan, [c.order], mat, function () { return L1.length; });
         L1.forEach(function (y) { y.barang.forEach(function (b) { var o = c.pasar.g[b.kode]; if (o) { o.sudah = tiga_(o.sudah + b.qty); o.sb += b.jb; o.sd += b.jd; o.sp += b.jp; } }); });
       } else if (u.pasar) { // barangnya diambil dari pesanan, dari kode barang masuk yang terlama
-        if (!mat) mat = petaMaterial_(); c.pasar = ambilPasar_(c.tujuan, u.pasar, mat); if (c.order !== PASAR + c.tujuan) throw new Error('Channel belum benar.'); c.barang = [];
+        if (!mat) mat = petaMaterial_(); c.pasar = ambilPasar_(c.tujuan, u.pasar, mat, null, u.scan); if (c.order !== PASAR + c.tujuan) throw new Error('Channel belum benar.'); c.barang = [];
         var L = K.lot(), semua = Object.keys(L).map(function (k) { return L[k]; }).filter(function (o) { return o.sisa > 0; }).sort(function (x, y) { return x.tanggal < y.tanggal ? -1 : x.tanggal > y.tanggal ? 1 : x.por < y.por ? -1 : 1; });
         Object.keys(c.pasar.g).forEach(function (k) {
           var q = c.pasar.g[k].qs; semua.forEach(function (o) { if (o.kode === k && q > 0) { var n = Math.min(q, o.sisa); c.barang.push({ kode: k, por: o.por, qty: n }); q = tiga_(q - n); } });
