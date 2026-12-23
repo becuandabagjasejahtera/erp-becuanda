@@ -648,7 +648,7 @@ function simpanPr(isi) {
       }
       if (!u.barang) { // hanya mengganti status
         if (STATUS_PR.indexOf(u.status) < 0) throw new Error('Status belum benar.');
-        if (x.status === 'Disetujui' && u.status !== 'Disetujui') { var po = bacaPo_(sh.getParent()).l.filter(function (p) { return p.status !== 'Batal' && p.barang.some(function (b) { return b.pr === x.nomor; }); })[0]; if (po) throw new Error(x.nomor + ' sudah dibuatkan ' + po.nomor + ', jadi persetujuannya tidak bisa dibatalkan.'); }
+        if (x.status === 'Disetujui' && u.status !== 'Disetujui') { var po = bacaPo_(sh.getParent()).l.filter(function (p) { return (p.status === 'Menunggu' || p.status === 'Disetujui') && p.barang.some(function (b) { return b.pr === x.nomor; }); })[0]; if (po) throw new Error(x.nomor + ' sudah dibuatkan ' + po.nomor + ', jadi persetujuannya tidak bisa dibatalkan.'); }
         x.status = u.status; ringkas.push(x.nomor + ' menjadi ' + u.status);
       } else {
         if (x && !u.buat && x.status === 'Disetujui') throw new Error(x.nomor + ' sudah disetujui, jadi tidak bisa diubah. Batalkan persetujuannya dulu.');
@@ -682,10 +682,10 @@ function periksaPr_(c) {
 }
 
 // ========== Pembelian: Purchase Order ==========
-// File 05. Purchase Order. Sheet PO: satu baris satu barang. Sheet Jurnal_PO: satu baris satu nomor PO, berisi diskon, PPN, ongkos kirim, dan total.
-var LEBAR_PO = 12, LEBAR_JPO = 16, STATUS_PO = ['Dipesan', 'Batal'], AKUN_PO = ['1.1-4-2 | PO Outstanding', '2.1-1-1 | Hutang Dagang'];
-var JUDUL_PO = ['Nomor PO', 'Tanggal', 'Kode Vendor', 'Nama Vendor', 'Nomor PR', 'Kode Material', 'Nama Material', 'Qty', 'Satuan', 'Harga / Unit', 'Total Pembelian', 'Status'];
-var JUDUL_JPO = ['Nomor PO', 'Tanggal', 'Kode Vendor', 'Nama Vendor', 'Subtotal', 'Diskon %', 'Diskon', 'PPN %', 'PPN', 'Ongkos Kirim', 'Total', 'Jatuh Tempo', 'Catatan', 'Status', 'Akun Debit', 'Akun Kredit'];
+// File 05. Purchase Order. Sheet PO: satu baris satu barang. Sheet Jurnal_PO: satu baris satu nomor PO, berisi jumlah diskon, PPN, ongkos kirim, dan total. PPN dan ongkos kirim diisi per barang; diskon per PO, dibagi ke setiap barang menurut nilainya.
+var LEBAR_PO = 17, LEBAR_JPO = 15, STATUS_PO = ['Menunggu', 'Disetujui', 'Ditolak', 'Batal'], AKUN_PO = ['1.1-4-2 | PO Outstanding', '2.1-1-1 | Hutang Dagang'];
+var JUDUL_PO = ['Nomor PO', 'Tanggal', 'Kode Vendor', 'Nama Vendor', 'Nomor PR', 'Kode Material', 'Nama Material', 'Qty', 'Satuan', 'Harga / Unit', 'Total Pembelian', 'Diskon', 'PPN %', 'PPN', 'Ongkos Kirim', 'Total', 'Status'];
+var JUDUL_JPO = ['Nomor PO', 'Tanggal', 'Kode Vendor', 'Nama Vendor', 'Subtotal', 'Diskon %', 'Diskon', 'PPN', 'Ongkos Kirim', 'Total', 'Jatuh Tempo', 'Catatan', 'Status', 'Akun Debit', 'Akun Kredit'];
 function sheetBerjudul_(ss, nama, judul) {
   var sh = ss.getSheetByName(nama); if (!sh) throw new Error('Sheet ' + nama + ' tidak ditemukan di file Purchase Order.');
   var j = sh.getRange(3, 1, 1, judul.length).getValues()[0];
@@ -697,20 +697,21 @@ function bacaPo_(ss) {
   var n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), m = Math.max(0, akhirKolom_(sj, 1) - AWAL + 1);
   (m ? sj.getRange(AWAL, 1, m, LEBAR_JPO).getValues() : []).forEach(function (r, i) {
     var no = teks_(r[0]); if (!no || peta[no]) return;
-    peta[no] = { nomor: no, tanggal: tanggal_(r[1], tz), vk: teks_(r[2]), vendor: teks_(r[3]), dpct: Number(r[5]) || 0, diskon: Number(r[5]) ? 0 : Number(r[6]) || 0, ppnp: Number(r[7]) || 0, ongkir: Number(r[9]) || 0, tempo: tanggal_(r[11], tz), catatan: teks_(r[12]), status: teks_(r[13]) === 'Batal' ? 'Batal' : 'Dipesan', barang: [], baris: [], bj: i + 1 };
+    peta[no] = { nomor: no, tanggal: tanggal_(r[1], tz), vk: teks_(r[2]), vendor: teks_(r[3]), dpct: Number(r[5]) || 0, diskon: Number(r[5]) ? 0 : Number(r[6]) || 0, tempo: tanggal_(r[10], tz), catatan: teks_(r[11]), status: STATUS_PO.indexOf(teks_(r[12])) >= 0 ? teks_(r[12]) : 'Menunggu', barang: [], baris: [], bj: i + 1 };
     l.push(peta[no]);
   });
   (n ? sh.getRange(AWAL, 1, n, LEBAR_PO).getValues() : []).forEach(function (r, i) {
     var x = peta[teks_(r[0])]; if (!x) return;
-    x.barang.push({ pr: teks_(r[4]), kode: teks_(r[5]), nama: teks_(r[6]), qty: Number(r[7]) || 0, satuan: teks_(r[8]), harga: Number(r[9]) || 0 }); x.baris.push(i + 1);
+    x.barang.push({ pr: teks_(r[4]), kode: teks_(r[5]), nama: teks_(r[6]), qty: Number(r[7]) || 0, satuan: teks_(r[8]), harga: Number(r[9]) || 0, ppnp: Number(r[12]) || 0, ongkir: Number(r[14]) || 0 }); x.baris.push(i + 1);
   });
   return { l: l, sh: sh, sj: sj, akhir: n, akhirJ: m, tz: tz };
 }
-function kirimPo_(l) { return JSON.stringify({ po: l.map(function (x) { return { nomor: x.nomor, tanggal: x.tanggal, vk: x.vk, vendor: x.vendor, dpct: x.dpct, diskon: x.diskon, ppnp: x.ppnp, ongkir: x.ongkir, tempo: x.tempo, catatan: x.catatan, status: x.status, barang: x.barang }; }) }); }
+function kirimPo_(l) { return JSON.stringify({ po: l.map(function (x) { return { nomor: x.nomor, tanggal: x.tanggal, vk: x.vk, vendor: x.vendor, dpct: x.dpct, diskon: x.diskon, tempo: x.tempo, catatan: x.catatan, status: x.status, barang: x.barang }; }) }); }
 function muatPo() { return kirimPo_(bacaPo_(fileLuar_('Purchase Order')).l); }
-function hitungPo_(x) { // sama dengan perhitungan di web: PPN dari subtotal setelah diskon, ongkos kirim tidak kena PPN
-  var sub = x.barang.reduce(function (a, b) { return a + Math.round(b.qty * b.harga); }, 0), dis = x.dpct ? Math.round(sub * x.dpct / 100) : Math.round(x.diskon), ppn = Math.round((sub - dis) * x.ppnp / 100), ong = Math.round(x.ongkir);
-  return { sub: sub, dis: dis, ppn: ppn, ong: ong, total: sub - dis + ppn + ong };
+function hitungPo_(x) { // sama dengan perhitungan di web (src/js/po.js)
+  var jml = x.barang.map(function (b) { return Math.round(b.qty * b.harga); }), sub = jml.reduce(function (a, n) { return a + n; }, 0), dis = x.dpct ? Math.round(sub * x.dpct / 100) : Math.round(x.diskon), bagi = 0, ppn = 0, ong = 0;
+  var br = x.barang.map(function (b, i) { var d = i === jml.length - 1 ? dis - bagi : sub ? Math.round(dis * jml[i] / sub) : 0, p = Math.round((jml[i] - d) * b.ppnp / 100), o = Math.round(b.ongkir); bagi += d; ppn += p; ong += o; return { jml: jml[i], dis: d, ppn: p, ong: o, total: jml[i] - d + p + o }; });
+  return { sub: sub, dis: dis, ppn: ppn, ong: ong, total: sub - dis + ppn + ong, br: br };
 }
 function simpanPo(isi) {
   return terkunci_(function () {
@@ -720,14 +721,14 @@ function simpanPo(isi) {
       var u = ubah[k], x = cari(teks_(u.nomor));
       if (!u.buat && !x) throw new Error(u.nomor + ' sudah dihapus orang lain. Muat ulang halaman.');
       if (!u.buat && u.cek && x.status !== u.cek) throw new Error('Status ' + u.nomor + ' baru saja diubah orang lain menjadi ' + x.status + '. Muat ulang halaman.');
-      if (u.hapus) { x.baris.forEach(function (b) { tulis[b] = null; }); jurnal[x.bj] = null; l.splice(l.indexOf(x), 1); ringkas.push('Hapus ' + x.nomor); return; }
+      if (u.hapus) { if (x.status === 'Disetujui') throw new Error(x.nomor + ' sudah disetujui, jadi tidak bisa dihapus.'); x.baris.forEach(function (b) { tulis[b] = null; }); jurnal[x.bj] = null; l.splice(l.indexOf(x), 1); ringkas.push('Hapus ' + x.nomor); return; }
       if (!u.barang) {
         if (STATUS_PO.indexOf(u.status) < 0) throw new Error('Status belum benar.');
         x.status = u.status; ringkas.push(x.nomor + ' menjadi ' + u.status);
       } else {
-        if (x && !u.buat && x.status === 'Batal') throw new Error(x.nomor + ' sudah dibatalkan, jadi tidak bisa diubah.');
-        var c = { nomor: teks_(u.nomor), tanggal: teks_(u.tanggal), vk: teks_(u.vk), vendor: teks_(u.vendor), tempo: teks_(u.tempo), catatan: teks_(u.catatan), dpct: u.dpct || 0, diskon: u.dpct ? 0 : u.diskon || 0, ppnp: u.ppnp || 0, ongkir: u.ongkir || 0, status: 'Dipesan', baris: x && !u.buat ? x.baris : [], bj: x && !u.buat ? x.bj : 0,
-          barang: u.barang.map(function (b) { return { pr: teks_(b.pr), kode: teks_(b.kode), nama: teks_(b.nama), qty: b.qty, satuan: teks_(b.satuan), harga: b.harga }; }) };
+        if (x && !u.buat && (x.status === 'Batal' || x.status === 'Disetujui')) throw new Error(x.nomor + (x.status === 'Batal' ? ' sudah dibatalkan, jadi tidak bisa diubah.' : ' sudah disetujui, jadi tidak bisa diubah. Batalkan persetujuannya dulu.'));
+        var c = { nomor: teks_(u.nomor), tanggal: teks_(u.tanggal), vk: teks_(u.vk), vendor: teks_(u.vendor), tempo: teks_(u.tempo), catatan: teks_(u.catatan), dpct: u.dpct || 0, diskon: u.dpct ? 0 : u.diskon || 0, status: u.status === 'Ditolak' ? 'Ditolak' : 'Menunggu', baris: x && !u.buat ? x.baris : [], bj: x && !u.buat ? x.bj : 0,
+          barang: u.barang.map(function (b) { return { pr: teks_(b.pr), kode: teks_(b.kode), nama: teks_(b.nama), qty: b.qty, satuan: teks_(b.satuan), harga: b.harga, ppnp: b.ppnp || 0, ongkir: b.ongkir || 0 }; }) };
         periksaPo_(c);
         if (!setuju) { setuju = {}; bacaPr_(sheetPr_(ss)).l.forEach(function (p) { if (p.status === 'Disetujui') p.barang.forEach(function (b) { setuju[p.nomor + '|' + b.kode] = 1; }); }); }
         c.barang.forEach(function (b) { if (!setuju[b.pr + '|' + b.kode]) throw new Error(b.nama + ' tidak ada di ' + b.pr + ' yang disetujui. Muat ulang halaman.'); });
@@ -740,9 +741,9 @@ function simpanPo(isi) {
         while (c.baris.length < c.barang.length) c.baris.push(++d.akhir);
         x = c; ringkas.push((u.buat ? 'Tambah ' : 'Ubah ') + c.nomor + ' (' + c.vendor + ', ' + c.barang.length + ' barang, total ' + hitungPo_(c).total + ')');
       }
-      var h = hitungPo_(x), jalan = x.status !== 'Batal';
-      x.barang.forEach(function (b, i) { tulis[x.baris[i]] = [aman_(x.nomor), hari(x.tanggal), aman_(x.vk), aman_(x.vendor), aman_(b.pr), aman_(b.kode), aman_(b.nama), b.qty, aman_(b.satuan), b.harga, Math.round(b.qty * b.harga), x.status]; });
-      jurnal[x.bj] = [aman_(x.nomor), hari(x.tanggal), aman_(x.vk), aman_(x.vendor), h.sub, x.dpct || '', h.dis || '', x.ppnp || '', h.ppn || '', h.ong || '', h.total, hari(x.tempo), aman_(x.catatan), x.status, jalan ? aman_(AKUN_PO[0]) : '', jalan ? aman_(AKUN_PO[1]) : ''];
+      var h = hitungPo_(x), jalan = x.status === 'Disetujui'; // jurnal baru berlaku setelah PO disetujui
+      x.barang.forEach(function (b, i) { tulis[x.baris[i]] = [aman_(x.nomor), hari(x.tanggal), aman_(x.vk), aman_(x.vendor), aman_(b.pr), aman_(b.kode), aman_(b.nama), b.qty, aman_(b.satuan), b.harga, h.br[i].jml, h.br[i].dis || '', b.ppnp || '', h.br[i].ppn || '', h.br[i].ong || '', h.br[i].total, x.status]; });
+      jurnal[x.bj] = [aman_(x.nomor), hari(x.tanggal), aman_(x.vk), aman_(x.vendor), h.sub, x.dpct || '', h.dis || '', h.ppn || '', h.ong || '', h.total, hari(x.tempo), aman_(x.catatan), x.status, jalan ? aman_(AKUN_PO[0]) : '', jalan ? aman_(AKUN_PO[1]) : ''];
     });
     tulisPeta_(d.sh, tulis, LEBAR_PO); tulisPeta_(d.sj, jurnal, LEBAR_JPO);
     catat_('Purchase Order', ringkas);
@@ -755,7 +756,7 @@ function periksaPo_(c) {
   if (!t.test(c.tanggal) || (c.tempo && !t.test(c.tempo))) throw new Error('Tanggal PO belum benar.');
   if (!c.vendor || c.catatan.length > 500) throw new Error('Vendor kosong atau catatan terlalu panjang.');
   if (!c.barang.length || c.barang.length > 300) throw new Error('PO harus berisi 1 sampai 300 barang.');
-  c.barang.forEach(function (b) { if (!b.pr || !b.kode || !b.nama) throw new Error('Barang ' + (b.nama || b.kode) + ' belum lengkap.'); if (!ok(b.qty, 1e9) || !b.qty || !ok(b.harga, 1e12) || !b.harga) throw new Error('Qty dan harga ' + b.nama + ' harus lebih dari 0.'); });
-  if (!ok(c.dpct, 100) || !ok(c.ppnp, 100) || !ok(c.diskon, 1e13) || !ok(c.ongkir, 1e13)) throw new Error('Diskon, PPN, atau ongkos kirim belum benar.');
+  c.barang.forEach(function (b) { if (!b.pr || !b.kode || !b.nama) throw new Error('Barang ' + (b.nama || b.kode) + ' belum lengkap.'); if (!ok(b.qty, 1e9) || !b.qty || !ok(b.harga, 1e12) || !b.harga) throw new Error('Qty dan harga ' + b.nama + ' harus lebih dari 0.'); if (!ok(b.ppnp, 100) || !ok(b.ongkir, 1e13)) throw new Error('PPN atau ongkos kirim ' + b.nama + ' belum benar.'); });
+  if (!ok(c.dpct, 100) || !ok(c.diskon, 1e13)) throw new Error('Diskon belum benar.');
   var h = hitungPo_(c); if (h.dis > h.sub) throw new Error('Diskon lebih besar dari subtotal.');
 }
