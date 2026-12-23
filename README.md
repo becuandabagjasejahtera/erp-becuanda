@@ -1,1 +1,26 @@
-# erp-becuanda
+# ERP BECUANDA
+
+Web ERP dengan Google Sheets sebagai tempat data. Menu yang sudah ada: **Master Data > COA**.
+
+Repo ini hanya menyimpan kode. Data usaha tidak disimpan di sini, tetapi di spreadsheet.
+
+| Folder | Isi |
+|---|---|
+| `src/` | Kode tampilan. Ubah di sini. |
+| `apps-script/Code.gs` | Penghubung ke Google Sheets (baca dan simpan) |
+| `apps-script/Index.html` | Hasil gabungan `src/`. Jangan diubah langsung, jalankan `python3 build.py` |
+
+## Memasang di spreadsheet
+
+1. Buka spreadsheet database ERP, lalu **Extensions > Apps Script**.
+2. Hapus isi `Code.gs` di sana, lalu tempel isi `apps-script/Code.gs`.
+3. Klik **+ > HTML**, beri nama `Index`, lalu ganti isinya dengan isi `apps-script/Index.html`.
+4. Simpan. Klik **Deploy > New deployment > Web app**.
+5. **Execute as**: *User accessing the web app*. **Who has access**: *Anyone with Google account*.
+6. Klik **Deploy**, beri izin, lalu buka URL web app.
+
+Yang bisa membaca dan mengisi hanya akun Google yang diberi akses Editor ke spreadsheet.
+
+## Memperbarui
+
+Tempel ulang file yang berubah, lalu **Deploy > Manage deployments > Edit > New version > Deploy**. URL tetap sama.

@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""Menggabungkan src/ menjadi apps-script/Index.html, satu file yang ditempel ke Apps Script."""
+import re, pathlib
+R = pathlib.Path(__file__).parent; S = R / 'src'
+h = (S / 'index.html').read_text()
+h = h.replace('<link rel="stylesheet" href="css/app.css">', '<style>\n' + (S / 'css/app.css').read_text() + '</style>')
+h = h.replace('<script src="js/inti.js">', '<script src="js/gsheet.js"></script>\n<script src="js/inti.js">')
+h = re.sub(r'<meta name="(claude:search|viewport)"[^>]*>\n', '', h)
+def js(m):
+    t = (S / m[1]).read_text()
+    t = '\n'.join(l for l in t.split('\n') if not l.lstrip().startswith('//'))
+    assert '</script' not in t.lower(), m[1]
+    return '<script>\n' + t + '\n</script>'
+h = re.sub(r'<script src="(js/[^"]+)"></script>', js, h)
+(R / 'apps-script/Index.html').write_text(h); print('apps-script/Index.html', len(h))

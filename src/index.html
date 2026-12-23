@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>ERP BECUANDA</title>
+<meta name="claude:search" content="ERP BECUANDA yang dibangun bertahap dari nol, mulai dari Master Data. Halaman pertama adalah Chart of Accounts (COA): daftar akun bertingkat yang bisa dicari, ditambah, diubah, diimport dari Excel, dan diunduh, beserta daftar akun arus kas. Sidebar putih dengan submenu. Nama lain: bagan akun, daftar akun, aplikasi akuntansi.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head><body>
+<div id="app">
+<aside id="sisi">
+<div class="logo"><span class="lg" aria-hidden="true">B</span><div><b>BECUANDA</b><small>Sistem ERP</small></div></div>
+<nav id="nav" aria-label="Menu utama"></nav>
+</aside>
+<div id="tirai" data-a="sisi"></div>
+<div id="kanan">
+<header><button type="button" id="burger" class="ikon" data-a="sisi" aria-label="Buka menu"></button>
+<div class="jdl"><h1 id="judul">COA</h1><small id="subjudul">Master Data</small></div></header>
+<main id="main"><p class="kosong">Memuat data…</p></main>
+<p id="status" role="status">Memuat data…</p>
+</div></div>
+<dialog id="dlg" aria-labelledby="dj"><form id="form" novalidate></form></dialog>
+<div id="pop" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="js/inti.js"></script>
+<script src="js/impor.js"></script>
+<script src="js/coa.js"></script>
+<script>ERP.mulai()</script>
+</body></html>
