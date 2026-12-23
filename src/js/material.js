@@ -17,7 +17,7 @@ const kodeBaru=(k,l)=>AWALAN[k]?AWALAN[k]+String(Math.max(0,...l.filter(x=>Strin
 const ambil=no=>S.mt.find(x=>x.no===+no), salin=x=>Object.fromEntries(KOL.map(k=>[k,x[k]??'']));
 function hasil(){const s=nk(ui.cari),l=S.l.filter(x=>(!ui.kat||x.kategori===ui.kat)&&(!s||nk([x.kode,lengkap(x),x.warna,x.satuan].join(' ')).includes(s)));if(ui.urut)l.sort((a,b)=>String(a[ui.urut]||'').localeCompare(String(b[ui.urut]||''))*(ui.turun?-1:1));return l}
 const th=(k,t)=>`<th ${ui.urut===k?`aria-sort="${ui.turun?'descending':'ascending'}"`:''}><button type="button" class="ur" id="um-${k}" data-a="mt-urut" data-k="${k}">${t}<i aria-hidden="true">${ui.urut===k?(ui.turun?'↓':'↑'):''}</i></button></th>`;
-halaman.material={judul:'Database Material',dok:DOK,siap:()=>!!A,
+halaman.material={daftar:()=>A?data().l.map(x=>({kode:x.kode,nama:lengkap(x),satuan:x.satuan,kategori:x.kategori})):[],judul:'Database Material',dok:DOK,siap:()=>!!A,
   async muat(){const r=await fetch('data/material.json');if(!r.ok)throw 0;A=await r.json()},
   tampil(){S=data();const jm=S.l.length,alat=`<div class="aksi">${btn('mt-tambah',plus('Material'),'u')}${jm?`<input id="q-mt" type="search" placeholder="Cari nama, kode, warna, atau merk" aria-label="Cari material" value="${esc(ui.cari)}">`:''}${btn('impor',ik('impor')+'Import','','data-k="material"')}${st.dl&&jm?btn('mt-csv',ik('unduh')+'Unduh CSV'):''}</div>`;
     if(!jm)return alat+'<section class="awal"><h2>Belum ada material</h2><p class="mut">Tambah kain, bahan penolong, atau aksesoris lewat tombol Material. Barang di Database Produk masuk ke sini otomatis.</p></section>';

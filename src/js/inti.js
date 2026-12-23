@@ -4,11 +4,11 @@ const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c
 const nf=new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}), N=x=>nf.format(Math.round(x)||0);
 const num=s=>{s=String(s??'').trim();const g=/^\(.*\)$/.test(s)||/^[-−]/.test(s),v=parseFloat(s.replace(/[^\d,]/g,'').replace(',','.'))||0;return g?-v:v};
 const nk=s=>String(s).toLowerCase().replace(/\s+/g,'');
-const IK={master:'M5 4h14v16H5zM8 9h8M8 13h8M8 17h4',plus:'M12 5v14M5 12h14',panah:'M9 6l6 6-6 6',burger:'M4 7h16M4 12h16M4 17h16',unduh:'M12 4v11M7 11l5 5 5-5M5 20h14',impor:'M12 16V5M7 9l5-5 5 5M5 20h14'};
+const IK={master:'M5 4h14v16H5zM8 9h8M8 13h8M8 17h4',plus:'M12 5v14M5 12h14',beli:'M3 5h3l2 10h9l2-7H7M9 19h.01M16 19h.01',panah:'M9 6l6 6-6 6',burger:'M4 7h16M4 12h16M4 17h16',unduh:'M12 4v11M7 11l5 5 5-5M5 20h14',impor:'M12 16V5M7 9l5-5 5 5M5 20h14'};
 const ik=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IK[k]}"/></svg>`;
 // Submenu mengikuti sheet di file 01. Yang belum punya halaman ditandai "Nanti".
-const MENU=[{id:'master',nama:'Master Data',ikon:'master',sub:[['coa','COA'],['proses','Proses Produksi'],['produk','Database Produk'],['customer','Database Customer'],['vendor','Database Vendor'],['material','Database Material'],['karyawan','Database Karyawan'],['harga','Database Harga'],['harga-makloon','Harga Makloon'],['gaji-makloon','Gaji & Makloon']]}];
-const halaman={}, aksi={}, form={}, buka=new Set(['master']);
+const MENU=[{id:'master',nama:'Master Data',ikon:'master',sub:[['coa','COA'],['proses','Proses Produksi'],['produk','Database Produk'],['customer','Database Customer'],['vendor','Database Vendor'],['material','Database Material'],['karyawan','Database Karyawan'],['harga','Database Harga'],['harga-makloon','Harga Makloon'],['gaji-makloon','Gaji & Makloon']]},{id:'beli',nama:'Pembelian',ikon:'beli',sub:[['pr','Purchase Requisition'],['po','Purchase Order'],['masuk','Barang Masuk']]}];
+const halaman={}, aksi={}, form={}, buka=new Set(['master','beli']);
 const st={db:null,dl:null,siap:false,F:null,doc:{},tahan:{},sibuk:0};
 const btn=(a,t,k='',x='')=>`<button type="button" class="${k}" data-a="${a}" ${x}>${t}</button>`, plus=t=>ik('plus')+t, pill=(t,w)=>`<span class="pill t-${w}">${esc(t)}</span>`;
 const hal=()=>{const h=location.hash.slice(1);return halaman[h]&&!halaman[h].tanpaMenu?h:Object.keys(halaman)[0]};

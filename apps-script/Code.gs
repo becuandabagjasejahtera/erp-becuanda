@@ -596,3 +596,82 @@ function simpanMaterial(isi) {
     return kirimMaterial_(l);
   });
 }
+
+// ========== Pembelian: Purchase Requisition ==========
+// Disimpan di file 05. Purchase Order, sheet PR. Alamat filenya dibaca dari sheet Link Data, baris "Purchase Order".
+// Satu baris = satu barang; kolom nomor sampai keperluan dan status diulang di setiap baris PR yang sama.
+var STATUS_PR = ['Menunggu', 'Disetujui', 'Ditolak'], LEBAR_PR = 11;
+function fileLuar_(nama) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Link Data'); if (!sh) throw new Error('Sheet Link Data tidak ditemukan.');
+  var r = sh.getRange(1, 1, 60, 2).getValues().filter(function (r) { return teks_(r[0]).toLowerCase() === nama.toLowerCase(); })[0], m = r && /[-\w]{25,}/.exec(teks_(r[1]));
+  if (!m) throw new Error('Alamat file ' + nama + ' belum diisi di sheet Link Data.');
+  try { return SpreadsheetApp.openById(m[0]); } catch (e) { throw new Error('File ' + nama + ' tidak bisa dibuka. Pastikan akun ini punya akses Editor ke file itu.'); }
+}
+function sheetPr_() {
+  var sh = fileLuar_('Purchase Order').getSheetByName('PR'); if (!sh) throw new Error('Sheet PR tidak ditemukan di file Purchase Order.');
+  var j = sh.getRange(3, 1, 1, LEBAR_PR).getValues()[0];
+  ['Nomor PR', 'Tanggal', 'Diminta Oleh', 'Dibutuhkan Tanggal', 'Keperluan', 'Kode Material', 'Nama Material', 'Qty', 'Satuan', 'Keterangan', 'Status'].forEach(function (x, i) { if (teks_(j[i]) !== x) throw new Error('Judul kolom sheet PR berubah. ' + x + ' harus di ' + sh.getRange(3, i + 1).getA1Notation() + '.'); });
+  return sh;
+}
+function bacaPr_(sh) {
+  var tz = sh.getParent().getSpreadsheetTimeZone(), n = akhirKolom_(sh, 1) - AWAL + 1, peta = {}, l = [];
+  (n < 1 ? [] : sh.getRange(AWAL, 1, n, LEBAR_PR).getValues()).forEach(function (r, i) {
+    var no = teks_(r[0]); if (!no) return;
+    if (!peta[no]) { peta[no] = { nomor: no, tanggal: tanggal_(r[1], tz), oleh: teks_(r[2]), butuh: tanggal_(r[3], tz), perlu: teks_(r[4]), status: STATUS_PR.indexOf(teks_(r[10])) >= 0 ? teks_(r[10]) : 'Menunggu', barang: [], baris: [] }; l.push(peta[no]); }
+    peta[no].barang.push({ kode: teks_(r[5]), nama: teks_(r[6]), qty: Number(r[7]) || 0, satuan: teks_(r[8]), ket: teks_(r[9]) }); peta[no].baris.push(i + 1);
+  });
+  return { l: l, akhir: Math.max(0, n), tz: tz };
+}
+function kirimPr_(l) { return JSON.stringify({ pr: l.map(function (x) { return { nomor: x.nomor, tanggal: x.tanggal, oleh: x.oleh, butuh: x.butuh, perlu: x.perlu, status: x.status, barang: x.barang }; }) }); }
+function muatPr() { return kirimPr_(bacaPr_(sheetPr_()).l); }
+function simpanPr(isi) {
+  return terkunci_(function () {
+    var ubah = JSON.parse(isi).pr || {}, sh = sheetPr_(), d = bacaPr_(sh), l = d.l, ringkas = [], tulis = {};
+    var cari = function (n) { return l.filter(function (x) { return x.nomor === n; })[0]; };
+    Object.keys(ubah).forEach(function (k) {
+      var u = ubah[k], x = cari(teks_(u.nomor));
+      if (!u.buat && !x) throw new Error('Permintaan ' + u.nomor + ' sudah dihapus orang lain. Muat ulang halaman.');
+      if (!u.buat && u.cek && x.status !== u.cek) throw new Error('Status ' + u.nomor + ' baru saja diubah orang lain menjadi ' + x.status + '. Muat ulang halaman.');
+      if (u.hapus) {
+        if (x.status === 'Disetujui') throw new Error(x.nomor + ' sudah disetujui, jadi tidak bisa dihapus.');
+        x.baris.forEach(function (b) { tulis[b] = null; }); l.splice(l.indexOf(x), 1); ringkas.push('Hapus ' + x.nomor); return;
+      }
+      if (!u.barang) { // hanya mengganti status
+        if (STATUS_PR.indexOf(u.status) < 0) throw new Error('Status belum benar.');
+        x.status = u.status; ringkas.push(x.nomor + ' menjadi ' + u.status);
+      } else {
+        if (x && !u.buat && x.status === 'Disetujui') throw new Error(x.nomor + ' sudah disetujui, jadi tidak bisa diubah. Batalkan persetujuannya dulu.');
+        var c = { nomor: teks_(u.nomor), tanggal: teks_(u.tanggal), oleh: teks_(u.oleh), butuh: teks_(u.butuh), perlu: teks_(u.perlu), status: u.status === 'Ditolak' ? 'Ditolak' : 'Menunggu', baris: x && !u.buat ? x.baris : [],
+          barang: u.barang.map(function (b) { return { kode: teks_(b.kode), nama: teks_(b.nama), qty: b.qty, satuan: teks_(b.satuan), ket: teks_(b.ket) }; }) };
+        periksaPr_(c);
+        if (u.buat) {
+          var awalan = 'PR' + c.tanggal.replace(/-/g, '');
+          if (!/^PR\d{16}$/.test(c.nomor) || c.nomor.indexOf(awalan) !== 0 || x) { var akhir = 0; l.forEach(function (y) { if (y.nomor.indexOf(awalan) === 0) akhir = Math.max(akhir, Number(y.nomor.slice(10)) || 0); }); c.nomor = awalan + ('0000000' + (akhir + 1)).slice(-8); }
+          l.push(c);
+        } else l[l.indexOf(x)] = c;
+        while (c.baris.length > c.barang.length) tulis[c.baris.pop()] = null;
+        while (c.baris.length < c.barang.length) c.baris.push(++d.akhir);
+        x = c; ringkas.push((u.buat ? 'Tambah ' : 'Ubah ') + c.nomor + ' (' + c.oleh + ', ' + c.barang.length + ' barang)');
+      }
+      var hari = function (t) { return t ? Utilities.parseDate(t, d.tz, 'yyyy-MM-dd') : ''; };
+      x.barang.forEach(function (b, i) { tulis[x.baris[i]] = [aman_(x.nomor), hari(x.tanggal), aman_(x.oleh), hari(x.butuh), aman_(x.perlu), aman_(b.kode), aman_(b.nama), b.qty, aman_(b.satuan), aman_(b.ket), x.status]; });
+    });
+    var no = Object.keys(tulis).map(Number).sort(function (a, b) { return a - b; }), kosong = ['', '', '', '', '', '', '', '', '', '', ''];
+    if (no.length) siapkan_(sh, no[no.length - 1]);
+    for (var a = 0; a < no.length;) {
+      var b = a; while (b + 1 < no.length && no[b + 1] === no[b] + 1) b++;
+      sh.getRange(AWAL + no[a] - 1, 1, b - a + 1, LEBAR_PR).setValues(no.slice(a, b + 1).map(function (n) { return tulis[n] || kosong; }));
+      a = b + 1;
+    }
+    catat_('Purchase Requisition', ringkas);
+    SpreadsheetApp.flush();
+    return kirimPr_(l);
+  });
+}
+function periksaPr_(c) {
+  var t = /^\d{4}-\d{2}-\d{2}$/;
+  if (!t.test(c.tanggal) || (c.butuh && !t.test(c.butuh))) throw new Error('Tanggal permintaan belum benar.');
+  if (!c.oleh || c.oleh.length > 80 || c.perlu.length > 200) throw new Error('Nama peminta kosong atau isian terlalu panjang.');
+  if (!c.barang.length || c.barang.length > 200) throw new Error('Permintaan harus berisi 1 sampai 200 barang.');
+  c.barang.forEach(function (b) { if (!b.kode || !b.nama || b.ket.length > 200) throw new Error('Barang ' + (b.nama || b.kode) + ' belum lengkap.'); if (typeof b.qty !== 'number' || !isFinite(b.qty) || b.qty <= 0) throw new Error('Qty ' + b.nama + ' harus lebih dari 0.'); });
+}
