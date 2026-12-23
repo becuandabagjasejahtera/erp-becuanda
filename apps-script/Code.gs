@@ -813,6 +813,7 @@ function simpanMasuk(isi) {
       } else {
         var c = { nomor: teks_(u.nomor), tanggal: teks_(u.tanggal), po: teks_(u.po), sj: teks_(u.sj), penerima: teks_(u.penerima), catatan: teks_(u.catatan), status: 'Diterima', baris: [], barang: (u.barang || []).map(function (b) { return { kode: teks_(b.kode), qty: b.qty }; }) }, ada = {};
         if (!/^\d{4}-\d{2}-\d{2}$/.test(c.tanggal)) throw new Error('Tanggal diterima belum benar.');
+        if (!c.sj) throw new Error('Nomor surat jalan harus diisi.');
         if (!c.penerima || c.penerima.length > 80 || c.sj.length > 80 || c.catatan.length > 500) throw new Error('Nama penerima kosong atau isian terlalu panjang.');
         if (!c.barang.length || c.barang.length > 300) throw new Error('Isi jumlah barang yang diterima.');
         c.barang.forEach(function (b) { if (typeof b.qty !== 'number' || !isFinite(b.qty) || b.qty <= 0 || ada[b.kode]) throw new Error('Jumlah ' + b.kode + ' belum benar.'); ada[b.kode] = 1; b.qty = tiga_(b.qty); });
