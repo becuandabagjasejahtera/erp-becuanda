@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Menggabungkan src/ menjadi apps-script/Index.html, satu file yang ditempel ke Apps Script."""
-import re, pathlib
+"""Menggabungkan src/ menjadi apps-script/Index.html dan halaman web setiap PT (daftarnya di pt.json).
+`build.py --skrip <kode>` hanya membuat apps-script/Index.html untuk PT itu, dipakai workflow saat mengirim."""
+import re, sys, json, pathlib
 R = pathlib.Path(__file__).parent; S = R / 'src'
 h = (S / 'index.html').read_text()
 h = h.replace('<link rel="stylesheet" href="css/app.css">', '<style>\n' + (S / 'css/app.css').read_text() + '</style>')
@@ -12,9 +13,24 @@ def js(m):
     assert '</script' not in t.lower(), m[1]
     return '<script>\n' + t + '\n</script>'
 h = re.sub(r'<script src="(js/[^"]+)"></script>', js, h)
+DAFTAR = json.loads((R / 'pt.json').read_text())
+assert all(re.fullmatch(r'[a-z][a-z0-9-]{1,30}', p['kode']) and p['kode'] not in ('src', 'web', 'kasir', 'alat', 'apps-script') for p in DAFTAR) and len({p['kode'] for p in DAFTAR}) == len(DAFTAR)
+def untuk(t, p):  # halaman yang sama, dengan penunjuk server PT itu di paling depan
+    x = json.dumps({k: p[k] for k in ('kode', 'web', 'link')})
+    return t.replace('<script>\n', '<script>\nglobalThis.PT=' + x + ';\n</script>\n' + js(re.match(r'(.*)', 'js/pt.js')) + '\n<script>\n', 1)
+if sys.argv[1:2] == ['--skrip']:
+    (R / 'apps-script/Index.html').write_text(untuk(h, next(p for p in DAFTAR if p['kode'] == sys.argv[2]))); sys.exit()
 (R / 'apps-script/Index.html').write_text(h); print('apps-script/Index.html', len(h))
 # versi web di GitHub Pages: isinya sama, ditambah penghubung ke server (src/js/masuk.js)
 w = h.replace('<script>\n', js(re.match(r'(.*)', 'js/masuk.js')) + '\n<script>\n', 1)
 assert w.count('</head>') == 1
 w = w.replace('</head>', '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<link rel="manifest" href="kasir/manifest.json">\n<link rel="apple-touch-icon" href="kasir/ikon-192.png">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="robots" content="noindex">\n</head>')
 (R / 'index.html').write_text(w); print('index.html', len(w))
+# PT lain: <kode>/index.html, dibuat dari halaman yang sama
+for p in DAFTAR:
+    if not p['web']: continue
+    d = R / p['kode']; d.mkdir(exist_ok=True)
+    t = untuk(w, p).replace('href="kasir/manifest.json"', 'href="manifest.json"').replace('href="kasir/', 'href="../kasir/')
+    m = json.loads((R / 'kasir/manifest.json').read_text()); m.update(name='Kasir ' + p['nama'], start_url='./?pos', scope='./')
+    for i in m['icons']: i['src'] = '../kasir/' + i['src']
+    (d / 'manifest.json').write_text(json.dumps(m, ensure_ascii=False)); (d / 'index.html').write_text(t); print(p['kode'] + '/index.html', len(t))

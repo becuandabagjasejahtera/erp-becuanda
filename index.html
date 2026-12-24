@@ -357,7 +357,7 @@ nav em+.pan{margin-left:6px}
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 (()=>{
-const WEB='https://script.google.com/macros/s/AKfycbyojvrK_sgqDr4Vx7L0dSmpmq34b2bH50cCD_cixOkV66Uxc4KdtssXJqzbG4FBAmRq5w/exec';
+const WEB=`https://script.google.com/macros/s/${globalThis.PT?PT.web:'AKfycbyojvrK_sgqDr4Vx7L0dSmpmq34b2bH50cCD_cixOkV66Uxc4KdtssXJqzbG4FBAmRq5w'}/exec`;
 const CLIENT='71106138454-f4dnpneun4hnt2neq7fpqqeslkr0plos.apps.googleusercontent.com', DEPLOY='AKfycbxAR-Mo_tnA347L7a49XVEGA40fHF_6weGaMKrQ53PVSrV9mSW-KRdKan68lcUHr0XR4Q', SCOPE='https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email';
 if(top!==self){document.documentElement.innerHTML='';throw Error('bingkai')}
 try{sessionStorage.removeItem('erp-sesi');localStorage.removeItem('erp-email')}catch{}
@@ -402,7 +402,7 @@ const terima=async(k,x)=>{seri[k]=(seri[k]||0)+1;if(x.produk&&k!=='produk'){data
 let rantai=Promise.resolve();const kirim=(k,isi)=>rantai=rantai.catch(()=>{}).then(async()=>{const l=punyaku[k],q=POTONG.has(k);return pasang(k,await mintaP('simpan'+M[k],[JSON.stringify(isi)],q?{[k]:l?.h||[]}:null),l)});   // satu per satu, sesuai urutan
 
 let gudangku=null,siapaku='',kunciku=null;const TITIP={};
-const buka=()=>gudangku??=new Promise((ok,g)=>{const r=indexedDB.open('erp-simpanan',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>g(r.error)});
+const buka=()=>gudangku??=new Promise((ok,g)=>{const r=indexedDB.open('erp-simpanan'+(globalThis.PT?'-'+PT.kode:''),1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>g(r.error)});
 const kerjakan=async(mode,f)=>{const d=await buka();return new Promise((ok,g)=>{const t=d.transaction('d',mode),h=f(t.objectStore('d'));t.oncomplete=()=>ok(h?.result??h);t.onerror=t.onabort=()=>g(t.error)})};
 globalThis.bukaSimpanan=a=>{siapaku=a.u;kunciku=a.kunci&&globalThis.crypto?.subtle&&globalThis.indexedDB?crypto.subtle.importKey('raw',Uint8Array.from(a.kunci.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['encrypt','decrypt']).catch(()=>null):null};
 const titip=k=>{if(!kunciku)return;clearTimeout(TITIP[k]);TITIP[k]=setTimeout(async()=>{try{const K=await kunciku,p=punyaku[k],aw=`${siapaku}|${k}|`;if(!K||!p)return;const ada=new Set(await kerjakan('readonly',o=>o.getAllKeys(IDBKeyRange.bound(aw,aw+'\uffff')))),baru=[];
@@ -1814,7 +1814,7 @@ async function cetakLepas({html,css,lebar,tinggi,judul}){for(const i of['ctk-p',
   const kertas=e=>`@page{size:${lebar}mm ${tinggi||Math.max(lebar+1,Math.ceil(e.getBoundingClientRect().height*25.4/96)+3)}mm;margin:0}`,beda=(d,t)=>{const s=d.createElement('style');s.textContent=t;return s};
   if(HP){const s=document.createElement('div'),e=document.createElement('div'),j=document.title;s.id='ctk-s';e.id='ctk-p';e.innerHTML=html;e.style.cssText=`position:absolute;left:-9999px;width:${lebar}mm`;s.append(beda(document,css));document.body.append(s,e);const k=kertas(e);e.style.cssText='';s.append(beda(document,`${k}@media screen{#ctk-p{display:none}}@media print{html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}body>*{display:none!important}body>#ctk-p{display:block!important}}`));
     document.title=judul;await Promise.all([...e.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));const usai=()=>{document.title=j;e.remove();s.remove();removeEventListener('afterprint',usai)};addEventListener('afterprint',usai);print();return}
-  if(globalThis.serverWeb&&!document.fullscreenElement)try{for(const k of Object.keys(localStorage))if(k.startsWith('erp-cetak-'))localStorage.removeItem(k);const id=Date.now().toString(36);localStorage.setItem('erp-cetak-'+id,JSON.stringify({html,css,lebar,tinggi,judul}));open(new URL('cetak.html#'+id,location.href.split(/[?#]/)[0]),'_blank','noopener');return}catch{}
+  if(globalThis.serverWeb&&!document.fullscreenElement)try{for(const k of Object.keys(localStorage))if(k.startsWith('erp-cetak-'))localStorage.removeItem(k);const id=Date.now().toString(36);localStorage.setItem('erp-cetak-'+id,JSON.stringify({html,css,lebar,tinggi,judul}));open(new URL((globalThis.PT?'../':'')+'cetak.html#'+id,location.href.split(/[?#]/)[0]),'_blank','noopener');return}catch{}
   const b=document.createElement('iframe');b.id='ctk-p';b.title='Cetakan';b.setAttribute('aria-hidden','true');b.tabIndex=-1;b.style.cssText=`position:fixed;left:-9999px;top:0;width:${lebar}mm;height:10mm;border:0`;
   b.onload=()=>{const w=b.contentWindow,d=w?.document;if(!d?.getElementById('isi'))return;d.head.append(beda(d,kertas(d.getElementById('isi'))));w.addEventListener('afterprint',()=>setTimeout(()=>b.remove(),500));setTimeout(()=>{const j=document.title;document.title=judul;w.focus();w.print();document.title=j},50)};
   b.srcdoc=`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>${esc(judul)}</title><style>*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000}${css}</style><\/head><body><div id="isi">${html}</div></body></html>`;document.body.append(b)}
@@ -2263,7 +2263,7 @@ document.addEventListener('keydown',e=>{if(st.F?.k==='kasimpor'&&e.key==='Enter'
 <script>
 {
 const{$,esc,N,nk,ik,btn,pill,aksi,form,st,panggil}=ERP;
-const ALAMAT='https://becuandabagjasejahtera.github.io/erp-becuanda/', TANDA=/^#hp=([a-z0-9]{16})$/, SEHAT=15000;
+const ALAMAT='https://becuandabagjasejahtera.github.io/erp-becuanda/'+(globalThis.PT?PT.kode+'/':''), TANDA=/^#hp=([a-z0-9]{16})$/, SEHAT=15000;
 const acak=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>'abcdefghijklmnopqrstuvwxyz012345'[x%32]).join('');
 const pesanGalat=e=>e?.pesan||'Koneksi terputus. Mencoba lagi…';
 
@@ -2700,7 +2700,7 @@ form.posatur={isi(){const A=D.atur,o=(v,t,k)=>`<option value="${v}" ${String(k)=
   ${A.akun?.length?`<p class="jbrs"><b>Uang masuk ke</b></p><div class="grid">${MET.map(m=>`<label class="f">${nmMet(m)}<select id="i-k-${m}">${A.akun.map(a=>o(a.kode,a.nama,A.kas[m])).join('')}</select></label>`).join('')}</div>`:''}<label class="f c"><input type="checkbox" id="i-ubah" ${A.ubah?'checked':''}>Kasir boleh mengubah harga dan memberi diskon</label><label class="f c"><input type="checkbox" id="i-batal" ${A.batal?'checked':''}>Kasir boleh membatalkan penjualan di hari yang sama</label>
   ${panggil?`<p class="mut" style="margin-top:12px">Alamat khusus kasir, langsung ke layar POS:</p><p><button type="button" class="l" data-a="salin" data-k="${esc(ALAMAT)}">${esc(ALAMAT)}</button></p>`:''}<p class="salah" id="salah" role="alert"></p><div class="kaki">${btn('tutup','Batal')}<button type="submit" class="u" id="simpan">Simpan</button></div>`},
   async simpan(){const v=i=>$(i).value;try{await kirim('aturPos',JSON.stringify({toko:v('i-toko'),alamat:v('i-alamat'),kaki:v('i-kaki'),kertas:+v('i-kertas'),ppn:v('i-ppn'),ubah:$('i-ubah').checked,batal:$('i-batal').checked,kas:Object.fromEntries(MET.map(m=>[m,$('i-k-'+m)?.value]))}));tutup();pesan('Pengaturan POS tersimpan.');ERP.cetak.lupaKop();ambil(true)}catch(e){$('salah').textContent=e?.pesan||'Tidak tersimpan.'}}};
-const ALAMAT=globalThis.serverWeb?location.origin+location.pathname+'?pos':'https://becuandabagjasejahtera.github.io/erp-becuanda/?pos';
+const ALAMAT=globalThis.serverWeb?location.origin+location.pathname+'?pos':'https://becuandabagjasejahtera.github.io/erp-becuanda/'+(globalThis.PT?PT.kode+'/':'')+'?pos';
 }
 
 </script>
@@ -2753,7 +2753,7 @@ ERP.merek=async x=>{let logo=/^data:image\/jpeg;base64,/.test(x.logo||'')?x.logo
 const kasir=/[?&]pos(=|&|$)/.test(location.search);   // alamat khusus kasir
 const D=document.createElement('dialog');D.id='gerbang';D.setAttribute('aria-labelledby','gb-j');D.addEventListener('cancel',e=>e.preventDefault());document.body.append(D);
 const keMasuk=()=>{atur=lupa=false;gambar();el('gb-u').focus()};
-function gambar(){if(lupa&&!atur){D.innerHTML=`<form id="gb-f" novalidate><div class="gbl">${isiMerek(kasir?'Kasir':'System')}</div><h2 id="gb-j">Lupa password?</h2><p>Minta password baru ke Superadmin. Superadmin menggantinya di menu Pengaturan, Pengguna &amp; Akses.</p><button type="submit" class="u">Kembali ke halaman masuk</button>${kasir?'':'<button type="button" class="l" id="gb-a">Saya Superadmin dan lupa password</button>'}</form>`;el('gb-f').onsubmit=e=>{e.preventDefault();keMasuk()};if(!kasir)el('gb-a').onclick=()=>{atur=true;gambar();el('gb-p').focus()};return}
+function gambar(){if(lupa&&!atur){D.innerHTML=`<form id="gb-f" novalidate><div class="gbl">${isiMerek(kasir?'Kasir':'System')}</div><h2 id="gb-j">Lupa password?</h2><p>Minta password baru ke Superadmin. Superadmin menggantinya di menu Pengaturan, Pengguna &amp; Akses.</p><button type="submit" class="u">Kembali ke halaman masuk</button>${kasir?'':'<button type="button" class="l" id="gb-a">Saya Superadmin dan lupa password</button>'}</form>`;el('gb-f').onsubmit=e=>{e.preventDefault();keMasuk()};if(!kasir)el('gb-a').onclick=()=>{if(globalThis.PT&&globalThis.serverWeb){open(`https://script.google.com/macros/s/${PT.link}/exec`,'_blank','noopener');return}atur=true;gambar();el('gb-p').focus()};return}
   D.innerHTML=`<form id="gb-f" novalidate><div class="gbl">${isiMerek(kasir?'Kasir':'System')}</div><h2 id="gb-j">${atur?'Password baru Superadmin':'Masuk'}</h2>${atur?'<p class="mut">Setelah diisi, Anda diminta masuk dengan akun Google pemilik file database.</p>':''}
   <label class="f">Username<input id="gb-u" autocomplete="username" autocapitalize="none" spellcheck="false" ${atur?'value="superadmin" readonly':''}></label>${sandi('gb-p',atur?'Password baru':'Password',`autocomplete="${atur?'new-password':'current-password'}"`)}${atur?sandi('gb-p2','Ulangi password baru','autocomplete="new-password"'):''}
   <p class="salah" id="gb-s" role="alert"></p><button type="submit" class="u" id="gb-b">${atur?'Simpan dan masuk':'Masuk'}</button><button type="button" class="l" id="gb-a">${atur?'Kembali ke halaman masuk':'Lupa password?'}</button></form>`;

@@ -38,3 +38,9 @@ Cara manual: tempel ulang file yang berubah, lalu **Deploy > Manage deployments 
 - Link Apps Script: versi lama, tetap dikirim otomatis setiap ada perubahan.
 
 Keduanya dibuat oleh `python3 build.py` dari `src/`, dan datanya sama-sama di Google Sheets. Repo ini tidak menyimpan data maupun Client secret.
+
+## Beberapa PT
+Kode untuk semua PT sama persis, jadi setiap perubahan fitur otomatis berlaku di semua PT. Yang terpisah hanya file Google Sheets, pengguna, dan logonya.
+- PT pertama memakai alamat utama. PT lain ada di `pt.json` dan alamatnya `<alamat utama>/<kode>/` (dibuat `build.py`).
+- Menambah PT: salin dan kosongkan file 01, 02, 05, 06, 07, isi sheet Link Data, lalu jalankan workflow secara manual dengan ID file 01. Catat hasilnya di `pt.json`.
+- Password Superadmin PT lain diatur lewat link Apps Script PT itu, dengan akun Google pemilik file.

@@ -2,7 +2,7 @@
 // Tidak ada data atau kunci rahasia di sini. Setiap perintah diperiksa di server: tanpa sesi username yang sah, tidak ada data yang keluar.
 // Akun Google hanya diminta saat pemilik mengatur password Superadmin.
 (()=>{
-const WEB='https://script.google.com/macros/s/AKfycbyojvrK_sgqDr4Vx7L0dSmpmq34b2bH50cCD_cixOkV66Uxc4KdtssXJqzbG4FBAmRq5w/exec';
+const WEB=`https://script.google.com/macros/s/${globalThis.PT?PT.web:'AKfycbyojvrK_sgqDr4Vx7L0dSmpmq34b2bH50cCD_cixOkV66Uxc4KdtssXJqzbG4FBAmRq5w'}/exec`;
 const CLIENT='71106138454-f4dnpneun4hnt2neq7fpqqeslkr0plos.apps.googleusercontent.com', DEPLOY='AKfycbxAR-Mo_tnA347L7a49XVEGA40fHF_6weGaMKrQ53PVSrV9mSW-KRdKan68lcUHr0XR4Q', SCOPE='https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email';
 if(top!==self){document.documentElement.innerHTML='';throw Error('bingkai')}
 try{sessionStorage.removeItem('erp-sesi');localStorage.removeItem('erp-email')}catch{}

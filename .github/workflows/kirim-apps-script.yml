@@ -6,8 +6,12 @@ name: Kirim ke Apps Script
 on:
   push:
     branches: [main]
-    paths: ['apps-script/**', '.github/workflows/kirim-apps-script.yml']
+    paths: ['apps-script/**', 'pt.json', 'alat/**', '.github/workflows/kirim-apps-script.yml']
   workflow_dispatch:
+    inputs:
+      file:
+        description: 'Hanya untuk PT baru: ID file 01. Membuat proyek Apps Script yang menempel di file itu'
+        default: ''
 
 permissions:
   contents: read
@@ -34,7 +38,7 @@ jobs:
         run: |
           node -e "new Function(require('fs').readFileSync('apps-script/Code.gs','utf8'))"
           python3 build.py
-          git diff --exit-code --stat -- apps-script/Index.html
+          git diff --exit-code --stat
 
       - name: Cek secret
         id: cek
@@ -60,16 +64,21 @@ jobs:
         run: |
           umask 077
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
-          node -e 'require("fs").writeFileSync(".clasp.json", JSON.stringify({scriptId: process.env.SCRIPT_ID.trim(), rootDir: "apps-script"}))'
-          # 1. versi untuk web GitHub
-          cp apps-script/appsscript.json /tmp/manifest.json; cp apps-script/Mode.gs /tmp/Mode.gs
-          node -e 'const fs=require("fs"),f="apps-script/appsscript.json",m=JSON.parse(fs.readFileSync(f));m.webapp={executeAs:"USER_DEPLOYING",access:"ANYONE_ANONYMOUS"};delete m.executionApi;fs.writeFileSync(f,JSON.stringify(m));const g="apps-script/Mode.gs",t=fs.readFileSync(g,"utf8"),b=t.replace("ANONIM = false","ANONIM = true");if(b===t)throw Error("Mode.gs");fs.writeFileSync(g,b)'
-          clasp push --force
-          clasp update-deployment "$WEB_ID" --description "Web ${GITHUB_SHA::7}"
-          # 2. versi untuk link Apps Script dan pengaturan Superadmin (login Google)
-          cp /tmp/manifest.json apps-script/appsscript.json; cp /tmp/Mode.gs apps-script/Mode.gs
-          clasp push --force
-          clasp update-deployment "$DEPLOYMENT_ID" --description "GitHub ${GITHUB_SHA::7}"
+          bash alat/kirim.sh "$SCRIPT_ID" "$WEB_ID" "$DEPLOYMENT_ID"
+
+      # kode yang sama untuk PT lain (pt.json)
+      - name: Kirim ke PT lain
+        if: steps.cek.outputs.siap == 'ya'
+        run: bash alat/semua-pt.sh
+
+      - name: Buat proyek Apps Script untuk PT baru
+        if: steps.cek.outputs.siap == 'ya' && github.event_name == 'workflow_dispatch' && inputs.file != ''
+        env:
+          FILE: ${{ inputs.file }}
+        run: |
+          rm -f .clasp.json; mkdir /tmp/baru; cd /tmp/baru
+          clasp create-script --title "BECUANDA System" --parentId "$FILE"
+          echo "::notice title=skrip::$(node -p 'JSON.parse(require("fs").readFileSync(".clasp.json")).scriptId')"
 
       - name: Hapus file login
         if: always()

@@ -1668,7 +1668,7 @@ function cobaPassword_(u, kunci, dev) { // perangkat yang pernah berhasil masuk 
 }
 function masukAkun(username, kunci, dev) {
   var u = teks_(username).toLowerCase(), a = cobaPassword_(u, kunci, dev); if (a) return buatSesi_(a);
-  if (!ambilAkun_(SUPER)) throw new Error('Superadmin belum dibuat. Klik Atur password Superadmin di bawah.');
+  if (!ambilAkun_(SUPER)) throw new Error('Superadmin belum dibuat. Klik Lupa password, lalu Saya Superadmin dan lupa password.');
   throw new Error('Username atau password salah.');
 }
 function pasang_(a, kunci) { a.g = acakan_(); a.h = sidik_(a.g, cekKunci_(kunci)); a.v = acakan_().slice(0, 12); }

@@ -2,7 +2,7 @@
 // Penghubungnya pindaiKomputer dan pindaiHp di Code.gs. HP menyimpan setiap hasil sampai komputer menjawabnya.
 {
 const{$,esc,N,nk,ik,btn,pill,aksi,form,st,panggil}=ERP;
-const ALAMAT='https://becuandabagjasejahtera.github.io/erp-becuanda/', TANDA=/^#hp=([a-z0-9]{16})$/, SEHAT=15000;
+const ALAMAT='https://becuandabagjasejahtera.github.io/erp-becuanda/'+(globalThis.PT?PT.kode+'/':''), TANDA=/^#hp=([a-z0-9]{16})$/, SEHAT=15000;
 const acak=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>'abcdefghijklmnopqrstuvwxyz012345'[x%32]).join('');
 const pesanGalat=e=>e?.pesan||'Koneksi terputus. Mencoba lagi…';
 

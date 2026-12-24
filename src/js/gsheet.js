@@ -25,7 +25,7 @@ let rantai=Promise.resolve();const kirim=(k,isi)=>rantai=rantai.catch(()=>{}).th
 // Data terakhir disimpan di perangkat supaya web langsung terbuka, lalu dicocokkan dengan Google Sheets di belakang.
 // Isinya dikunci (AES) dengan kunci yang hanya diberikan server setelah username dan password benar, jadi tidak terbaca tanpa masuk.
 let gudangku=null,siapaku='',kunciku=null;const TITIP={};
-const buka=()=>gudangku??=new Promise((ok,g)=>{const r=indexedDB.open('erp-simpanan',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>g(r.error)});
+const buka=()=>gudangku??=new Promise((ok,g)=>{const r=indexedDB.open('erp-simpanan'+(globalThis.PT?'-'+PT.kode:''),1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>g(r.error)});
 const kerjakan=async(mode,f)=>{const d=await buka();return new Promise((ok,g)=>{const t=d.transaction('d',mode),h=f(t.objectStore('d'));t.oncomplete=()=>ok(h?.result??h);t.onerror=t.onabort=()=>g(t.error)})};
 globalThis.bukaSimpanan=a=>{siapaku=a.u;kunciku=a.kunci&&globalThis.crypto?.subtle&&globalThis.indexedDB?crypto.subtle.importKey('raw',Uint8Array.from(a.kunci.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['encrypt','decrypt']).catch(()=>null):null};
 const titip=k=>{if(!kunciku)return;clearTimeout(TITIP[k]);TITIP[k]=setTimeout(async()=>{try{const K=await kunciku,p=punyaku[k],aw=`${siapaku}|${k}|`;if(!K||!p)return;const ada=new Set(await kerjakan('readonly',o=>o.getAllKeys(IDBKeyRange.bound(aw,aw+'\uffff')))),baru=[];
