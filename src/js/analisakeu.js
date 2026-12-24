@@ -2,7 +2,7 @@
 // Hanya membaca. Angkanya diambil dari perhitungan yang sama dengan ketiga laporan itu (lapkeu.js), jadi selalu cocok.
 {
 const{esc,btn,ik,halaman,aksi,st,render,csv}=ERP,R=ERP.rentang,{N,rp,r2,ks}=ERP.kas,{tgl,kini}=ERP.gudang,{labaRugi,neraca,barisCf}=ERP.lapkeu,{grafik,bagian,singkat}=ERP.dasbor;
-const SK=['kas','masuk','keluar','retur','manual','jurnal','coa'],BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],dua=n=>String(n).padStart(2,'0');
+const SK=['kas','masuk','keluar','retur','manual','jurnal','coa','rekap'],BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],dua=n=>String(n).padStart(2,'0');
 const TAB=[['','Ringkasan'],['laba','Profitabilitas'],['likuid','Likuiditas'],['aktif','Aktivitas'],['modal','Modal Kerja'],['kas','Arus Kas'],['kuadran','Laba vs Kas']],UKUR={ebitda:'EBITDA',ebit:'EBIT',bersih:'Laba bersih',kotor:'Laba kotor'};
 const Z={tab:'',th:'',a:1,z:12,ukur:'ebitda'};let tabel=[];
 const f1=new Intl.NumberFormat('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1}),f2=new Intl.NumberFormat('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}),ok=v=>v!=null&&isFinite(v),bt=v=>N(Math.round(v)),jml=l=>r2(l.reduce((a,b)=>a+(b||0),0)),rata=l=>{const x=l.filter(ok);return x.length?x.reduce((a,b)=>a+b,0)/x.length:null},bagi=(a,b)=>ok(a)&&b>0?a/b:null;

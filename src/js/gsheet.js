@@ -6,13 +6,13 @@ globalThis.panggilMentah=panggil;globalThis.tokenAkun='';globalThis.dataAkun=nul
 const mintaP=async(f,a,punya)=>{for(;;){const t=tokenAkun;try{return await panggil('panggil',t,f,JSON.stringify(a),...(punya?[punya]:[]))}catch(e){if(!/^SESI/.test(e?.pesan||''))throw e;if(t===tokenAkun)await ERP.gerbang.masuk()}}};
 const aman=(f,...a)=>mintaP(f,a);
 globalThis.panggilServer=aman;
-const M={coa:'Coa',proses:'Proses',sub:'Sub',produk:'Produk',customer:'Customer',vendor:'Vendor',material:'Material',pr:'Pr',po:'Po',so:'So',masuk:'Masuk',keluar:'Keluar',retur:'Retur',kas:'Kas',manual:'Manual',kodepos:'Kodepos',pos:'Pos'},data={},kapan={},dengar={};       // halaman -> akhiran nama fungsi muat/simpan di Code.gs
+const M={coa:'Coa',proses:'Proses',sub:'Sub',produk:'Produk',customer:'Customer',vendor:'Vendor',material:'Material',pr:'Pr',po:'Po',so:'So',masuk:'Masuk',keluar:'Keluar',retur:'Retur',kas:'Kas',manual:'Manual',rekap:'Rekap',kodepos:'Kodepos',pos:'Pos'},data={},kapan={},dengar={};       // halaman -> akhiran nama fungsi muat/simpan di Code.gs
 // TUNDA: perubahan yang sudah tampil di layar tetapi masih dikirim ke Google
 const TUNDA={},gabung=l=>{const o={};for(const{isi}of l)for(const[g,x]of Object.entries(isi)){o[g]??={};for(const[id,v]of Object.entries(x))o[g][id]={...o[g][id],...v}}return o};
 const potret=k=>{const isi=gabung(TUNDA[k]||[]);return{exists:true,data:()=>isi,metadata:{fromCache:false}}}, kabari=k=>(dengar[k]||[]).forEach(f=>f(potret(k)));
 // ---- potongan data ----
 // Data yang barisnya banyak dikirim per 1.000 transaksi (lihat potong_ di Code.gs). Yang diunduh hanya potongan yang berubah, sisanya memakai yang sudah ada.
-const POTONG=new Set(['kas','manual','masuk','keluar','retur','so','po','pr']), punyaku={}, seri={};   // punyaku[k]: {h:[sidik], m:Map sidik -> isi}
+const POTONG=new Set(['kas','manual','masuk','keluar','retur','so','po','pr','rekap']), punyaku={}, seri={};   // punyaku[k]: {h:[sidik], m:Map sidik -> isi}
 const pasang=async(k,s,lama)=>{let x=JSON.parse(s),p=x.potong,m;if(!p)return x;const kenal=new Map(lama?.m);
   for(;;){p.h.forEach((h,i)=>{if(p.isi[i])kenal.set(h,p.isi[i])});if(!p.isi.includes(0))break;p=JSON.parse(await mintaP('muat'+M[k],[],{[k]:[...kenal.keys()]})).potong}   // terlalu besar untuk satu kiriman: minta sisanya
   m=new Map(p.h.map(h=>{if(!kenal.has(h))throw{code:'gsheet',pesan:'Data tidak lengkap. Muat ulang halaman.'};return[h,kenal.get(h)]}));punyaku[k]={h:p.h,m};titip(k);return rakit(k,p.h.map(h=>m.get(h)))};
@@ -45,7 +45,7 @@ const cepat=(k,isi)=>{const t={isi},l=TUNDA[k]??=[];l.push(t);kabari(k);const le
   return kirim(k,isi).then(x=>{lepas();return terima(k,x)},async e=>{lepas();kabari(k);try{await terima(k,await muatK(k))}catch{}throw e})};
 addEventListener('beforeunload',e=>{if(Object.values(TUNDA).some(l=>l.length)){e.preventDefault();e.returnValue=''}});
 // data yang diminta bersamaan dikirim dalam beberapa rombongan, supaya permintaan yang berjalan serentak sedikit
-const ROMBONG=[['coa','proses','sub','produk'],['customer','vendor','material'],['pr','po','so'],['masuk','keluar','retur'],['kas','manual'],['kodepos'],['pos']];let antri=null;
+const ROMBONG=[['coa','proses','sub','produk'],['customer','vendor','material'],['pr','po','so'],['masuk','keluar','retur'],['kas','manual'],['rekap'],['kodepos'],['pos']];let antri=null;
 const berangkat=()=>{const q=antri;antri=null;for(const g of ROMBONG){const l=g.filter(k=>q.has(k));if(!l.length)continue;const jawab=(k,r)=>q.get(k).forEach(([ok,g])=>r&&'ok'in r?ok(r.ok):g(r?.err?{code:'gsheet',pesan:String(r.err).replace(/^(Exception|Error):\s*/,'')}:r));
   const punya=Object.fromEntries(l.map(k=>[k,punyaku[k]?.h||[]]));if(l.length===1)mintaP('muat'+M[l[0]],[],punya).then(s=>jawab(l[0],{ok:s}),e=>jawab(l[0],e));else mintaP('muatBanyak',[l],punya).then(s=>{const o=JSON.parse(s);for(const k of l)jawab(k,o[k])},e=>{for(const k of l)jawab(k,e)})}};
 const ambil=k=>new Promise((ok,g)=>{if(!antri){antri=new Map();setTimeout(berangkat,25)}antri.set(k,[...(antri.get(k)||[]),[ok,g]])});
@@ -54,7 +54,7 @@ const dok=p=>{const k=p.split('/')[1],tulis=async isi=>terima(k,await kirim(k,is
 const unduh={async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}};
 globalThis.claude={use:async k=>k==='db'?{doc:dok}:k==='downloads'?unduh:null};
 // kembali ke tab ini: ambil perubahan yang diketik langsung di sheet
-const PERLU={'dash-jual':['keluar','retur','so','masuk'],'dash-keu':['kas','masuk','keluar','retur','manual'],'dash-gudang':['masuk','keluar','retur','po'],jurnal:['masuk','keluar','retur','kas','manual'],'laba-rugi':['masuk','keluar','retur','kas','coa','manual'],neraca:['masuk','keluar','retur','kas','coa','manual'],piutang:['so','keluar','retur','masuk','kas','manual'],hutang:['masuk','keluar','retur','kas','manual'],'analisa-keu':['masuk','keluar','retur','kas','coa','manual'],'arus-kas':['kas','coa'],pos:[],produk:['produk','sub'],material:['material','produk'],so:['so','masuk','keluar','retur'],marketplace:['masuk','keluar','retur'],stok:['masuk','keluar','retur'],keluar:['keluar','masuk','retur','so'],'keluar-produksi':['keluar','masuk','retur'],retur:['retur','masuk','keluar']};   // halaman gudang membaca beberapa sheet
+const PERLU={'dash-jual':['keluar','retur','so','masuk','rekap'],'dash-keu':['kas','masuk','keluar','retur','manual','rekap'],'dash-gudang':['masuk','keluar','retur','po','rekap'],jurnal:['masuk','keluar','retur','kas','manual','rekap'],'laba-rugi':['masuk','keluar','retur','kas','coa','manual','rekap'],neraca:['masuk','keluar','retur','kas','coa','manual','rekap'],piutang:['so','keluar','retur','masuk','kas','manual','rekap'],hutang:['masuk','keluar','retur','kas','manual','rekap'],'analisa-keu':['masuk','keluar','retur','kas','coa','manual','rekap'],'arus-kas':['kas','coa'],pos:[],produk:['produk','sub'],material:['material','produk'],so:['so','masuk','keluar','retur','rekap'],marketplace:['masuk','keluar','retur','rekap'],stok:['masuk','keluar','retur','rekap'],keluar:['keluar','masuk','retur','so','rekap'],'keluar-produksi':['keluar','masuk','retur','rekap'],retur:['retur','masuk','keluar','rekap']};   // halaman gudang membaca beberapa sheet
 const perluSini=()=>{const h=location.hash.slice(1);return PERLU[h]||[M[h]?h:'coa']};
 addEventListener('focus',()=>{for(const k of perluSini())segarkan(k)});
 // pindah menu: data yang sudah lebih dari 2 menit diperiksa ulang

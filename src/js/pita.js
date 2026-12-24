@@ -55,7 +55,7 @@ const piring=(x,w,s)=>`<path d="M${x} 0l-34 44M${x} 0l34 44" stroke-width="2"/><
 let ingB={},ingV=-1;const ambilB=(k,l,n)=>{if(ingV!==ERP.st.versi){ingV=ERP.st.versi;ingB={}}if(ingB[k])return ingB[k];const m=new Map();for(const b of l.slice(0,1500)){const j=ERP.ikonB.dari(b.kode,b.nama);if(!m.has(j))m.set(j,ERP.ikonB.isi(b.kode,b.nama));if(m.size>=n)break}return ingB[k]=[...m.values()]};
 const coba=(f,x)=>{try{return f()??x}catch{return x}}, part=()=>typeof PT!=='undefined'&&/part|motor/i.test(PT.kode);
 const isiBarang=n=>{let l=coba(()=>halaman.produk.siap()?halaman.produk.barang():[],[]);if(!l.length)l=coba(()=>[...halaman.masuk.stok().values()].filter(o=>o.kategori==='Barang Jadi'),[]);const h=ambilB('b'+n,l,n);return h.length>2?h:[...h,...(part()?['Ban','Oli','Busi','Aki','Filter','Rem','Belt','Spion','Gir']:['Kaos','Hijab','Dress','Celana','Hoodie','Kemeja','Rok','Tas','Set']).map(gb)].slice(0,n)};
-const barangBahan=n=>{const l=coba(()=>halaman.material.daftar().filter(x=>!x.barang),[]),h=ambilB('m'+n,l,n);return h.length>2?h:[...h,...(part()?['Ban','Oli','Busi','Aki','Filter','Rem','Belt','Spion']:['Kain','Benang','Kancing','Resleting','Label','Kemasan','Kain','Benang']).map(gb)].slice(0,n)};
+const barangBahan=n=>{const l=coba(()=>halaman.material.daftar().filter(x=>!x.barang),[]),h=ambilB('m'+n,l,n);return h.length>2?h:[...h,...(part()?['Ban','Oli','Busi','Aki','Filter','Rem','Belt','Spion']:['Kain','Benang','Kancing','Resleting','Label','Kemasan','Kain','Benang']).map(gb)].slice(0,n)};GBR.rekap=GBR.marketplace;
 // ---- tulisan, dari data halamannya. [angka penting, keterangan] ----
 const D=k=>halaman[k].daftar()||[], jm=(l,s)=>l.filter(x=>x.status===s).length, ada=(n,a,b)=>n?`${N(n)} ${a}`:b;
 const TEKS={
@@ -67,6 +67,7 @@ const TEKS={
   material:()=>[ada(D('material').filter(x=>!x.barang).length,'bahan dan aksesoris','Barang dan bahan'),'Barang dari Database Produk masuk otomatis'],
   pr:()=>{const l=D('pr');return[ada(jm(l,'Menunggu'),'menunggu persetujuan','Tidak ada yang menunggu'),ada(l.length,'permintaan tercatat','Mulai dari tombol Permintaan')]},
   po:()=>{const l=D('po');return[ada(jm(l,'Menunggu'),'menunggu persetujuan','Tidak ada yang menunggu'),ada(l.length,'pesanan ke vendor tercatat','Mulai dari tombol Pesanan Pembelian')]},
+  rekap:()=>[ada(D('rekap').length,'rekap harian tercatat','Belum ada rekap'),'Penjualan marketplace per hari, lengkap dengan biaya platformnya'],
   marketplace:()=>['Pesanan dari marketplace','Import pesanan, kemas, lalu scan resinya'],
   so:()=>[ada(halaman.so.tunggu().length,'pesanan belum dikirim','Semua pesanan sudah dikirim'),ada(D('so').length,'pesanan tercatat','Mulai dari tombol Pesanan')],
   masuk:()=>{const n=D('po').filter(x=>x.status==='Disetujui'&&halaman.masuk.isiPo(x.nomor).some(b=>b.sisa>0)).length;return[ada(n,'pesanan ditunggu datang','Tidak ada yang ditunggu'),ada(jm(D('masuk'),'Diterima'),'penerimaan tercatat','Catat barang yang baru datang')]},

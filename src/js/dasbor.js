@@ -28,7 +28,7 @@ const perKolom=(K,l,f)=>{const m=new Map(),n=K[0].k.length;for(const x of l){con
 // ---- penjualan: diakui saat barang keluar, dikurangi retur penjualan ----
 function jualan(){const so=new Map(halaman.so.daftar().map(x=>[x.nomor,x])),asal=new Map(),T=[],M=ERP.keluar.PASAR;
   for(const x of keluarJ()){const p=!/^SO\d{16}$/.test(x.order),c=p?x.tujuan:so.get(x.order)?.channel||'Non Marketplace',i={channel:c,pihak:p?'':x.tujuan,ck:p?'':so.get(x.order)?.ck||'',pasar:p,order:x.order.startsWith(M)?'':x.order,nomor:x.nomor};asal.set(x.nomor,i);const banyak=x.order.startsWith(PSR)?+((/^([\d.]+) pesanan/.exec(x.catatan)||[])[1]||'1').replace(/\./g,''):0;x.barang.forEach((b,j)=>T.push({...i,tanggal:x.tanggal,kode:b.kode,nama:b.nama,qty:b.qty,satuan:b.satuan,bruto:b.jb||0,disk:b.jd||0,ret:0,net:(b.jb||0)-(b.jd||0),hpp:b.nilai,order:x.order,banyak:j?0:banyak}))}
-  for(const x of returS())if(x.jenis==='Penjualan')for(const b of x.barang)T.push({...(asal.get(x.asal)||{channel:'Lainnya',pihak:x.pihak}),bruto:0,disk:0,ret:b.rj||0,order:'',asli:asal.get(x.asal)?.order||'',tanggal:x.tanggal,kode:b.kode,nama:b.nama,qty:-b.qty,satuan:b.satuan,net:-(b.rj||0),hpp:-b.nilai,retur:b.rj||0});return T}
+  for(const x of returS())if(x.jenis==='Penjualan')for(const b of x.barang)T.push({...(asal.get(x.asal)||{channel:x.rekap?x.pihak:'Lainnya',pihak:x.rekap?'':x.pihak,pasar:!!x.rekap}),bruto:0,disk:0,ret:b.rj||0,order:'',asli:asal.get(x.asal)?.order||'',tanggal:x.tanggal,kode:b.kode,nama:b.nama,qty:-b.qty,satuan:b.satuan,net:-(b.rj||0),hpp:-b.nilai,retur:b.rj||0});return T}
 // barang yang paling banyak terjual di setiap kolom grafik: [gambar, nama]
 const rakBarang=(l,f)=>{const m=new Map();for(const x of l)m.set(x.kode,{n:x.nama,q:(m.get(x.kode)?.q||0)+f(x)});return[...m].sort((a,b)=>b[1].q-a[1].q).slice(0,8).map(([k,o])=>ERP.ikonB.isi(k,o.n))};
 const laris=(K,l)=>{const n=K[0].k.length,m=new Map();for(const x of l)if(x.qty>0){const k=x.tanggal.slice(0,n),o=m.get(k)||m.set(k,new Map()).get(k),a=o.get(x.kode)||{nama:x.nama,q:0};a.q+=x.qty;o.set(x.kode,a)}return K.map(k=>{const o=m.get(k.k);if(!o)return null;const[c,a]=[...o].sort((x,y)=>y[1].q-x[1].q)[0];return[ERP.ikonB.barang(c,a.nama),a.nama]})};
@@ -42,7 +42,7 @@ const adeganKeu=(K,l,awal,mut)=>{const MT=new Map(kolomIsi(K,mut).map(([k,L])=>[
 const adeganGudang=(K,l,awal,rak)=>{let s=awal;return ERP.adegan('gudang',{kunci:'g'+ui.a+ui.z,tetap:1,rak,judul:'Nilai persediaan',kosong:'Belum ada barang masuk atau keluar di periode ini',akhir:nmP(ui),kolom:kolomIsi(K,l).map(([k,L])=>{const M=L.filter(g=>g.arah>0),X=L.filter(g=>g.arah<0),m=jml(M,g=>g.n),x=jml(X,g=>g.n);s=r2(s+m-x);return{n:k.n,s:k.s,isi:L.length?1:0,batang:m+x,nilai:s,ket:`Masuk ${N(M.length)} barang, keluar ${N(X.length)}`,masuk:m,keluar:x,nk:X.length,struk:{m:`${N(L.length)} pergerakan`,b:[['Masuk',sg(m)],['Keluar',sg(x)]],t:['Nilai',sg(s)]}}})})};
 const pesanan=l=>l.reduce((a,x)=>a+x.banyak,0)+new Set(l.filter(x=>x.order&&!x.order.startsWith(PSR)).map(x=>x.order)).size;
 ERP.dasbor={grafik,bagian,kosong,singkat,perKolom,P,di};
-const SJ=['keluar','retur','so','masuk'];
+const SJ=['keluar','retur','so','masuk','rekap'];
 halaman['dash-jual']={judul:'Dashboard Penjualan',input(t){ERP.analisa.input(t)},get gagal(){return gagal(SJ)},siap:siap(SJ),tampil(){const T=jualan(),TG=T.map(x=>x.tanggal),l=di(T),K=R.kolom(ui,TG),m=di(T,sebelum()),net=x=>x.net,a=jml(l,net),b=jml(m,net),la=jml(l,x=>x.net-x.hpp),lb=jml(m,x=>x.net-x.hpp),p=pesanan(l.filter(x=>x.qty>0)),pb=pesanan(m.filter(x=>x.qty>0)),rt=jml(l,x=>x.retur||0),tg=halaman.so.tunggu();
     const atas=pilih();if(!T.length)ket='Belum ada penjualan. Angka dan grafik di bawah terisi setelah barangnya keluar, dari Barang Keluar (Terjual), Scan resi, atau POS.';
     const q=new Map();for(const x of l){const o=q.get(x.kode)||{kode:x.kode,nama:x.nama,q:0,u:x.satuan,n:0,h:0};o.q=b3(o.q+x.qty);o.n+=x.net;o.h+=x.hpp;q.set(x.kode,o)}const pr=[...q.values()].filter(o=>o.n>0||o.q>0).sort((x,y)=>y.n-x.n),gmb=adeganJual(K,l),tab=ERP.analisa.tab();
@@ -54,7 +54,7 @@ halaman['dash-jual']={judul:'Dashboard Penjualan',input(t){ERP.analisa.input(t)}
     ${tg.length?`<div class="info tunggu"><b>${N(tg.length)} pesanan non marketplace menunggu barang keluar</b><div class="chips">${tg.slice(0,6).map(x=>btn('so-lihat',`${x.nomor}<small>${esc(x.customer||'Umum')}</small>`,'',`data-k="${x.nomor}"`)).join('')}</div></div>`:''}`}};
 
 // ---- keuangan: dari jurnal dan buku kas & bank ----
-const SK=['kas','masuk','keluar','retur','manual','jurnal'];
+const SK=['kas','masuk','keluar','retur','manual','jurnal','rekap'];
 const hutang=z=>ERP.tagihan.hitung('hutang',z);   // sama dengan halaman Hutang (tagihan.js)
 halaman['dash-keu']={judul:'Dashboard Keuangan',get gagal(){return gagal(SK)},siap:siap(SK),tampil(){const J=halaman.jurnal.susun(),TG=halaman.jurnal.ujung(),z=batas(),B=halaman.jurnal.buku(),kas=halaman.kas.saldo(z),BP=z?B.filter(x=>x.tanggal<=z):B,atas=pilih(),akun=(l,f)=>jml(l.filter(x=>f(x.k)),x=>x.n);
     if(!J.length&&!halaman.kas.daftar().length)ket='Belum ada transaksi keuangan. Isi saldo awal di Kas & Bank, atau catat barang masuk dan penjualan dulu.';
@@ -69,7 +69,7 @@ halaman['dash-keu']={judul:'Dashboard Keuangan',get gagal(){return gagal(SK)},si
 aksi['ds-kas']=b=>{halaman.kas.pilih(b.dataset.k,ui);location.hash='kas'};
 
 // ---- gudang ----
-const SG=['masuk','keluar','retur','po','material'];
+const SG=['masuk','keluar','retur','po','material','rekap'];
 halaman['dash-gudang']={judul:'Dashboard Gudang',get gagal(){return gagal(SG)},siap:siap(SG),tampil(){const S=[...halaman.masuk.stok().values()],SP=[...halaman.masuk.stokPada({a:'',z:batas()}).values()],G=S.flatMap(o=>o.gerak),TG=G.map(g=>g.tanggal),atas=pilih();if(!G.length)ket='Belum ada pergerakan barang. Catat barang masuk dulu di Gudang, Barang Masuk.';
     const l=di(G),m=di(G,sebelum()),nl=(l,s)=>jml(l.filter(g=>g.arah===s),g=>g.n),K=R.kolom(ui,TG),ada=SP.filter(o=>o.stok>0),nilai=jml(SP,o=>o.nilai),hari=kini(),mundur=n=>{const d=new Date(hari);d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10)},b30=mundur(30),U=ERP.umum.pt,b90=mundur(U.lama);
     // kebutuhan harian dari barang keluar 30 hari terakhir, retur ikut mengurangi

@@ -1539,6 +1539,16 @@ function simpanKas(isi) { jaga_();
   });
 }
 
+// ========== Rekap Marketplace ==========
+// File 06, sheet Rekap Marketplace: satu baris satu hari satu channel, dari laporan marketplace yang sudah jadi. Hanya dibaca. PT yang tidak memakainya tidak perlu punya sheetnya.
+// Rincian Terjual: KODE=qty,bruto,diskon dipisah titik koma. Rincian Retur: KODE=qty,nilai. Jurnal dan barangnya disusun di web (src/js/rekap.js).
+var JUDUL_RK = ['Nomor', 'Tanggal', 'Channel', 'Jumlah Pesanan', 'Pcs Terjual', 'Pcs Retur', 'Penjualan Bruto', 'Diskon', 'Retur Penjualan', 'HPP', 'Pembalikan HPP Retur', 'Komisi Platform', 'Ongkos Kirim', 'Iklan', 'Layanan Platform Lain', 'PPh 22 Dipungut', 'Keterangan', 'Rincian Terjual', 'Rincian Retur'];
+function muatRekap() { jaga_();
+  var ss = fileLuar_('Sales Order'); if (!ss.getSheetByName('Rekap Marketplace')) return '{"rekap":[]}';
+  var sh = sheetBerjudul_(ss, 'Rekap Marketplace', JUDUL_RK, 'Penjualan'), tz = ss.getSpreadsheetTimeZone(), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1);
+  return JSON.stringify({ rekap: nilai_(sh, 'Rekap Marketplace', n, JUDUL_RK.length).filter(function (r) { return teks_(r[0]); }).map(function (r) { return r.map(function (x, i) { return i === 1 ? tanggal_(x, tz) : i > 2 && i < 16 ? Number(x) || 0 : teks_(x); }); }) });
+}
+
 // ========== Jurnal Manual ==========
 // Untuk jurnal yang tidak berasal dari menu lain, misalnya penyusutan. Sheet Jurnal Manual di file Buku Kas & Bank, satu baris satu akun.
 // Akun kas dan bank tidak boleh dipakai di sini, supaya saldo di Kas & Bank selalu sama dengan Neraca.
@@ -1735,13 +1745,13 @@ function aturPos(isi) { jaga_();
 // ========== Username, password, dan akses menu ==========
 // Data akun disimpan di Script Properties, bukan di sheet. Password tidak pernah dikirim: browser mengolahnya dulu (PBKDF2, 600.000 putaran),
 // lalu di sini hasilnya diacak lagi dengan garam. Setiap permintaan data lewat panggil(), yang memeriksa sesi dan menunya.
-var SESI_ = null, SUPER = 'superadmin', UMUR_SESI = 12 * 3600 * 1000, STOK_ = ['masuk', 'keluar', 'retur', 'po', 'material'];
+var SESI_ = null, SUPER = 'superadmin', UMUR_SESI = 12 * 3600 * 1000, STOK_ = ['masuk', 'keluar', 'retur', 'po', 'material', 'rekap'];
 // data yang diperlukan setiap menu
 var BUTUH = {
   'dash-jual': STOK_.concat('so'), 'dash-keu': STOK_.concat('kas', 'coa', 'manual'), 'dash-gudang': STOK_, coa: ['coa', 'material'], proses: ['proses', 'produk', 'sub'], produk: ['produk', 'proses', 'sub', 'coa', 'material'],
   customer: ['customer', 'kodepos'], vendor: ['vendor', 'kodepos'], material: ['material', 'coa', 'produk', 'proses', 'sub', 'masuk'], pr: ['pr', 'po', 'material'], po: ['po', 'pr', 'vendor', 'material', 'masuk', 'retur'],
   marketplace: STOK_.concat('so', 'coa', 'produk', 'proses', 'sub'), so: STOK_.concat('so', 'customer', 'produk', 'proses', 'sub'), masuk: STOK_.concat('coa'), keluar: STOK_.concat('so', 'coa', 'customer', 'produk', 'proses', 'sub'),
-  'keluar-produksi': STOK_.concat('proses', 'coa'), retur: STOK_.concat('so', 'coa'), stok: STOK_, kas: ['kas', 'coa', 'customer', 'vendor'], jurnal: STOK_.concat('kas', 'coa', 'manual'),
+  rekap: STOK_.concat('produk'), 'keluar-produksi': STOK_.concat('proses', 'coa'), retur: STOK_.concat('so', 'coa'), stok: STOK_, kas: ['kas', 'coa', 'customer', 'vendor'], jurnal: STOK_.concat('kas', 'coa', 'manual'),
   manual: ['manual', 'coa'], pos: ['pos'], 'laba-rugi': STOK_.concat('kas', 'coa', 'manual'), neraca: STOK_.concat('kas', 'coa', 'manual'), piutang: STOK_.concat('so', 'kas', 'coa', 'manual', 'customer'), hutang: STOK_.concat('kas', 'coa', 'manual', 'vendor'), 'analisa-keu': STOK_.concat('kas', 'coa', 'manual'), 'arus-kas': ['kas', 'coa']
 };
 // menu yang boleh menjalankan setiap perintah selain memuat data
@@ -1750,7 +1760,7 @@ var PERINTAH = {
   simpanKeluar: ['keluar', 'keluar-produksi', 'marketplace'], simpanRetur: ['retur'], simpanSo: ['so', 'piutang'], muatPasar: ['marketplace'], muatTungguPasar: ['marketplace', 'keluar'], simpanPasar: ['marketplace'], simpanPetaSku: ['marketplace'], simpanKas: ['kas'], simpanManual: ['manual'], muatWilayah: ['dash-jual'], pindaiKomputer: ['keluar', 'marketplace', 'pos', 'so'], simpanPos: ['pos'], batalPos: ['pos'], aturPos: ['pos']
 };
 function perintah_() {
-  return { muatCoa: muatCoa, muatProses: muatProses, muatSub: muatSub, muatProduk: muatProduk, muatCustomer: muatCustomer, muatVendor: muatVendor, muatMaterial: muatMaterial, muatPr: muatPr, muatPo: muatPo, muatMasuk: muatMasuk, muatKeluar: muatKeluar, muatRetur: muatRetur, muatSo: muatSo, muatKas: muatKas, muatManual: muatManual, simpanManual: simpanManual, muatKodepos: muatKodepos,
+  return { muatCoa: muatCoa, muatProses: muatProses, muatSub: muatSub, muatProduk: muatProduk, muatCustomer: muatCustomer, muatVendor: muatVendor, muatMaterial: muatMaterial, muatPr: muatPr, muatPo: muatPo, muatMasuk: muatMasuk, muatKeluar: muatKeluar, muatRetur: muatRetur, muatSo: muatSo, muatKas: muatKas, muatRekap: muatRekap, muatManual: muatManual, simpanManual: simpanManual, muatKodepos: muatKodepos,
     muatPasar: muatPasar, muatTungguPasar: muatTungguPasar, muatWilayah: muatWilayah, simpanCoa: simpanCoa, simpanProses: simpanProses, simpanSub: simpanSub, simpanProduk: simpanProduk, simpanCustomer: simpanCustomer, simpanVendor: simpanVendor, simpanMaterial: simpanMaterial, simpanPr: simpanPr, simpanPo: simpanPo, simpanMasuk: simpanMasuk, simpanKeluar: simpanKeluar, simpanRetur: simpanRetur, simpanSo: simpanSo, simpanPasar: simpanPasar, simpanPetaSku: simpanPetaSku, simpanKas: simpanKas, pindaiKomputer: pindaiKomputer, muatPos: muatPos, simpanPos: simpanPos, batalPos: batalPos, aturPos: aturPos };
 }
 function jaga_() { if (!DIKUNCI_) NILAI_ = {}; if (!SESI_) throw new Error('Muat ulang halaman, lalu masuk dengan username dan password.'); }
@@ -1776,7 +1786,7 @@ function izinKeluar_(x) { if (!POS_ && SESI_.menu && !(x.jenis === 'Produksi' ? 
  * Data yang barisnya banyak dikirim per potongan 1.000 transaksi, masing-masing dengan sidiknya. Browser menyebut sidik potongan yang sudah dipunyai,
  * jadi yang dikirim hanya potongan yang berubah. Data lain dianggap satu potongan. Hasil: {potong: {k, h: [sidik], isi: [potongan, atau null kalau sudah dipunyai]}}
  */
-var POTONG = { kas: 1, manual: 1, masuk: 1, keluar: 1, retur: 1, so: 1, po: 1, pr: 1 }, ISI_POTONG = 1000, MAKS_KIRIM = 8e6; // Google menolak jawaban di atas 50 MB, jadi sisanya diminta lagi oleh browser (ditandai 0)
+var POTONG = { kas: 1, manual: 1, masuk: 1, keluar: 1, retur: 1, so: 1, po: 1, pr: 1, rekap: 1 }, ISI_POTONG = 1000, MAKS_KIRIM = 8e6; // Google menolak jawaban di atas 50 MB, jadi sisanya diminta lagi oleh browser (ditandai 0)
 function potong_(k, s, punya) {
   var siap = k === 'produk' ? SIAP_ : null, l = siap || [s], h = [], isi = [], ada = {}, kirim = 0; [].concat(punya || []).forEach(function (x) { ada[x] = 1; });
   if (POTONG[k]) { var a = JSON.parse(s)[k]; l = []; for (var i = 0; i < a.length; i += ISI_POTONG) l.push(JSON.stringify(a.slice(i, i + ISI_POTONG))); }

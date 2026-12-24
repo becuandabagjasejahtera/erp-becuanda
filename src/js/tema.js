@@ -22,7 +22,7 @@ const M={
   proses:()=>B('Gir'),produk:()=>B(part()?'Ban':'Kaos'),customer:()=>B('Orang'),material:()=>B(part()?'Oli':'Kain'),
   vendor:()=>p('M4 28V8h5v9l7-5v5l7-5v5l5-4v15z','#ffb26b')+r(12,21,4,4,'#fff',1)+r(20,21,4,4,'#fff',1)+a(1,c(8,4.5,2,'#dfe5ee')),
   pr:()=>r(6,5,20,24,'#ffb26b',3)+kertas(9,9,14,17)+r(11.5,3,9,5,'#5d6780',1.5)+panah('M12 17l3 3.5 5.5-6','#1f9d63'),po:()=>kertas(6,3,17,24)+garis('M10 9h9M10 13h9M10 17h5')+c(22.5,22.5,6.5,'#e76624')+panah('M20 22.5h5M23 20l2.5 2.5-2.5 2.5','#fff'),
-  marketplace:()=>B('Hp'),so:()=>p('M7 3h18v25l-3-2.5-3 2.5-3-2.5-3 2.5-3-2.5L7 28z','#fff')+garis('M11 9h10M11 13.5h10')+garis('M11 18.5h5','#1f9d63'),
+  marketplace:()=>B('Hp'),rekap:()=>B('Hp')+r(3,20,5,8,'#8fbdf0',1)+r(24,14,5,14,'#1f9d63',1),so:()=>p('M7 3h18v25l-3-2.5-3 2.5-3-2.5-3 2.5-3-2.5L7 28z','#fff')+garis('M11 9h10M11 13.5h10')+garis('M11 18.5h5','#1f9d63'),
   masuk:()=>dus(4,9,22)+a(1,p('M20 2h5v7h4l-6.5 7L16 9h4z','#1f9d63')),keluar:()=>dus(4,9,22)+a(1,p('M20 16h5V9h4l-6.5-7L16 9h4z','#e76624')),'keluar-produksi':()=>B('Benang'),
   retur:()=>dus(8,8,21)+p('M3 13C4 5 13 2 19 6','none','stroke="#c4202c" stroke-width="3.2"')+p('M0 10l3.5 5.5L8 11z','#c4202c','stroke="#c4202c" stroke-width="1"'),stok:()=>M['dash-gudang'](),
   kas:()=>uang(8,6)+uang(4,12)+koin(23,23,6),jurnal:()=>p('M16 8C12 5 7 5 3 6v19c4-1 9-1 13 2 4-3 9-3 13-2V6c-4-1-9-1-13 2z','#fff')+p('M16 8v19')+garis('M6.5 11h6M6.5 15h6','#257de0')+garis('M19.5 11h6M19.5 15h6','#e76624'),
