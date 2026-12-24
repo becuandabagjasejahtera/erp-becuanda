@@ -17,7 +17,7 @@ const pasang=async(k,s,lama)=>{let x=JSON.parse(s),p=x.potong,m;if(!p)return x;c
   for(;;){p.h.forEach((h,i)=>{if(p.isi[i])kenal.set(h,p.isi[i])});if(!p.isi.includes(0))break;p=JSON.parse(await mintaP('muat'+M[k],[],{[k]:[...kenal.keys()]})).potong}   // terlalu besar untuk satu kiriman: minta sisanya
   m=new Map(p.h.map(h=>{if(!kenal.has(h))throw{code:'gsheet',pesan:'Data tidak lengkap. Muat ulang halaman.'};return[h,kenal.get(h)]}));punyaku[k]={h:p.h,m};titip(k);return rakit(k,p.h.map(h=>m.get(h)))};
 // Database Produk yang isinya puluhan ribu dikirim ringkas per 1.000 baris (lihat bacaBesar_ di Code.gs); potongan pertama berisi keterangannya
-const rakit=(k,l)=>{const m=l[0];return k==='produk'&&m?.besar?{proses:m.proses,produk:l.slice(1).flatMap(x=>x.map(r=>({kode:r[0],nama:r[1],jual:r[2],hpp:r[3],mp:r[4],am:m.akun[r[5]],ak:m.akun[r[6]],...r[7]})))}:POTONG.has(k)?{[k]:l.flat()}:m};
+const rakit=(k,l)=>{const m=l[0];return k==='produk'&&m?.besar?{proses:m.proses,produk:l.slice(1).flatMap(x=>x.map(r=>({kode:r[0],nama:r[1],jual:r[2],hpp:r[3],mp:r[4],am:m.akun[r[5]],ak:m.akun[r[6]],...(r[7]>=0?{sub:m.sub[r[7]]}:{}),...r[8]})))}:POTONG.has(k)?{[k]:l.flat()}:m};
 const sama=(a,b)=>a&&b&&a.h.length===b.h.length&&a.h.every((h,i)=>h===b.h[i]);
 const muatK=async k=>{const l=punyaku[k];return pasang(k,await mintaP('muat'+M[k],[],{[k]:l?.h||[]}),l)};
 const terima=async(k,x)=>{seri[k]=(seri[k]||0)+1;if(x.produk&&k!=='produk'){data.produk=x.produk;kapan.produk=Date.now();delete x.produk}data[k]=x;kapan[k]=Date.now();await ERP.halaman[k].muat();if(k==='proses'||k==='sub')await ERP.halaman.produk.muat();ERP.st.versi++;kabari(k)};
