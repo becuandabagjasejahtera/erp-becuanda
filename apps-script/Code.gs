@@ -9,9 +9,24 @@ var COA = 'COA', AWAL = 4, LOG = 'Log ERP';
 
 function doGet() {
   if (ANONIM) return ContentService.createTextOutput('BECUANDA System'); // di sini halaman tidak boleh ditampilkan, supaya google.script.run tidak bisa dipakai atas nama pemilik
+  var halangan = FILE_PT ? periksaAkses_() : ''; if (halangan) return HtmlService.createHtmlOutput(halangan).setTitle('BECUANDA System').addMetaTag('viewport', 'width=device-width, initial-scale=1');
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('BECUANDA System')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/** PT di pt.json: sebelum halaman tampil, pastikan akun Google ini bisa membuka file 01. Kalau tidak, tampilkan akunnya, sebabnya, dan tombol untuk membereskannya. */
+function periksaAkses_() {
+  var sebab = '', akun = '', izin = '', aman = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  try { SpreadsheetApp.openById(FILE_PT).getId(); return ''; } catch (e) { sebab = String(e && e.message || e).slice(0, 300); }
+  try { akun = Session.getActiveUser().getEmail(); } catch (e) {} if (!akun) try { akun = Session.getEffectiveUser().getEmail(); } catch (e) {}
+  try { izin = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL).getAuthorizationUrl() || ''; } catch (e) {}
+  var tombol = function (u, x) { return '<p><a href="' + aman(u) + '" target="_blank" style="display:inline-block;background:#2a4fe0;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600">' + x + '</a></p>'; };
+  return '<div style="font:16px/1.55 Arial,sans-serif;max-width:460px;margin:48px auto;padding:0 20px;color:#16181d"><h2>' + (izin ? 'Izin Google belum lengkap' : 'File database belum bisa dibuka') + '</h2>'
+    + '<p>Anda sekarang masuk sebagai: <b>' + (akun ? aman(akun) : 'tidak terbaca') + '</b></p>'
+    + (izin ? '<p>Klik tombol di bawah, pilih akun pemilik file, <b>centang semua kotak izin</b>, lalu klik Continue. Setelah itu muat ulang halaman ini.</p>' + tombol(izin, 'Beri izin')
+      : '<p>Halaman ini harus dibuka dengan akun Google pemilik file database. Kalau akun di atas bukan pemiliknya, buka link ini di jendela penyamaran (Ctrl+Shift+N) dan masuk hanya dengan akun pemilik.</p>')
+    + '<p style="color:#666;font-size:13px">Keterangan dari Google: ' + aman(sebab) + '</p></div>';
 }
 
 /** Pintu untuk web GitHub: tanpa login Google, jadi hanya perintah yang memeriksa sesi, password, atau kode sambungan HP. */
