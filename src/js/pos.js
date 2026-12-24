@@ -35,7 +35,7 @@ addEventListener('online',()=>antar());addEventListener('beforeunload',e=>{if(Q.
 
 // ---- layar ----
 let baruMasuk='';
-const kosongK=()=>`<div class="pkk">${ikm('troli')}<p>Keranjang kosong</p><small>Pilih barang, ketik namanya, atau scan barcodenya.</small></div>`;
+const kosongK=()=>`<div class="pkk">${ERP.pita.kosong()||ikm('troli')}<p>Keranjang kosong</p><small>Pilih barang, ketik namanya, atau scan barcodenya.</small></div>`;
 // satu ubin = satu model. Warnanya diambil dari warna setiap sub produk, jadi barang cepat dikenali tanpa foto
 const R=ERP.rupa, kain=(l,k,lain='')=>{const b=R.latar(l);return `<span class="psw ${b?'':'polos'}" ${b?`style="${b}"`:''}><i>${R.gambar(k)}</i>${lain}</span>`};
 const model=l=>{const m=new Map();for(const p of l){const k=p.ni||'\u0000'+p.kode;if(!m.has(k))m.set(k,{nama:p.ni||p.nama,l:[]});m.get(k).l.push(p)}return[...m.values()]};
