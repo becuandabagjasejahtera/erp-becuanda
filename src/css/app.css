@@ -328,3 +328,4 @@ nav em+.pan{margin-left:6px}
 @media(max-width:640px){.brs.jmb tr{grid-template-columns:22px 1fr 1fr 36px}}
 
 .merek .lgp.tg{max-height:104px;object-position:center}.gbl .lgp.tg{max-width:260px;max-height:124px;margin-bottom:8px}
+.alsc{margin-top:12px}.alsc .pvd{max-width:480px;margin-bottom:12px}.alsc .scket{margin-bottom:12px}#so-kode{font-size:17px;min-height:46px}.kena{outline:2px solid var(--aks);outline-offset:3px;border-radius:8px}
