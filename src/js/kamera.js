@@ -1,9 +1,10 @@
 // Membaca barcode dan QR code dari kamera atau dari foto. Chrome Android punya pembaca bawaan; browser lain (iPhone, laptop) memakai pustaka zxing.
 {
-const LIB='https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js', MAU=['code_128','qr_code','code_39','code_93','codabar','itf','ean_13','data_matrix'];
+// pdf417: label Honda Genuine Parts. Pembaca bawaan yang tidak mengenalnya tidak dipakai
+const LIB='https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js', MAU=['code_128','qr_code','code_39','code_93','codabar','itf','ean_13','ean_8','upc_a','upc_e','data_matrix','pdf417'];
 let janji=null, aliran=null, putar=0;
 const muat=src=>new Promise((ok,g)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>g(Error('lib'));document.head.append(s)});
-const pembaca=()=>janji??=(async()=>{const N=globalThis.BarcodeDetector;if(N)try{const ada=await N.getSupportedFormats();if(ada.includes('code_128')&&ada.includes('qr_code'))return new N({formats:MAU.filter(f=>ada.includes(f))})}catch{}
+const pembaca=()=>janji??=(async()=>{const N=globalThis.BarcodeDetector;if(N)try{const ada=await N.getSupportedFormats();if(['code_128','qr_code','pdf417'].every(f=>ada.includes(f)))return new N({formats:MAU.filter(f=>ada.includes(f))})}catch{}
   await muat(LIB);return new globalThis.BarcodeDetectionAPI.BarcodeDetector({formats:MAU})})().catch(e=>{janji=null;throw e});
 const teks=l=>[...new Set(l.map(x=>x.rawValue.trim()).filter(Boolean))];
 const stop=()=>{putar++;aliran?.getTracks().forEach(t=>t.stop());aliran=null};
