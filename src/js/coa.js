@@ -12,7 +12,9 @@ const head=k=>k.slice(0,3).replace(/-+$/,'')+'-';               // sama dengan r
 const lengkap=(k,n)=>`${k} | ${n}`;
 // Induk: 1.1-1-1 -> 1.1-1 -> 1.1- (kalau ada) -> 1
 function calonInduk(k){const r=[];const p=k.replace(/-$/,'').split('-');if(p.length>2)r.push(p.slice(0,-1).join('-'));if(p.length===2)r.push(p[0]+'-');if(/\./.test(k))r.push(k[0]);return r.filter(x=>x!==k)}
-function data(){const o=st.doc[DOK]?.isi||{},gab=(base,ov,f)=>{const m=new Map(base.map(x=>[f(x),x]));for(const[k,v]of Object.entries(ov||{}))v.hapus?m.delete(k):m.set(k,{...(m.get(k)||{}),...v});return[...m.values()]};
+// hasilnya disimpan selama datanya belum berubah: Kas & Bank membaca daftar akun ribuan kali
+let simpanan=null;const data=()=>{const d=st.doc[DOK];if(!simpanan||simpanan.A!==A||simpanan.d!==d)simpanan={A,d,v:olah()};return simpanan.v};
+function olah(){const o=st.doc[DOK]?.isi||{},gab=(base,ov,f)=>{const m=new Map(base.map(x=>[f(x),x]));for(const[k,v]of Object.entries(ov||{}))v.hapus?m.delete(k):m.set(k,{...(m.get(k)||{}),...v});return[...m.values()]};
   const akun=gab(A.akun,o.akun,x=>kunci(x.kode)).filter(x=>x.kode).sort(urut), P=new Map(akun.map(a=>[a.kode,a]));
   for(const a of akun){a.induk=calonInduk(a.kode).find(k=>P.has(k))||'';a.anak=[];a.masalah=[]}
   for(const a of akun)if(a.induk)P.get(a.induk).anak.push(a);
@@ -39,7 +41,8 @@ function tabAkun(){const s=nk(ui.cari),saring=s||ui.cek,cocok=a=>(!s||nk(a.kode+
 function tabCf(){const s=nk(ui.caricf),l=S.cf.filter(c=>!s||nk(c.kode+c.nama).includes(s)),pakai={};for(const a of S.akun)for(const k of new Set([a.cfd,a.cfk]))if(k)pakai[k]=(pakai[k]||0)+1;
   return `<div class="aksi">${btn('cf-tambah',plus('Akun arus kas'),'u')}<input id="q-cf" type="search" placeholder="Cari kode atau nama" aria-label="Cari akun arus kas" value="${esc(ui.caricf)}"></div>
   <section><div class="kpala"><h2>Akun arus kas<span class="jm">${N(l.length)}</span></h2></div><div class="scroll"><table class="pohon"><thead><tr><th>Nomor dan nama akun</th><th>Kelompok analisis</th><th class="r">Dipakai akun</th><th></th></tr></thead><tbody>${l.map(c=>{const d=c.kode.length===1?0:c.kode.includes('.')?2:1,p=pakai[lengkap(c.kode,c.nama)]||0,id=esc(c.id||kunci(c.kode)+'~'+c.nama);return `<tr class="${['h0','hd2','s'][d]}"><td><div class="n" style="--d:${d}"><span class="kd">${esc(c.kode)}</span><b>${esc(c.nama)}</b>${c.ganda?pill('Kode ganda','kuning'):''}</div></td><td class="sm">${esc(c.kelompok||'–')}</td><td class="r sm">${d===2?N(p):''}</td><td class="kn"><button type="button" class="titik" data-a="titik" aria-label="Aksi ${esc(c.nama)}">⋯</button><template>${btn('cf-ubah','Ubah','',`data-k="${id}"`)}${p?'':btn('cf-hapus','Hapus','bhy',`data-k="${id}"`)}</template></td></tr>`}).join('')||'<tr class="kosongr"><td colspan="4"><p class="kosong">Tidak ada yang cocok.</p></td></tr>'}</tbody></table></div></section>`}
-halaman.coa={akunSub:()=>A?data().akun.filter(a=>a.account==='Sub').map(a=>({kode:a.kode,nama:a.nama,nonaktif:a.nonaktif,kasbank:!!a.kasbank,awal:+a.awal||0,saldo:a.saldo,cfd:a.cfd||'',cfk:a.cfk||''})):[],cf:()=>A?data().cf:[],judul:'COA',dok:DOK,siap:()=>!!A,
+let subs=null;const akunSub=()=>{if(!A)return[];const D=data();if(subs?.D!==D)subs={D,l:D.akun.filter(a=>a.account==='Sub').map(a=>({kode:a.kode,nama:a.nama,nonaktif:a.nonaktif,kasbank:!!a.kasbank,awal:+a.awal||0,saldo:a.saldo,cfd:a.cfd||'',cfk:a.cfk||''}))};return subs.l};
+halaman.coa={akunSub,cf:()=>A?data().cf:[],judul:'COA',dok:DOK,siap:()=>!!A,
   async muat(){const r=await fetch('data/coa.json');if(!r.ok)throw 0;A=await r.json()},
   tampil(){S=data();const h=S.akun.filter(a=>a.account==='Head').length,k=S.akun.filter(a=>a.kasbank).length;
     const kp=(v,t,n)=>`<button type="button" id="kp-${v||'semua'}" data-a="coa-acc" data-k="${v}" aria-pressed="${ui.tab==='akun'&&ui.acc===v}"><span>${t}</span><p class="angka">${N(n)}</p></button>`;

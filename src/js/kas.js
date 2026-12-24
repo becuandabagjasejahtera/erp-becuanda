@@ -10,9 +10,10 @@ const r2=x=>Math.round(x*100)/100||0, f2=new Intl.NumberFormat('id-ID',{maximumF
 const kurung=x=>r2(x)<0?`<span class="neg">(${N(-x)})</span>`:N(x);
 // 1.250.000 dan 59.263,42 terbaca; selain itu dianggap belum benar
 const uang=s=>{s=rapi(s).replace(/\s|^rp\.?/gi,'');if(!s)return 0;const g=/^-/.test(s)||/^\(.*\)$/.test(s);s=s.replace(/[-()]/g,'');if(/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)||/^\d+(,\d{1,2})?$/.test(s))s=s.replace(/\./g,'').replace(',','.');else return NaN;return g?-s:+s};
-const sub=()=>halaman.coa?.akunSub?.()||[], kasBank=()=>sub().filter(a=>a.kasbank), kini1=s=>{const a=sub().find(a=>a.kode===kd(s));return a?`${a.kode} | ${a.nama}`:s||''}, nm=s=>kini1(s).split('|').slice(1).join('|').trim()||s;
+const sub=()=>halaman.coa?.akunSub?.()||[], kasBank=()=>sub().filter(a=>a.kasbank), peta=()=>{const l=sub();if(peta.l!==l){peta.l=l;peta.m=new Map(l.map(a=>[a.kode,a]))}return peta.m}, kini1=s=>{const a=peta().get(kd(s));return a?`${a.kode} | ${a.nama}`:s||''}, nm=s=>kini1(s).split('|').slice(1).join('|').trim()||s;
 const kunci=n=>'b'+n, cap=x=>[x.tanggal,x.ref,x.ket,x.akun,x.nominal,x.lawan,x.cf,x.nama,x.status].join('~');   // sama dengan capKas_ di Code.gs
-function data(){const m=new Map(A.kas.map(x=>[kunci(x.nomor),x]));for(const[k,x]of Object.entries(st.doc[DOK]?.isi?.kas||{}))m.set(k,{...(m.get(k)||{}),...x});
+let simpanan=null;const data=()=>{const d=st.doc[DOK],c=sub();if(!simpanan||simpanan.A!==A||simpanan.d!==d||simpanan.c!==c)simpanan={A,d,c,v:olah()};return simpanan.v};   // dihitung ulang hanya kalau datanya berubah
+function olah(){const m=new Map(A.kas.map(x=>[kunci(x.nomor),x]));for(const[k,x]of Object.entries(st.doc[DOK]?.isi?.kas||{}))m.set(k,{...(m.get(k)||{}),...x});
   const l=[...m.values()].filter(x=>x.nomor&&x.akun),aktif=l.filter(x=>x.status==='Aktif'),B=[];
   // satu baris buku untuk setiap kas yang bergerak
   for(const x of l){const n=x.nominal,b=(akun,db,kr,cat,lawan)=>B.push({x,akun:kini1(akun),kode:kd(akun),tanggal:x.tanggal,d:db,k:kr,cat,lawan:kini1(lawan)});

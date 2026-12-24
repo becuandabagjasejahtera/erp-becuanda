@@ -18,7 +18,7 @@ function doGet() {
 function doPost(e) {
   var x; try {
     if (!ANONIM) throw new Error('Alamat ini tidak menerima data.');
-    var p = JSON.parse(e.postData.contents), F = { panggil: panggil, masukAkun: masukAkun, pindaiHp: pindaiHp };
+    var p = JSON.parse(e.postData.contents), F = { panggil: panggil, masukAkun: masukAkun, pindaiHp: pindaiHp, merek: merek };
     if (!Object.prototype.hasOwnProperty.call(F, p.f)) throw new Error('Perintah tidak dikenal.');
     x = { ok: F[p.f].apply(null, p.a || []) };
   } catch (err) { x = { err: String(err && err.message || err) }; }
@@ -773,6 +773,8 @@ function tulisSetuju_(ss, l) {
 }
 /** Identitas perusahaan di cetakan. Logo disimpan terpotong karena batas panjang satu isian. */
 function muatKop() { jaga_(); var p = props_().getProperties(), x = JSON.parse(p.KOP || '{}'), g = ''; for (var i = 0; p['LOGO_' + i]; i++) g += p['LOGO_' + i]; x.logo = g; var P = JSON.parse(p.POS || '{}'); x.pos = { toko: P.toko || '', alamat: P.alamat || '', kaki: P.kaki === undefined ? 'Terima kasih' : P.kaki, kertas: P.kertas || 58 }; return JSON.stringify(x); }
+/** Nama dan logo perusahaan untuk halaman masuk. Hanya ini yang boleh dilihat sebelum login. */
+function merek() { var p = props_().getProperties(), x = JSON.parse(p.KOP || '{}'), g = ''; for (var i = 0; p['LOGO_' + i]; i++) g += p['LOGO_' + i]; return JSON.stringify({ nama: x.nama || '', logo: g, lw: x.lw || 0, lh: x.lh || 0 }); }
 function muatDokumen_() { return JSON.stringify({ atur: aturSetuju_(), kop: JSON.parse(muatKop()), pengguna: JSON.parse(muatPengguna_()).pengguna }); }
 function simpanDokumen_(isi) {
   return terkunci_(function () {
@@ -955,7 +957,7 @@ function simpanMasuk(isi) { jaga_();
 // File 07. Gudang, sheet OUT dan RETUR. Satu baris = satu barang dari satu kode barang masuk (lot), supaya harga perolehannya jelas. Qty dalam satuan terkecil.
 // Keluar terjual: debit Akun Keluar Terjual. Keluar produksi: debit Akun Keluar Produksi. Kreditnya akun persediaan lot itu. Retur membalik jurnal asalnya.
 var JUDUL_OUT = ['Nomor Keluar', 'Tanggal', 'Jenis', 'Kode Order', 'Customer / Proses', 'Kode Material', 'Nama Material', 'Nomor PO Receipt', 'Qty', 'Satuan', 'Harga Pokok / Unit', 'Total Nilai', 'Catatan', 'Status', 'Akun Debit', 'Akun Kredit', 'Penjualan Bruto', 'Diskon Penjualan', 'PPN Keluaran', 'Piutang', 'Akun Piutang', 'Akun Penjualan', 'Akun Diskon', 'Akun PPN Keluaran'];
-var AKUN_PIUTANG = '1.1-3-1 | Piutang Dagang', AKUN_JUAL = '4.1-1-1 | Penjualan barang dagang', AKUN_DISKON = '4.1-2-2 | diskon penjualan', AKUN_RETUR = '4.1-2-1 | retur penjualan', AKUN_PPNK = '2.1-1-11 | PPN Keluaran', PASAR = 'Marketplace '; // barang keluar marketplace: satu nomor untuk banyak pesanan, kode ordernya "Marketplace Shopee"
+var AKUN_PIUTANG = '1.1-3-1 | Piutang Dagang', AKUN_JUAL = '4.1-1-7 | Penjualan barang dagang', AKUN_DISKON = '4.1-2-2 | diskon penjualan', AKUN_RETUR = '4.1-2-1 | retur penjualan', AKUN_PPNK = '2.1-1-11 | PPN Keluaran', PASAR = 'Marketplace '; // barang keluar marketplace: satu nomor untuk banyak pesanan, kode ordernya "Marketplace Shopee"
 var JUDUL_RET = ['Nomor Retur', 'Tanggal', 'Jenis Retur', 'Nomor Asal', 'Kode Order', 'Vendor / Tujuan', 'Kode Material', 'Nama Material', 'Nomor PO Receipt', 'Qty', 'Satuan', 'Harga Pokok / Unit', 'Total Nilai', 'PPN', 'Total', 'Alasan', 'Status', 'Akun Debit', 'Akun Kredit', 'Akun PPN', 'Retur Penjualan', 'PPN Keluaran', 'Piutang', 'Akun Retur Penjualan', 'Akun PPN Keluaran', 'Akun Piutang'];
 function petaMaterial_() { var p = {}; bacaMaterial_(sheetMaterial_()).forEach(function (m) { if (m.nama && m.kode) p[m.kode] = m; }); return p; }
 function bacaBaris_(ss, nama, judul, jadi) { // baris bernomor sama digabung menjadi satu transaksi

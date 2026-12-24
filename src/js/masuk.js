@@ -8,7 +8,7 @@ if(top!==self){document.documentElement.innerHTML='';throw Error('bingkai')}
 try{sessionStorage.removeItem('erp-sesi');localStorage.removeItem('erp-email')}catch{}
 const gagal=(pesan,kode='gsheet')=>({code:kode,pesan}), rapi=t=>String(t||'Terjadi kesalahan.').replace(/^(Exception|Error):\s*/,''), tunggu=ms=>new Promise(k=>setTimeout(k,ms));
 // membaca boleh diulang sendiri kalau Google sedang sibuk. Menyimpan tidak, supaya tidak tercatat dua kali
-const lewatWeb=async(f,a)=>{const baca=f==='masukAkun'||f==='panggil'&&/^(muat|saya)/.test(a[1]);for(let n=0;;n++){let x,putus=false;
+const lewatWeb=async(f,a)=>{const baca=f==='masukAkun'||f==='merek'||f==='panggil'&&/^(muat|saya)/.test(a[1]);for(let n=0;;n++){let x,putus=false;
   try{const r=await fetch(WEB,{method:'POST',credentials:'omit',headers:{'content-type':'text/plain;charset=utf-8'},body:JSON.stringify({f,a})});x=JSON.parse(await r.text())}catch{x=null;putus=!navigator.onLine}
   if(x&&'ok'in x)return x.ok;if(x?.err)throw gagal(rapi(x.err));
   if(baca&&n<3&&!putus){await tunggu(700*2**n+Math.random()*500);continue}
