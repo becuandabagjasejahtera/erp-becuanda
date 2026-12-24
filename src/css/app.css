@@ -328,3 +328,4 @@ nav em+.pan{margin-left:6px}
 @media(max-width:640px){.brs.jmb tr{grid-template-columns:22px 1fr 1fr 36px}}
 
 #ht-hasil{margin-top:12px}.htm{display:none}@media(max-width:640px){.het :is(th,td):nth-child(4),.het :is(th,td):nth-child(6){display:none}.htm{display:block;color:var(--mut)}}
+.merek .lgp.tg{max-height:104px;object-position:center}.gbl .lgp.tg{max-width:260px;max-height:124px;margin-bottom:8px}

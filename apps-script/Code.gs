@@ -817,9 +817,10 @@ function tulisSetuju_(ss, l) {
   l.forEach(function (c, i) { p[n + i + 1] = [aman_(c[0]), "'" + w, c[3] || '', aman_(c[4] || ''), aman_(SESI_.u), aman_((a ? a.nama : SESI_.u) + (c[5] ? ' (mewakili)' : '')), c[1], aman_(c[2])]; }); tulisPeta_(sh, p, 8);
 }
 /** Identitas perusahaan di cetakan. Logo disimpan terpotong karena batas panjang satu isian. */
-function muatKop() { jaga_(); var p = props_().getProperties(), x = JSON.parse(p.KOP || '{}'), g = ''; for (var i = 0; p['LOGO_' + i]; i++) g += p['LOGO_' + i]; x.logo = g; var P = JSON.parse(p.POS || '{}'); x.pos = { toko: P.toko || '', alamat: P.alamat || '', kaki: P.kaki === undefined ? 'Terima kasih' : P.kaki, kertas: P.kertas || 58 }; return JSON.stringify(x); }
+function muatKop() { jaga_(); var p = props_().getProperties(), x = JSON.parse(p.KOP || '{}'), g = ''; for (var i = 0; p['LOGO_' + i]; i++) g += p['LOGO_' + i]; bawaan_(x, g); var P = JSON.parse(p.POS || '{}'); x.pos = { toko: P.toko || '', alamat: P.alamat || '', kaki: P.kaki === undefined ? 'Terima kasih' : P.kaki, kertas: P.kertas || 58 }; return JSON.stringify(x); }
 /** Nama dan logo perusahaan untuk halaman masuk. Hanya ini yang boleh dilihat sebelum login. */
-function merek() { var p = props_().getProperties(), x = JSON.parse(p.KOP || '{}'), g = ''; for (var i = 0; p['LOGO_' + i]; i++) g += p['LOGO_' + i]; return JSON.stringify({ nama: x.nama || '', logo: g, lw: x.lw || 0, lh: x.lh || 0 }); }
+function merek() { var p = props_().getProperties(), x = JSON.parse(p.KOP || '{}'), g = ''; for (var i = 0; p['LOGO_' + i]; i++) g += p['LOGO_' + i]; bawaan_(x, g); return JSON.stringify({ nama: x.nama || '', logo: x.logo, lw: x.lw || 0, lh: x.lh || 0 }); }
+function bawaan_(x, g) { var l = g ? null : /^(\d+)x(\d+)\|(.+)$/.exec(LOGO_PT); x.logo = g || (l ? l[3] : ''); if (l) { x.lw = Number(l[1]); x.lh = Number(l[2]); } x.nama = x.nama || NAMA_PT; }
 function muatDokumen_() { return JSON.stringify({ atur: aturSetuju_(), kop: JSON.parse(muatKop()), pengguna: JSON.parse(muatPengguna_()).pengguna }); }
 function simpanDokumen_(isi) {
   return terkunci_(function () {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Menggabungkan src/ menjadi apps-script/Index.html dan halaman web setiap PT (daftarnya di pt.json).
 `build.py --skrip <kode>` hanya membuat apps-script/Index.html untuk PT itu, dipakai workflow saat mengirim."""
-import re, sys, json, pathlib
+import re, sys, json, base64, pathlib
 R = pathlib.Path(__file__).parent; S = R / 'src'
 h = (S / 'index.html').read_text()
 h = h.replace('<link rel="stylesheet" href="css/app.css">', '<style>\n' + (S / 'css/app.css').read_text() + '</style>')
@@ -20,7 +20,14 @@ def untuk(t, p):  # halaman yang sama, dengan penunjuk server PT itu di paling d
     return t.replace('<script>\n', '<script>\nglobalThis.PT=' + x + ';\n</script>\n' + js(re.match(r'(.*)', 'js/pt.js')) + '\n<script>\n', 1)
 if sys.argv[1:2] == ['--skrip']:
     (R / 'apps-script/Index.html').write_text(untuk(h, P := next(p for p in DAFTAR if p['kode'] == sys.argv[2])))
-    m = R / 'apps-script/Mode.gs'; t, n = re.subn(r"var FILE_PT = '[^']*';", "var FILE_PT = '" + P['file'] + "';", m.read_text()); assert n == 1 and P['file']; m.write_text(t); sys.exit()
+    m = R / 'apps-script/Mode.gs'; t, n = re.subn(r"var FILE_PT = '[^']*';", "var FILE_PT = '" + P['file'] + "';", m.read_text()); assert n == 1 and P['file']; 
+    g = R / 'logo' / (P['kode'] + '.jpg'); x = g.read_bytes() if g.exists() else b''
+    if x:
+        i = 2  # ukuran gambar dari penanda SOF di JPEG
+        while x[i + 1] not in (0xC0, 0xC1, 0xC2): i += 2 + int.from_bytes(x[i + 2:i + 4], 'big')
+        x = f"{int.from_bytes(x[i + 7:i + 9], 'big')}x{int.from_bytes(x[i + 5:i + 7], 'big')}|data:image/jpeg;base64,{base64.b64encode(x).decode()}"
+    t, n = re.subn(r"var NAMA_PT = .*;", lambda _: 'var NAMA_PT = ' + json.dumps(P['nama']) + ', LOGO_PT = ' + json.dumps(x or '') + ';', t); assert n == 1
+    m.write_text(t); sys.exit()
 (R / 'apps-script/Index.html').write_text(h); print('apps-script/Index.html', len(h))
 # versi web di GitHub Pages: isinya sama, ditambah penghubung ke server (src/js/masuk.js)
 w = h.replace('<script>\n', js(re.match(r'(.*)', 'js/masuk.js')) + '\n<script>\n', 1)
