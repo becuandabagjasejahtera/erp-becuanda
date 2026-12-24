@@ -874,8 +874,18 @@ function tulisSetuju_(ss, l) {
 /** Identitas perusahaan di cetakan. Logo disimpan terpotong karena batas panjang satu isian. */
 function muatKop() { jaga_(); var p = props_().getProperties(), x = JSON.parse(p.KOP || '{}'), g = ''; for (var i = 0; p['LOGO_' + i]; i++) g += p['LOGO_' + i]; bawaan_(x, g); var P = JSON.parse(p.POS || '{}'); x.pos = { toko: P.toko || '', alamat: P.alamat || '', kaki: P.kaki === undefined ? 'Terima kasih' : P.kaki, kertas: P.kertas || 58 }; return JSON.stringify(x); }
 /** Nama dan logo perusahaan untuk halaman masuk. Hanya ini yang boleh dilihat sebelum login. */
-function merek() { var p = props_().getProperties(), x = JSON.parse(p.KOP || '{}'), g = ''; for (var i = 0; p['LOGO_' + i]; i++) g += p['LOGO_' + i]; bawaan_(x, g); return JSON.stringify({ nama: x.nama || '', logo: x.logo, lw: x.lw || 0, lh: x.lh || 0 }); }
+function merek() { var p = props_().getProperties(), x = JSON.parse(p.KOP || '{}'), g = ''; for (var i = 0; p['LOGO_' + i]; i++) g += p['LOGO_' + i]; bawaan_(x, g); return JSON.stringify({ bahasa: umum_().bahasa || '', nama: x.nama || '', logo: x.logo, lw: x.lw || 0, lh: x.lh || 0 }); }
 function bawaan_(x, g) { var l = g ? null : /^(\d+)x(\d+)\|(.+)$/.exec(LOGO_PT); x.logo = g || (l ? l[3] : ''); if (l) { x.lw = Number(l[1]); x.lh = Number(l[2]); } x.nama = x.nama || NAMA_PT; }
+/** Pengaturan Umum: aturan perusahaan. Boleh dibaca semua akun, hanya Superadmin yang mengubah. */
+var ATUR_UMUM = { ppn: [0, 100], tempo: [1, 365, 1], tipis: [1, 365, 1], lama: [7, 1000, 1], pasar: { Shopee: [0, 120, 1], 'TikTok Shop': [0, 120, 1], Tokopedia: [0, 120, 1], Lazada: [0, 120, 1], Lainnya: [0, 120, 1] }, patok: { bersih: [0, 100], kotor: [0, 100], lancar: [0, 20], hutang: [0, 20], siklus: [1, 1000, 1] } };
+function umum_() { return JSON.parse(props_().getProperty('UMUM') || '{}'); }
+function simpanUmum_(isi) {
+  return terkunci_(function () {
+    var u = JSON.parse(isi);
+    var saring = function (A, x) { var o = {}; Object.keys(A).forEach(function (k) { var a = A[k], v = x && x[k]; if (!Array.isArray(a)) { o[k] = saring(a, v); return; } if (typeof v !== 'number' || !(v >= a[0] && v <= a[1]) || a[2] && v % 1) throw new Error('Angka di Pengaturan Umum belum benar.'); o[k] = v; }); return o; };
+    var o = saring(ATUR_UMUM, u); o.bahasa = u.bahasa === 'en' ? 'en' : 'id'; props_().setProperty('UMUM', JSON.stringify(o)); catat_('Pengaturan Umum', [JSON.stringify(o)]); return JSON.stringify(o);
+  });
+}
 function muatDokumen_() { return JSON.stringify({ atur: aturSetuju_(), kop: JSON.parse(muatKop()), pengguna: JSON.parse(muatPengguna_()).pengguna }); }
 function simpanDokumen_(isi) {
   return terkunci_(function () {
@@ -1778,6 +1788,8 @@ function panggil(token, nama, args, punya) {
   if (nama === 'saya') return JSON.stringify(SESI_);
   if (nama === 'gantiPassword') return gantiPassword_(args[0], args[1], args[2]);
   if (nama === 'muatPengguna' || nama === 'simpanPengguna' || nama === 'hapusPengguna') { if (!SESI_.semua) throw new Error('Hanya Superadmin yang bisa mengatur pengguna.'); return nama === 'muatPengguna' ? muatPengguna_() : nama === 'simpanPengguna' ? simpanPengguna_(args[0]) : hapusPengguna_(args[0]); }
+  if (nama === 'muatUmum') return JSON.stringify(umum_());
+  if (nama === 'simpanUmum') { if (!SESI_.semua) throw new Error('Aturan perusahaan hanya bisa diubah Superadmin.'); return simpanUmum_(args[0]); }
   if (nama === 'muatKop') return muatKop(); // nama dan alamat perusahaan untuk cetakan, boleh dibaca semua akun
   if (nama === 'muatDokumen' || nama === 'simpanDokumen') { if (!SESI_.semua) throw new Error('Hanya Superadmin yang bisa mengatur persetujuan dan cetakan.'); return nama === 'muatDokumen' ? muatDokumen_() : simpanDokumen_(args[0]); }
   if (nama === 'muatBanyak') { // beberapa data sekaligus supaya jumlah permintaan yang berjalan bersamaan sedikit

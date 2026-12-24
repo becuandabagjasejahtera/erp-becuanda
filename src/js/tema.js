@@ -30,6 +30,7 @@ const M={
   'arus-kas':()=>panah('M4 11h20M19 5.5l5.5 5.5-5.5 5.5','#1f9d63')+panah('M28 22H8M13 16.5 7.5 22l5.5 5.5','#e76624'),
   'analisa-keu':()=>kertas(3,3,19,25)+r(6.5,17,3.2,7,'#8fbdf0',1)+r(11,13,3.2,11,'#257de0',1)+r(15.5,9,3.2,15,'#1f9d63',1)+a(1,c(21,18,6.5,'#dff1fb')+p('M26 23l4.5 4.5','none','stroke-width="3.6"')+p('M18 19l2.3 2 3.6-4.6','none','stroke="#1f9d63" stroke-width="2.4"')),
   neraca:()=>p('M16 5v21M10 28h12','none','stroke-width="2.6"')+a(1,p('M5 9h22')+p('M5 9l-4 9h8zM27 9l-4 9h8z','#fff')+p('M.5 18h9c-1 4-8 4-9 0z','#ef6f9e')+p('M22.5 18h9c-1 4-8 4-9 0z','#8e5be0')),
+  umum:()=>[7,16,25].map((y,i)=>p(`M4 ${y}h24`,'none','stroke-width="3"')+c([20,11,22][i],y,3.6,['#ffc93c','#5fb7ea','#7df0b2'][i])).join(''),
   pengguna:()=>B('Kunci'),dokumen:()=>kertas(9,2,14,10)+r(4,11,24,12,'#5d6780',3)+c(24,15,1.3,'#7df0b2')+kertas(9,18,14,11)+garis('M12 22h8M12 25.5h5'),
   // kartu di dashboard
   uang:()=>uang(6,5)+uang(6,14)+koin(24,24,5),laba:()=>M['laba-rugi'](),pesanan:()=>M.beli(),rata:()=>M.so(),piutang:()=>koin(16,9,7)+p('M3 19h7l7 3h6c3 0 3 4 0 4h-6','#f0c39f')+p('M3 18v11h5V18z','#1f9d63')+p('M8 28l9 2 12-6c-1-3-3-3-5-2','#f0c39f'),
