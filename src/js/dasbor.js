@@ -55,12 +55,7 @@ halaman['dash-jual']={judul:'Dashboard Penjualan',input(t){ERP.analisa.input(t)}
 
 // ---- keuangan: dari jurnal dan buku kas & bank ----
 const SK=['kas','masuk','keluar','retur','manual','jurnal'];
-// pembayaran ke vendor dipotong dari tagihan yang paling lama, menurut nama vendor
-function hutang(z){const V=new Map(),ok=x=>!z||x.tanggal<=z,k=s=>ERP.nk(s||''),dapat=n=>{if(!V.has(k(n)))V.set(k(n),{nama:n,t:[],bayar:0});return V.get(k(n))};let lepas=0;
-  for(const x of halaman.masuk.daftar())if(x.status==='Diterima'&&ok(x)&&x.barang.some(b=>b.akun!==ERP.gudang.TJ))dapat(x.vendor).t.push({nomor:x.nomor,tempo:x.tempo||x.tanggal,sisa:x.barang.reduce((a,b)=>a+b.nilai+(b.ppn||0),0)});const M=new Map(halaman.masuk.daftar().map(x=>[x.nomor,x]));
-  for(const x of returS())if(x.jenis==='Barang Masuk'&&ok(x))for(const b of x.barang){const m=M.get(b.por),t=m&&dapat(m.vendor).t.find(t=>t.nomor===b.por);if(t)t.sisa-=b.nilai+(b.ppn||0)}
-  for(const x of halaman.kas.daftar())if(x.status==='Aktif'&&ok(x)&&kd(x.lawan)==='2.1-1-1'){const n=(x.jenis==='Kas keluar'?1:-1)*x.nominal;if(x.nama&&V.has(k(x.nama)))V.get(k(x.nama)).bayar+=n;else lepas+=n}
-  for(const v of V.values()){let b=v.bayar;v.t.sort((a,c)=>a.tempo.localeCompare(c.tempo));for(const t of v.t){const p=Math.min(Math.max(0,b),t.sisa);t.sisa=r2(t.sisa-p);b-=p}v.lebih=r2(b);v.sisa=r2(v.t.reduce((a,t)=>a+t.sisa,0))}return{V:[...V.values()].filter(v=>v.sisa>0).sort((a,b)=>b.sisa-a.sisa),lepas:r2(lepas)}}
+const hutang=z=>ERP.tagihan.hitung('hutang',z);   // sama dengan halaman Hutang (tagihan.js)
 halaman['dash-keu']={judul:'Dashboard Keuangan',get gagal(){return gagal(SK)},siap:siap(SK),tampil(){const J=halaman.jurnal.susun(),TG=halaman.jurnal.ujung(),z=batas(),B=halaman.jurnal.buku(),kas=halaman.kas.saldo(z),BP=z?B.filter(x=>x.tanggal<=z):B,atas=pilih(),akun=(l,f)=>jml(l.filter(x=>f(x.k)),x=>x.n);
     if(!J.length&&!halaman.kas.daftar().length)ket='Belum ada transaksi keuangan. Isi saldo awal di Kas & Bank, atau catat barang masuk dan penjualan dulu.';
     const lr=p=>{const l=di(B,p),jual=-akun(l,k=>k.startsWith('4.1')),hpp=akun(l,k=>k.startsWith('5.1')),lain=-akun(l,k=>/^4\.[^1]/.test(k)),biaya=akun(l,k=>/^5\.[^1]/.test(k));return{jual,hpp,lain,biaya,kotor:r2(jual-hpp),bersih:r2(jual-hpp+lain-biaya)}},L=lr(ui),L0=sebelum()?lr(sebelum()):{bersih:0},l=di(B),pt=akun(BP,k=>k==='1.1-3-1'),ht=-akun(BP,k=>k==='2.1-1-1'),total=jml(kas,x=>x.saldo),K=R.kolom(ui,TG),k=di(halaman.kas.daftar().filter(x=>x.status==='Aktif')),mk=k.filter(x=>x.jenis==='Kas masuk'),kk=k.filter(x=>x.jenis==='Kas keluar'),H=hutang(z),hari=z||kini(),lewat=r2(H.V.flatMap(v=>v.t).filter(t=>t.sisa>0&&t.tempo<hari).reduce((a,t)=>a+t.sisa,0));
