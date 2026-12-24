@@ -14,7 +14,7 @@ const pilih=()=>`<div class="aksi">${R.pilih('ds',ui)}</div>`;
 // posisi (saldo, stok) dihitung sampai tanggal akhir yang dipilih, atau sekarang
 const batas=()=>ui.z&&ui.z<kini()?ui.z:'', per=()=>batas()?`Per ${tgl(batas())}`:'Per hari ini';
 const beda=(a,b)=>{const u=sebelum();if(!u)return '<small>&nbsp;</small>';if(!b)return `<small>${a?`Belum ada di ${nmP(u)}`:'&nbsp;'}</small>`;const p=Math.round((a-b)/Math.abs(b)*100);return `<small class="${p>0?'nk':p<0?'tr':''}">${p?ikm(p>0?'naik':'turun'):''}${p?`${p>0?'Naik':'Turun'} ${Math.abs(p)>999?'lebih dari 999':N(Math.abs(p))}%`:'Sama'} dari ${nmP(u)}</small>`};
-const kartu=(i,w,n,v,k)=>`<div class="dk"><span class="ub w-${w}">${ikm(i)}</span><div><span>${n}</span><p class="angka">${v}</p>${k||''}</div></div>`;
+const kartu=(i,w,n,v,k)=>`<div class="dk"><span class="ub w-${w}">${ERP.ikonM(i)||ikm(i)}</span><div><span>${n}</span><p class="angka">${v}</p>${k||''}</div></div>`;
 const bagian=(j,isi,k='',ket='')=>`<section class="${k}"><div class="kpala"><h2>${j}</h2>${ket?`<span class="mut">${ket}</span>`:''}</div>${isi}</section>`, kosong=t=>`<p class="kosong">${t}</p>`;
 // batang tegak, satu atau dua seri; nilai minus turun dari garis nol
 function grafik(K,S,nama,atas){const semua=S.flatMap(s=>s.v),mx=Math.max(0,...semua),mn=Math.min(0,...semua);const hampa=!mx&&!mn,l=hampa?1:(mx-mn)/4,p=10**Math.floor(Math.log10(l)),st=[1,2,2.5,5,10].find(x=>x*p>=l)*p,a=hampa?4:Math.ceil(mx/st)*st,z=Math.floor(mn/st)*st,h=v=>v/(a-z)*100,g=[];for(let v=z;v<=a+st/9;v+=st)g.push(v);const tiap=Math.ceil(K.length/(K[0].s.length>3?9:16));
