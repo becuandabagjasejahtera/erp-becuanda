@@ -73,7 +73,7 @@ const JENIS={
         jumlah:sat.length===1?[['Total',`${nq.format(l.reduce((a,b)=>a+b.qty,0))} ${sat[0]}`]]:[],catatan:[['Catatan',v.cat],['Ketentuan',kop.catsj]],ttd:[{judul:'Disiapkan oleh (Gudang)',nama:''},{judul:'Pengirim',nama:v.kirim},{judul:'Diterima oleh',nama:''}]}}}};
 
 // ---- pratinjau ----
-let KOP=null;const ambilKop=async()=>KOP??=panggil?JSON.parse(await panggil('muatKop')):{};
+let KOP=null;const ambilKop=async()=>{if(KOP)return KOP;const k=panggil?JSON.parse(await panggil('muatKop')):{};if(k.logo)try{Object.assign(k,await ERP.rapatLogo(k.logo))}catch{}return KOP=k};
 const susunF=F=>{const J=JENIS[F.j];return susun(J.isi(J.cari(F.nomor),F,KOP),KOP)};
 const SJ=[['tujuan','Kirim ke',120],['telp','Telepon',40],['alamat','Alamat',250],['kirim','Nama pengirim',60],['kend','No. kendaraan',20],['cat','Catatan',300]];
 aksi.cetak=b=>bukaForm('cetak',{j:b.dataset.j,nomor:b.dataset.k});

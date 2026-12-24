@@ -41,7 +41,7 @@ halaman['dash-jual']={judul:'Dashboard Penjualan',get gagal(){return gagal(SJ)},
     ${tg.length?`<div class="info tunggu"><b>${N(tg.length)} pesanan non marketplace menunggu barang keluar</b><div class="chips">${tg.slice(0,6).map(x=>btn('so-lihat',`${x.nomor}<small>${esc(x.customer||'Umum')}</small>`,'',`data-k="${x.nomor}"`)).join('')}</div></div>`:''}`}};
 
 // ---- keuangan: dari jurnal dan buku kas & bank ----
-const SK=['kas','masuk','keluar','retur','jurnal'];
+const SK=['kas','masuk','keluar','retur','manual','jurnal'];
 // pembayaran ke vendor dipotong dari tagihan yang paling lama, menurut nama vendor
 function hutang(z){const V=new Map(),ok=x=>!z||x.tanggal<=z,k=s=>ERP.nk(s||''),dapat=n=>{if(!V.has(k(n)))V.set(k(n),{nama:n,t:[],bayar:0});return V.get(k(n))};let lepas=0;
   for(const x of halaman.masuk.daftar())if(x.status==='Diterima'&&ok(x))dapat(x.vendor).t.push({nomor:x.nomor,tempo:x.tempo||x.tanggal,sisa:x.barang.reduce((a,b)=>a+b.nilai+(b.ppn||0),0)});const M=new Map(halaman.masuk.daftar().map(x=>[x.nomor,x]));

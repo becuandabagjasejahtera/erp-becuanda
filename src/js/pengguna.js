@@ -16,9 +16,12 @@ const simpanSesi=s=>{try{s?sessionStorage.setItem(SIMPAN,s):sessionStorage.remov
 // ---- logo dan nama PT ----
 // Disimpan bersama data PT itu, jadi setiap link menampilkan logo PT-nya sendiri. Salinannya di perangkat ini supaya langsung tampil.
 let merekKini={};try{merekKini=JSON.parse(localStorage.getItem('erp-merek')||'{}')}catch{}
-const isiMerek=k=>{const m=merekKini;return m.logo?`<img class="lgp" src="${esc(m.logo)}" alt="${esc(m.nama||'Logo perusahaan')}"><small>BECUANDA ${k}</small>`:`<b>BECUANDA</b><small>${k}${m.nama?`, ${esc(m.nama)}`:''}</small>`};
-const pasangMerek=()=>{document.querySelector('.logo.merek').innerHTML=isiMerek('System');const g=document.querySelector('#gerbang .gbl');if(g)g.innerHTML=isiMerek(kasir?'Kasir':'System');document.title=merekKini.nama?`${merekKini.nama} | BECUANDA System`:'BECUANDA System'};
-ERP.merek=x=>{merekKini={nama:x.nama||'',logo:/^data:image\/jpeg;base64,/.test(x.logo||'')?x.logo:''};try{localStorage.setItem('erp-merek',JSON.stringify(merekKini))}catch{}pasangMerek()};
+const isiMerek=k=>{const m=merekKini;return m.logo?`<img class="lgp" src="${esc(m.logo)}" alt="${esc(m.nama||'Logo perusahaan')}">${k==='Kasir'?'<small>Kasir</small>':''}`:`<b>BECUANDA</b><small>${k}${m.nama?`, ${esc(m.nama)}`:''}</small>`};
+const pasangMerek=()=>{document.querySelector('.logo.merek').innerHTML=isiMerek('System');const g=document.querySelector('#gerbang .gbl');if(g)g.innerHTML=isiMerek(kasir?'Kasir':'System');document.title=merekKini.nama||'BECUANDA System'};
+// tepi putih di sekeliling logo dibuang, jadi tulisannya tampil besar di layar dan di cetakan
+ERP.rapatLogo=async src=>{const g=new Image();g.src=src;await g.decode();const w=g.naturalWidth,h=g.naturalHeight,c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});c.width=w;c.height=h;x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(g,0,0);const d=x.getImageData(0,0,w,h).data;let a=w,b=h,p=-1,q=-1;for(let i=0,n=0;i<h;i++)for(let j=0;j<w;j++,n+=4)if(Math.min(d[n],d[n+1],d[n+2])<225){if(j<a)a=j;if(j>p)p=j;if(i<b)b=i;if(i>q)q=i}
+  if(p<0)return{logo:src,lw:w,lh:h};a=Math.max(0,a-2);b=Math.max(0,b-2);const lw=Math.min(w,p+3)-a,lh=Math.min(h,q+3)-b;if(lw>w-6&&lh>h-6)return{logo:src,lw:w,lh:h};const o=document.createElement('canvas');o.width=lw;o.height=lh;o.getContext('2d').drawImage(c,a,b,lw,lh,0,0,lw,lh);return{logo:o.toDataURL('image/jpeg',.94),lw,lh}};
+ERP.merek=async x=>{let logo=/^data:image\/jpeg;base64,/.test(x.logo||'')?x.logo:'';if(logo)try{logo=(await ERP.rapatLogo(logo)).logo}catch{}merekKini={nama:x.nama||'',logo};try{localStorage.setItem('erp-merek',JSON.stringify(merekKini))}catch{}pasangMerek()};
 const kasir=/[?&]pos(=|&|$)/.test(location.search);   // alamat khusus kasir
 // ---- halaman masuk ----
 const D=document.createElement('dialog');D.id='gerbang';D.setAttribute('aria-labelledby','gb-j');D.addEventListener('cancel',e=>e.preventDefault());document.body.append(D);

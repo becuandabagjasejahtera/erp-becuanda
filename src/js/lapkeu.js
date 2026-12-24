@@ -3,7 +3,7 @@
 {
 const{$,esc,btn,ik,pill,halaman,aksi,st,render,csv}=ERP, R=ERP.rentang, {tgl,kini}=ERP.gudang, {N,rp,r2,ks,kurung,rentangKas}=ERP.kas;
 const kd=s=>String(s||'').split('|')[0].trim(), nm=s=>String(s||'').split('|').slice(1).join('|').trim(), P=(a,b)=>b?new Intl.NumberFormat('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1}).format(a/b*100)+'%':'–';
-const SJ=['kas','masuk','keluar','retur','jurnal','coa'], siap=l=>()=>l.every(k=>halaman[k]?.siap()), gagal=l=>l.map(k=>halaman[k]?.gagal).find(Boolean), jumlah=(a,b)=>a.map((x,i)=>r2(x+b[i])), total=a=>r2(a.reduce((x,y)=>x+(y||0),0)), urut=(a,b)=>a.localeCompare(b,'id',{numeric:true});
+const SJ=['kas','masuk','keluar','retur','manual','jurnal','coa'], siap=l=>()=>l.every(k=>halaman[k]?.siap()), gagal=l=>l.map(k=>halaman[k]?.gagal).find(Boolean), jumlah=(a,b)=>a.map((x,i)=>r2(x+b[i])), total=a=>r2(a.reduce((x,y)=>x+(y||0),0)), urut=(a,b)=>a.localeCompare(b,'id',{numeric:true});
 const tahunIni=()=>R.tahun(kini()), saku=(id,u)=>`<label class="f c"><input type="checkbox" id="lk-${id}-nol" ${u.nol?'checked':''}>Tampilkan akun yang nilainya nol</label>`;
 const alat=(id,u,x='')=>`<div class="aksi">${R.pilih(id,u)}${saku(id,u)}${x}${st.dl?btn('lk-csv',ik('unduh')+'Unduh CSV','',`data-k="${id}"`):''}</div>`;
 const kepalaT=(K,x='')=>`<thead><tr><th>Keterangan</th>${K.map(k=>`<th class="r">${esc(k.s)}</th>`).join('')}${x}</tr></thead>`;
