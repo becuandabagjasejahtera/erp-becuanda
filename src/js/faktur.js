@@ -18,14 +18,20 @@ function pdf(x,T,w){const n=w===58?34:44,L=3,R=w-3,z=(w-6)/n/.6/.352778,h=z*.352
   return ERP.cetak.pdf([op],T,w,Math.ceil(y+5),true)}
 const cetak=async(x,w)=>{const T=await toko();w??=T.kertas;ERP.cetak.cetakLepas({lebar:w,judul:x.nomor,css:css(w),html:html(x,T,w)})};
 const unduh=async(x,w)=>{const T=await toko();w??=T.kertas;try{await st.dl.save({filename:`Faktur Penjualan ${x.nomor}.pdf`,data:pdf(x,T,w)});pesan(`PDF ${x.nomor} disimpan.`)}catch(e){if(e?.code!=='declined')pesan('PDF tidak bisa disimpan di sini.')}};
+// Mengirim faktur sebagai file PDF lewat menu bagikan milik HP atau Windows (WhatsApp, email, dan lainnya).
+// Kalau browsernya tidak bisa membagikan file, PDF-nya disimpan supaya bisa dilampirkan sendiri.
+const kirim=async(x,w)=>{const T=await toko();w??=T.kertas;const n=`Faktur Penjualan ${x.nomor}.pdf`,g=new File([pdf(x,T,w)],n,{type:'application/pdf'});
+  if(navigator.canShare?.({files:[g]}))try{return await navigator.share({files:[g]})}catch(e){if(e?.name==='AbortError')return;if(e?.name==='NotAllowedError')return pesan('File faktur sudah siap. Klik tombol kirimnya sekali lagi.')}
+  try{await st.dl.save({filename:n,data:g});pesan('PDF faktur disimpan. Lampirkan file itu di WhatsApp.',()=>open('https://web.whatsapp.com/','_blank','noopener'),'Buka WhatsApp')}catch(e){if(e?.code!=='declined')pesan('Faktur tidak bisa dikirim dari browser ini.')}};
 // ---- pratinjau faktur dari pesanan ----
 const jam=()=>`${tgl(kini())} ${new Date().toTimeString().slice(0,5)}`, KET={'':'Tidak dicantumkan','BELUM LUNAS':'Belum lunas','LUNAS':'Lunas'};
 aksi.faktur=b=>{const x=ERP.halaman.so.faktur(b.dataset.k);if(x)bukaForm('faktur',{x:{...x,kasir:st.saya||'',waktu:jam()}})};
-form.faktur={isi(F){const x=F.x;return `${kepala(`Faktur ${x.nomor}`)}<div class="grid">${x.status==='DIBATALKAN'?'':`<label class="f">Status pembayaran<select id="i-fks">${Object.entries(KET).map(([k,t])=>`<option value="${k}" ${k===x.status?'selected':''}>${t}</option>`).join('')}</select></label><label class="f" id="fk-t">Jatuh tempo, boleh kosong<input type="date" id="i-fkt" value="${x.tempo||''}"></label>`}<label class="f">Lebar kertas<select id="i-fkw"><option value="58">58 mm</option><option value="80">80 mm</option></select></label></div><style>${css(80)}</style><div class="ctk" id="fk-p"><p class="mut" role="status">Menyiapkan pratinjau…</p></div><p class="salah" id="salah" role="alert"></p><div class="kaki">${btn('so-lihat','Lihat rincian','kiri',`data-k="${x.nomor}"`)}${st.dl?btn('fk-pdf',ik('unduh')+'Unduh PDF'):''}${btn('fk-cetak',ikm('cetak')+'Cetak','u')}</div>`},
+form.faktur={isi(F){const x=F.x;return `${kepala(`Faktur ${x.nomor}`)}<div class="grid">${x.status==='DIBATALKAN'?'':`<label class="f">Status pembayaran<select id="i-fks">${Object.entries(KET).map(([k,t])=>`<option value="${k}" ${k===x.status?'selected':''}>${t}</option>`).join('')}</select></label><label class="f" id="fk-t">Jatuh tempo, boleh kosong<input type="date" id="i-fkt" value="${x.tempo||''}"></label>`}<label class="f">Lebar kertas<select id="i-fkw"><option value="58">58 mm</option><option value="80">80 mm</option></select></label></div><style>${css(80)}</style><div class="ctk" id="fk-p"><p class="mut" role="status">Menyiapkan pratinjau…</p></div><p class="salah" id="salah" role="alert"></p><div class="kaki">${btn('so-lihat','Lihat rincian','kiri',`data-k="${x.nomor}"`)}${st.dl?btn('fk-pdf',ik('unduh')+'PDF')+btn('fk-kirim',ikm('kirim')+'Kirim'):''}${btn('fk-cetak',ikm('cetak')+'Cetak','u')}</div>`},
   async hidup(F){this.tempo(F);const T=await toko();if(st.F!==F)return;F.T=T;F.w=+LS('erp-faktur-kertas')||(T.kertas===80?80:58);$('i-fkw').value=F.w;this.gambar(F)},
   tempo(F){if($('fk-t'))$('fk-t').hidden=F.x.status!=='BELUM LUNAS'},
   gambar(F){$('form').querySelector('style').textContent=css(F.w);$('fk-p').innerHTML=html(F.x,F.T,F.w)},
   input(t,F){if(t.id==='i-fks')F.x.status=t.value;if(t.id==='i-fkt')F.x.tempo=t.value;if(t.id==='i-fkw'){F.w=+t.value;LS('erp-faktur-kertas',t.value)}this.tempo(F);if(F.T)this.gambar(F)},async simpan(){aksi['fk-cetak']()}};
 aksi['fk-cetak']=()=>{if(st.F?.T)cetak(st.F.x,st.F.w)};aksi['fk-pdf']=()=>{if(st.F?.T)unduh(st.F.x,st.F.w)};
-ERP.faktur={cetak,unduh,html,toko};
+aksi['fk-kirim']=()=>{if(st.F?.T)kirim(st.F.x,st.F.w)};
+ERP.faktur={cetak,unduh,kirim,html,toko};
 }
