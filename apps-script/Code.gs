@@ -216,7 +216,7 @@ function catat_(menu, ringkas) {
 // K sampai AJ centang proses (judul di baris 3), AK barcode (rumus), AL harga jual, AM HPP, AN harga marketplace, AP akun masuk, AQ akun keluar.
 var PRODUK = 'Database Produk', LEBAR = 43, KAKUN = 42, KSUB = 5, MAKS_SUB = 6, KPROSES = 11, KBARCODE = 37, KJUAL = 38;
 function muatProduk() { jaga_(); return kirimProduk_(bacaProduk_(sheetProduk_())); }
-function kirimProduk_(d) { return JSON.stringify({ produk: d.produk, proses: d.proses }); }
+function kirimProduk_(d) { return JSON.stringify({ produk: d.produk, proses: d.proses, het: !!alamatFile_('Daftar HET') }); }
 function simpanProduk(isi) { jaga_();
   return terkunci_(function () {
     var ubah = JSON.parse(isi).produk || {}, sh = sheetProduk_(), d = bacaProduk_(sh), ringkas = [], sub = bacaSub_(sheetSub_());
@@ -301,6 +301,28 @@ function tulisProduk_(sh, ubah, l, mentah) {
   var a = Math.min.apply(null, baru), z = Math.max.apply(null, baru), f = sh.getRange(AWAL + a, KBARCODE, z - a + 1, 1).getFormulas(); // rumus barcode
   baru.forEach(function (i) { if (!f[i - a][0]) sh.getRange(AWAL + i, KBARCODE).setFormula('="*"&B' + (AWAL + i) + '&"*"'); });
   return urut;
+}
+
+// ========== Daftar HET ==========
+// File sendiri (Link Data baris "Daftar HET"), sheet Daftar HET: A kode, B nama, C HET, D harga beli, E motor. Tidak ikut dimuat bersama data lain; hanya dicari kalau diminta.
+/** Hasil: {n: jumlah yang cocok, l: [[kode, nama, het, beli, motor]] paling banyak 60}. Semua kata harus ada; kode yang sama persis atau berawalan sama tampil dulu. */
+function muatHet(cari) { jaga_();
+  var q = teks_(cari).toUpperCase().slice(0, 100), rapat = q.replace(/[^A-Z0-9]/g, ''), kata = q.split(' '), n = 0, a = [], b = [], c = []; if (rapat.length < 2) throw new Error('Ketik minimal 2 huruf atau angka.');
+  isiHet_().split('\n').forEach(function (s) {
+    var t = s.toUpperCase(), i = s.indexOf('\t'), k = t.slice(0, i).replace(/[^A-Z0-9]/g, ''), p = k.indexOf(rapat);
+    if (p < 0 && !kata.every(function (x) { return t.indexOf(x) >= 0; })) return;
+    n++; var w = k === rapat ? a : p === 0 ? b : c; if (w.length < 60) w.push(s);
+  });
+  return JSON.stringify({ n: n, l: a.concat(b, c).slice(0, 60).map(function (s) { var x = s.split('\t'); return [x[0], x[1], Number(x[2]) || 0, Number(x[3]) || 0, x[4]]; }) });
+}
+function isiHet_() { // dititipkan 10 menit di cache, dalam potongan, supaya pencarian berikutnya cepat
+  var C = CacheService.getScriptCache(), j = Number(C.get('het_n')) || 0, k = [], i; for (i = 0; i < j; i++) k.push('het_' + i);
+  if (j) { var o = C.getAll(k); if (k.every(function (x) { return o[x]; })) return k.map(function (x) { return o[x]; }).join(''); }
+  var sh = fileLuar_('Daftar HET').getSheetByName('Daftar HET'); if (!sh) throw new Error('Sheet Daftar HET tidak ditemukan.');
+  if (sh.getRange(3, 1, 1, 5).getValues()[0].map(teks_).join('|') !== 'Kode Part|Nama Part|HET|Harga Beli|Jenis Motor') throw new Error('Judul kolom sheet Daftar HET berubah.');
+  var z = sh.getLastRow(), v = z < AWAL ? [] : sh.getRange(AWAL, 1, z - AWAL + 1, 5).getValues(), t = v.filter(function (r) { return r[0] !== '' && r[1] !== ''; }).map(function (r) { return r.map(teks_).join('\t'); }).join('\n'), isi = {}, u = 90000; // satu nilai cache paling besar 100 KB
+  try { for (i = 0; i * u < t.length; i++) isi['het_' + i] = t.substr(i * u, u); C.putAll(isi, 600); C.put('het_n', String(i), 590); } catch (e) { }
+  return t;
 }
 
 // ========== Sub Produk ==========
@@ -681,9 +703,12 @@ var NILAI_ = {};
 function nilai_(sh, nama, n, lebar) { return n ? NILAI_[nama] || (NILAI_[nama] = sh.getRange(AWAL, 1, n, lebar).getValues()) : []; }
 var FILE_ = {}; // file yang sudah dibuka di pemanggilan ini
 function fileLuar_(nama) { return FILE_[nama] || (FILE_[nama] = bukaFile_(nama)); }
-function bukaFile_(nama) {
+function alamatFile_(nama) {
   var sh = induk_().getSheetByName('Link Data'); if (!sh) throw new Error('Sheet Link Data tidak ditemukan.');
-  var r = sh.getRange(1, 1, 60, 2).getValues().filter(function (r) { return teks_(r[0]).toLowerCase() === nama.toLowerCase(); })[0], m = r && /[-\w]{25,}/.exec(teks_(r[1]));
+  var r = sh.getRange(1, 1, 60, 2).getValues().filter(function (r) { return teks_(r[0]).toLowerCase() === nama.toLowerCase(); })[0]; return r && /[-\w]{25,}/.exec(teks_(r[1]));
+}
+function bukaFile_(nama) {
+  var m = alamatFile_(nama);
   if (!m) throw new Error('Alamat file ' + nama + ' belum diisi di sheet Link Data.');
   try { return SpreadsheetApp.openById(m[0]); } catch (e) { throw new Error('File ' + nama + ' tidak bisa dibuka. Pastikan akun ini punya akses Editor ke file itu.'); }
 }
@@ -1616,11 +1641,11 @@ var BUTUH = {
 };
 // menu yang boleh menjalankan setiap perintah selain memuat data
 var PERINTAH = {
-  simpanCoa: ['coa'], simpanProses: ['proses'], simpanSub: ['produk'], simpanProduk: ['produk'], simpanCustomer: ['customer'], simpanVendor: ['vendor'], simpanMaterial: ['material'], simpanPr: ['pr'], simpanPo: ['po'], simpanMasuk: ['masuk'],
+  simpanCoa: ['coa'], simpanProses: ['proses'], simpanSub: ['produk'], simpanProduk: ['produk'], muatHet: ['produk'], simpanCustomer: ['customer'], simpanVendor: ['vendor'], simpanMaterial: ['material'], simpanPr: ['pr'], simpanPo: ['po'], simpanMasuk: ['masuk'],
   simpanKeluar: ['keluar', 'keluar-produksi', 'marketplace'], simpanRetur: ['retur'], simpanSo: ['so'], muatPasar: ['marketplace'], muatTungguPasar: ['marketplace', 'keluar'], simpanPasar: ['marketplace'], simpanPetaSku: ['marketplace'], simpanKas: ['kas'], simpanManual: ['manual'], pindaiKomputer: ['keluar', 'marketplace', 'pos'], simpanPos: ['pos'], batalPos: ['pos'], aturPos: ['pos']
 };
 function perintah_() {
-  return { muatCoa: muatCoa, muatProses: muatProses, muatSub: muatSub, muatProduk: muatProduk, muatCustomer: muatCustomer, muatVendor: muatVendor, muatMaterial: muatMaterial, muatPr: muatPr, muatPo: muatPo, muatMasuk: muatMasuk, muatKeluar: muatKeluar, muatRetur: muatRetur, muatSo: muatSo, muatKas: muatKas, muatManual: muatManual, simpanManual: simpanManual, muatKodepos: muatKodepos,
+  return { muatHet: muatHet, muatCoa: muatCoa, muatProses: muatProses, muatSub: muatSub, muatProduk: muatProduk, muatCustomer: muatCustomer, muatVendor: muatVendor, muatMaterial: muatMaterial, muatPr: muatPr, muatPo: muatPo, muatMasuk: muatMasuk, muatKeluar: muatKeluar, muatRetur: muatRetur, muatSo: muatSo, muatKas: muatKas, muatManual: muatManual, simpanManual: simpanManual, muatKodepos: muatKodepos,
     muatPasar: muatPasar, muatTungguPasar: muatTungguPasar, simpanCoa: simpanCoa, simpanProses: simpanProses, simpanSub: simpanSub, simpanProduk: simpanProduk, simpanCustomer: simpanCustomer, simpanVendor: simpanVendor, simpanMaterial: simpanMaterial, simpanPr: simpanPr, simpanPo: simpanPo, simpanMasuk: simpanMasuk, simpanKeluar: simpanKeluar, simpanRetur: simpanRetur, simpanSo: simpanSo, simpanPasar: simpanPasar, simpanPetaSku: simpanPetaSku, simpanKas: simpanKas, pindaiKomputer: pindaiKomputer, muatPos: muatPos, simpanPos: simpanPos, batalPos: batalPos, aturPos: aturPos };
 }
 function jaga_() { if (!DIKUNCI_) NILAI_ = {}; if (!SESI_) throw new Error('Muat ulang halaman, lalu masuk dengan username dan password.'); }

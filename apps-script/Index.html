@@ -331,6 +331,8 @@ nav em+.pan{margin-left:6px}
 .pkg{display:flex;gap:8px;align-items:flex-start;margin:0;padding:10px 16px;font-size:13px;background:light-dark(#fff6df,#332a12);border-bottom:1px solid var(--line)}.pkg svg{width:17px;flex:none;margin-top:1px}.pbg{margin:-8px 0 14px}.psp{text-align:center;margin:12px 0 0}.prg{max-width:210px;margin-bottom:12px}.prw .batal .pra{text-decoration:none;display:inline-block}.prt{flex-wrap:wrap}
 .jmb td:nth-child(2){width:38%}.jmb td:nth-child(3),.jmb td:nth-child(4){width:150px}.jmb td:nth-child(5){width:auto}.jmb [data-jk=d],.jmb [data-jk=k]{text-align:right}.jmt{display:flex;flex-wrap:wrap;gap:6px 22px;margin:4px 0 8px;color:var(--mut);font-variant-numeric:tabular-nums}.jmt b{color:var(--ink)}
 @media(max-width:640px){.brs.jmb tr{grid-template-columns:22px 1fr 1fr 36px}}
+
+#ht-hasil{margin-top:12px}.htm{display:none}@media(max-width:640px){.het :is(th,td):nth-child(4),.het :is(th,td):nth-child(6){display:none}.htm{display:block;color:var(--mut)}}
 </style>
 </head><body>
 <div id="app">
@@ -919,7 +921,7 @@ halaman.produk={barang:()=>A?data().produk:[],cari:k=>{Object.assign(ui,{cari:k,
   async muat(){const r=await fetch('data/produk.json');if(!r.ok)throw 0;A=await r.json()},
   tampil(){S=data();siapProses();KS=ERP.kolomSub();const jm=S.G.length,js=S.produk.filter(p=>p.ki).length;const jg=GOL.map(n=>[n,S.G.filter(g=>gol(g.l[0])===n).length]).filter(x=>x[1]);if(ui.kel&&!jg.some(k=>k[0]===ui.kel))ui.kel='';
     const pilihGol=jg.length>1?`<select id="pd-gol" aria-label="Kelompok produk"><option value="">Semua kelompok (${N(jm)})</option>${jg.map(([n,j])=>`<option value="${n}" ${ui.kel===n?'selected':''}>${n} (${N(j)})</option>`).join('')}</select>`:'';
-    const alat=`<div class="aksi">${btn('pd-tambah',plus('Produk'),'u')}${jm?`<input id="q-pd" type="search" placeholder="Cari kode atau nama barang" aria-label="Cari produk" value="${esc(ui.cari)}">${pilihGol}`:''}${btn('impor',ik('impor')+'Import','','data-k="produk"')}${st.dl&&jm?btn('pd-csv',ik('unduh')+'Unduh CSV'):''}</div>`;
+    const alat=`<div class="aksi">${btn('pd-tambah',plus('Produk'),'u')}${jm?`<input id="q-pd" type="search" placeholder="Cari kode atau nama barang" aria-label="Cari produk" value="${esc(ui.cari)}">${pilihGol}`:''}${A.het?btn('pd-het',ik('impor')+'Ambil dari Daftar HET'):''}${btn('impor',ik('impor')+'Import','','data-k="produk"')}${st.dl&&jm?btn('pd-csv',ik('unduh')+'Unduh CSV'):''}</div>`;
     if(!jm)return alat+`<section class="awal"><h2>Belum ada produk</h2><p class="mut">Tambah satu per satu lewat tombol Produk, atau Import dari file 01 sheet Database Produk.</p></section>`;
     const cari=!!nk(ui.cari),l=hasil(),bk=g=>cari||!ui.tutup.includes(kunci(g.kode)),H=[[]];let isi=0;for(const g of l){const n=g.sub?1+(bk(g)?g.l.length:0):1;if(isi&&isi+n>PER){H.push([]);isi=0}H.at(-1).push(g);isi+=n}   // satu halaman sekitar 150 baris
     const mx=H.length-1;ui.hlm=Math.min(ui.hlm,mx);const t=H[ui.hlm],aw=H.slice(0,ui.hlm).reduce((a,x)=>a+x.length,0);
@@ -939,6 +941,8 @@ aksi['pd-csv']=()=>csv('produk-becuanda.csv',[['Nama Barang','Kode Produk','Kode
 const tulis=(k,isi,ok,undo)=>simpan(DOK,{produk:{[kunci(k)]:isi}},ok,undo), salin=p=>Object.fromEntries(KOL.map(k=>[k,p[k]])), ambil=k=>S.P.get(kunci(k));
 aksi['pd-hapus']=b=>{if(!bisa())return;const p=salin(ambil(b.dataset.k));tulis(p.kode,{hapus:true},`${p.nama} dihapus.`,()=>tulis(p.kode,{...p,hapus:false},'Produk dikembalikan.'))};
 const banyak=(isi,ok,undo)=>simpan(DOK,{produk:isi},ok,undo), induk=k=>S.I.get(kunci(k));
+ERP.produkAda=k=>!!ambil(k);ERP.tambahDariHet=l=>{const aw=ERP.akun.awal('produk'),isi={};for(const[kode,nama,het,beli]of l)if(!ambil(kode))isi[kunci(kode)]={kode,nama,ki:'',ni:'',sub:{},jual:het,hpp:beli,mp:het,proses:[],am:aw.am,ak:aw.ak,hapus:false,buat:true};const k=Object.keys(isi);
+  return banyak(isi,`${N(k.length)} part ditambahkan.`,()=>banyak(Object.fromEntries(k.map(x=>[x,{hapus:true}])),'Dibatalkan.'))};
 aksi['pd-hapus-induk']=b=>{if(!bisa())return;const g=induk(b.dataset.k),l=g.l.map(salin);banyak(Object.fromEntries(l.map(p=>[kunci(p.kode),{hapus:true}])),`${g.nama} dan ${N(l.length)} sub produk dihapus.`,()=>banyak(Object.fromEntries(l.map(p=>[kunci(p.kode),{...p,hapus:false}])),'Produk dikembalikan.'))};
 aksi['pd-induk']=b=>{if(bisa())bukaForm('produk',{induk:b.dataset.k})};
 aksi['pd-tambah']=()=>{if(bisa())bukaForm('produk',{awal:''})};aksi['pd-ubah']=b=>{if(bisa())bukaForm('produk',{kode:b.dataset.k})};
@@ -1063,6 +1067,28 @@ ERP.impor.produk={judul:'Database Produk',sheet:['Database Produk','Produk'],waj
     if(Object.keys(baru).length&&!await ERP.tambahPilihan(Object.fromEntries(Object.entries(baru).map(([k,x])=>[k,[...x]]))))return false;
     for(const b of l){const k=kunci(b.isi.kode),x=S.P.get(k);isi[k]={...b.isi,hapus:false,buat:!x};balik[k]=x?salin(x):{hapus:true}}return simpan(DOK,{produk:isi},`${N(l.length)} produk diimport.`,()=>simpan(DOK,{produk:balik},'Import dibatalkan.'))},
   template(){return[['Database Produk',[['Database Produk'],['Produk'],['Nama Barang','Kode Produk','Kode Induk','Nama Induk',...ERP.kolomSub().map(k=>k.nama),...PR(),'Harga Jual','HPP','Harga Jual Marketplace','Akun Masuk','Akun Keluar'],['Contoh Produk (hapus baris ini)','CTH - 0001','','',...ERP.kolomSub().map(()=>''),...PR().map(()=>false),135000,65000,225000,...Object.values(ERP.akun.awal('produk'))]]]]}};
+}
+
+</script>
+<script>
+{
+const{$,esc,N,ik,btn,aksi,form,st,bisa,bukaForm,tutup}=ERP;
+const kosong='<p class="mut">Ketik kode part, nama, atau jenis motor. Beberapa kata boleh, misalnya <b>brake vario</b>. Nama part di daftar ini memakai bahasa Inggris.</p>';
+let jeda,urut=0;
+const tombol=F=>{const n=Object.keys(F.pilih).length,b=$('simpan');b.textContent=n?`Tambahkan ${N(n)} part`:'Tambahkan';b.disabled=!n};
+function gambar(F){const w=$('ht-hasil');if(!w)return;const r=F.hasil;
+  w.innerHTML=F.galat?`<p class="salah">${esc(F.galat)}</p>`:F.sibuk?'<p class="mut" role="status">Mencari…</p>':!r?kosong:!r.l.length?'<p class="kosong">Tidak ada part yang cocok.</p>':
+  `<p class="mut">${r.n>r.l.length?`Menampilkan ${N(r.l.length)} dari ${N(r.n)} part. Tambahkan kata supaya lebih sempit.`:`${N(r.n)} part ditemukan.`}</p><div class="scroll"><table class="het"><thead><tr><th></th><th>Kode</th><th>Nama part</th><th>Motor</th><th class="r">HET</th><th class="r">Harga beli</th></tr></thead><tbody>${r.l.map(([k,n,h,b,m],i)=>{const ada=ERP.produkAda(k);return `<tr class="${ada?'batal':''}"><td><input type="checkbox" id="ht-${i}" data-ht="${i}" ${ada?'disabled':''} ${F.pilih[k]?'checked':''} aria-label="Pilih ${esc(n)}"></td><td class="tg"><label for="ht-${i}">${esc(k)}</label></td><td><label for="ht-${i}"><b>${esc(n)}</b><small class="htm">${esc(m)}</small></label>${ada?' <small class="mut">sudah ada</small>':''}</td><td>${esc(m)}</td><td class="r">${N(h)}</td><td class="r">${N(b)}</td></tr>`}).join('')}</tbody></table></div>`}
+async function cari(F){const q=$('ht-q')?.value.trim()||'',u=++urut;F.galat='';if(q.replace(/[^a-z0-9]/gi,'').length<2){F.hasil=null;F.sibuk=false;return gambar(F)}F.sibuk=true;gambar(F);
+  try{const r=JSON.parse(await ERP.panggil('muatHet',q));if(u!==urut||st.F!==F)return;F.hasil=r}catch(e){if(u!==urut||st.F!==F)return;F.galat=e?.pesan||'Tidak bisa mencari. Periksa koneksi.'}F.sibuk=false;gambar(F)}
+aksi['pd-het']=()=>{if(bisa())bukaForm('het',{pilih:{}})};
+form.het={isi:F=>`<div class="kepala"><h2 id="dj">Ambil dari Daftar HET</h2><button type="button" class="bulat" data-a="tutup" aria-label="Tutup">×</button></div>
+  <input id="ht-q" type="search" placeholder="Cari kode part, nama, atau motor" aria-label="Cari di Daftar HET" autocomplete="off">
+  <div id="ht-hasil" aria-live="polite"></div><p class="mut ket">Harga jual dan harga marketplace diisi HET, HPP diisi harga beli. Semuanya bisa diubah lagi di Database Produk.</p>
+  <p class="salah" id="salah" role="alert"></p><div class="kaki">${btn('tutup','Batal')}<button type="submit" class="u" id="simpan" disabled>Tambahkan</button></div>`,
+  hidup(F){F.pilih??={};F.sibuk=false;gambar(F);tombol(F);const i=$('ht-q');i.focus();i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(jeda);cari(F)}}},
+  input(t,F){if(t.id==='ht-q'){clearTimeout(jeda);jeda=setTimeout(()=>st.F===F&&cari(F),600)}else if(t.dataset.ht!==undefined){const x=F.hasil.l[+t.dataset.ht];t.checked?F.pilih[x[0]]=x:delete F.pilih[x[0]];tombol(F)}},
+  async simpan(F){const l=Object.values(F.pilih);if(!l.length)return $('salah').textContent='Centang part yang mau ditambahkan.';if(await ERP.tambahDariHet(l))tutup()}};
 }
 
 </script>
