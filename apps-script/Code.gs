@@ -1456,22 +1456,25 @@ function simpanManual(isi) { jaga_();
 var UMUR_PINDAI = 21600;
 function kunciPindai_(kode, sisi) { if (!/^[a-z0-9]{16}$/.test(kode)) throw new Error('Kode sambungan tidak benar.'); return 'pindai_' + kode + sisi; }
 /** Dipanggil komputer. jawab: {id: [jenis, pesan]}. Mengembalikan scan yang belum dijawab dan berapa lama (ms) sejak kabar terakhir dari HP. */
-function pindaiKomputer(kode, jawab, tahap) { jaga_();
+function pindaiKomputer(kode, jawab, tahap) { jaga_(); tahap = teks_(tahap);
   var c = CacheService.getScriptCache(), k = kunciPindai_(kode, '_pc'), h = kunciPindai_(kode, '_hp');
   if (tahap === 'putus') { c.remove(k); c.remove(h); return '{}'; }
-  if (tahap === 'buka') induk_();
-  c.put(k, JSON.stringify({ j: JSON.parse(jawab || '{}'), t: Date.now() }), UMUR_PINDAI);
+  // tujuan scan: kasir (pos) atau resi marketplace (mp). HP hanya menerima daftar sesuai tujuan ini
+  var m = /pos$/.test(tahap) ? 'pos' : 'mp'; if (SESI_.menu && !(m === 'pos' ? ['pos'] : ['keluar', 'marketplace']).some(function (x) { return SESI_.menu.indexOf(x) >= 0; })) throw new Error('Akun ini tidak punya akses ke menu itu.');
+  if (/^buka/.test(tahap)) induk_();
+  c.put(k, JSON.stringify({ j: JSON.parse(jawab || '{}'), t: Date.now(), m: m }), UMUR_PINDAI);
   var x = JSON.parse(c.get(h) || 'null'); return JSON.stringify({ l: x ? x.l : [], umur: x ? Date.now() - x.t : null });
 }
-/** Dipanggil HP. l: [[id, kode]] yang belum dijawab komputer. Saat bergabung, ikut dikirim daftar nomor dan resi yang menunggu dikirim. */
+/** Dipanggil HP. l: [[id, kode]] yang belum dijawab komputer. Saat bergabung, ikut dikirim daftar yang dikenal: nomor dan resi yang menunggu dikirim, atau kode dan nama barang untuk kasir. */
 function pindaiHp(kode, hp, l, gabung) {
   var c = CacheService.getScriptCache(), h = kunciPindai_(kode, '_hp'), s = c.get(kunciPindai_(kode, '_pc')), o = {}; if (!s) throw new Error('Sambungan sudah berakhir. Scan QR yang baru di komputer.');
-  if (gabung) { SESI_ = SESI_ || { u: 'hp' }; } // sambungannya dibuat komputer yang sudah masuk
-  if (gabung) JSON.parse(muatTungguPasar()).baris.forEach(function (r) { o[r[0]] = r[JUDUL_MP.indexOf('No Resi') - 1]; }); // kolom Total Netto tidak ikut dikirim
+  s = JSON.parse(s); if (gabung) { SESI_ = SESI_ || { u: 'hp' }; } // sambungannya dibuat komputer yang sudah masuk
+  if (gabung && s.m === 'pos') bacaProduk_(sheetProduk_()).produk.forEach(function (p) { o[p.kode] = p.nama; });
+  else if (gabung) JSON.parse(muatTungguPasar()).baris.forEach(function (r) { o[r[0]] = r[JUDUL_MP.indexOf('No Resi') - 1]; }); // kolom Total Netto tidak ikut dikirim
   else { var x = JSON.parse(c.get(h) || 'null'); if (x && x.hp !== teks_(hp)) throw new Error('Sambungan ini sedang dipakai HP lain.'); }
   l = JSON.parse(l || '[]').slice(0, 300).map(function (x) { return [teks_(x[0]).slice(0, 20), teks_(x[1]).slice(0, 80)]; });
   c.put(h, JSON.stringify({ hp: teks_(hp).slice(0, 20), l: l, t: Date.now() }), UMUR_PINDAI);
-  s = JSON.parse(s); return JSON.stringify({ jawab: s.j, umur: Date.now() - s.t, kenal: gabung ? Object.keys(o).map(function (n) { return [n, o[n]]; }) : null });
+  return JSON.stringify({ jawab: s.j, umur: Date.now() - s.t, m: s.m || 'mp', kenal: gabung ? Object.keys(o).map(function (n) { return [n, o[n]]; }) : null });
 }
 
 // ========== POS ==========
@@ -1507,7 +1510,8 @@ function muatPos(bagian, hari) { jaga_();
   if (bagian !== 'lain') {
     var mat = petaMaterial_(), stok = {}; o.atur = aturanPos_(bacaCoa_(sheet_())); if (!SESI_.semua) delete o.atur.akun;
     lotUrut_(lot_(bacaMasuk_(ss).l, keluar, bacaRetur_(ss).l), t).forEach(function (x) { stok[x.kode] = tiga_((stok[x.kode] || 0) + x.sisa); });
-    o.barang = bacaProduk_(sheetProduk_()).produk.map(function (p) { var m = mat[p.kode] || {}; return { kode: p.kode, nama: p.nama, ni: p.ni, harga: p.jual, satuan: m.satuan || 'Pcs', stok: Math.floor(tiga_((stok[p.kode] || 0) / (m.kv || 1))) }; });
+    var PD = bacaProduk_(sheetProduk_()), kol = function (r) { var n = PD.mentah.js.filter(function (x) { return r.test(x); })[0]; return n ? idKolom_(n) : ''; }, kw = kol(/warna/i), ku = kol(/ukuran|size/i);
+    o.barang = PD.produk.map(function (p) { var m = mat[p.kode] || {}; return { kode: p.kode, nama: p.nama, ni: p.ni, w: p.sub[kw] || '', u: p.sub[ku] || '', harga: p.jual, satuan: m.satuan || 'Pcs', stok: Math.floor(tiga_((stok[p.kode] || 0) / (m.kv || 1))) }; });
   }
   if (bagian !== 'barang') {
     o.riwayat = riwayatPos_(bacaSo_(fileLuar_('Sales Order')).l, keluar, bacaKas_(fileLuar_('Buku Kas & Bank')).l, t, JSON.parse(props_().getProperty('POS') || '{}').ppn || 'termasuk');
@@ -1598,7 +1602,7 @@ var BUTUH = {
 // menu yang boleh menjalankan setiap perintah selain memuat data
 var PERINTAH = {
   simpanCoa: ['coa'], simpanProses: ['proses'], simpanSub: ['produk'], simpanProduk: ['produk'], simpanCustomer: ['customer'], simpanVendor: ['vendor'], simpanMaterial: ['material'], simpanPr: ['pr'], simpanPo: ['po'], simpanMasuk: ['masuk'],
-  simpanKeluar: ['keluar', 'keluar-produksi', 'marketplace'], simpanRetur: ['retur'], simpanSo: ['so'], muatPasar: ['marketplace'], muatTungguPasar: ['marketplace', 'keluar'], simpanPasar: ['marketplace'], simpanPetaSku: ['marketplace'], simpanKas: ['kas'], simpanManual: ['manual'], pindaiKomputer: ['keluar', 'marketplace'], simpanPos: ['pos'], batalPos: ['pos'], aturPos: ['pos']
+  simpanKeluar: ['keluar', 'keluar-produksi', 'marketplace'], simpanRetur: ['retur'], simpanSo: ['so'], muatPasar: ['marketplace'], muatTungguPasar: ['marketplace', 'keluar'], simpanPasar: ['marketplace'], simpanPetaSku: ['marketplace'], simpanKas: ['kas'], simpanManual: ['manual'], pindaiKomputer: ['keluar', 'marketplace', 'pos'], simpanPos: ['pos'], batalPos: ['pos'], aturPos: ['pos']
 };
 function perintah_() {
   return { muatCoa: muatCoa, muatProses: muatProses, muatSub: muatSub, muatProduk: muatProduk, muatCustomer: muatCustomer, muatVendor: muatVendor, muatMaterial: muatMaterial, muatPr: muatPr, muatPo: muatPo, muatMasuk: muatMasuk, muatKeluar: muatKeluar, muatRetur: muatRetur, muatSo: muatSo, muatKas: muatKas, muatManual: muatManual, simpanManual: simpanManual, muatKodepos: muatKodepos,
