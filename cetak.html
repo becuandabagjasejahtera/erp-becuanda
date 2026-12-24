@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Cetak</title>
+<style>*{box-sizing:border-box}html,body{margin:0;padding:0;background:#dfe2e8;color:#000;font-family:system-ui,sans-serif}#alat{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 18px;background:#fff;border-bottom:1px solid #d3d7de}#alat b{margin-right:auto}#alat small{flex:1 0 100%;color:#626874;font-size:13px}button{font:600 15px system-ui,sans-serif;min-height:42px;padding:8px 18px;border:1px solid #d3d7de;border-radius:9px;background:#fff;cursor:pointer}.u{background:#2b50e0;border-color:#2b50e0;color:#fff}#isi{width:max-content;margin:18px auto;background:#fff;box-shadow:0 2px 14px #0003}@media print{#alat{display:none}html,body{background:#fff}#isi{margin:0;box-shadow:none}}</style></head>
+<body><div id="alat"><b id="jd">Cetak</b><button type="button" id="tt">Tutup</button><button type="button" class="u" id="ck">Cetak</button><small>Kalau jendela cetak Chrome lama terbuka, tutup saja tab ini. ERP tetap berjalan di tab sebelumnya.</small></div><div id="isi"></div>
+<script>
+// Tab cetak yang terpisah dari ERP. Dokumennya dititipkan ERP di penyimpanan browser ini, lalu langsung dihapus setelah diambil.
+(()=>{const $=i=>document.getElementById(i),k='erp-cetak-'+location.hash.slice(1);let s=null;try{s=localStorage.getItem(k);if(s){localStorage.removeItem(k);sessionStorage.setItem(k,s)}else s=sessionStorage.getItem(k)}catch{}
+history.replaceState(null,'',location.pathname+location.hash);$('tt').onclick=()=>close();if(!s){$('ck').hidden=true;$('jd').textContent='Dokumennya sudah tidak ada. Cetak lagi dari ERP.';return}
+const x=JSON.parse(s),c=document.createElement('style');c.textContent=x.css;document.head.append(c);document.title=x.judul;$('jd').textContent=x.judul;$('isi').innerHTML=x.html;
+const h=x.tinggi||Math.max(x.lebar+1,Math.ceil($('isi').getBoundingClientRect().height*25.4/96)+3),p=document.createElement('style');p.textContent='@page{size:'+x.lebar+'mm '+h+'mm;margin:0}';document.head.append(p);
+let otomatis=true;addEventListener('afterprint',()=>{if(otomatis)setTimeout(close,400);otomatis=false});$('ck').onclick=()=>{otomatis=false;print()};
+addEventListener('load',()=>setTimeout(()=>{if(otomatis)print()},500))})();
+</script></body></html>

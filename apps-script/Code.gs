@@ -1437,12 +1437,19 @@ function riwayatPos_(l, keluar, kas, t, mode) {
 }
 function lotUrut_(L, tanggal) { return Object.keys(L).map(function (k) { return L[k]; }).filter(function (o) { return o.sisa > 0 && (!tanggal || o.tanggal <= tanggal); }).sort(function (x, y) { return x.tanggal < y.tanggal ? -1 : x.tanggal > y.tanggal ? 1 : x.por < y.por ? -1 : 1; }); }
 /** Yang dibutuhkan layar kasir saja: harga jual dan sisa stok, tanpa harga pokok dan vendor. */
-function muatPos() { jaga_();
-  var ss = fileLuar_('Warehouse'), so = bacaSo_(fileLuar_('Sales Order')), t = hariIni_(so.tz), keluar = bacaKeluar_(ss).l, mat = petaMaterial_(), stok = {}, P = aturanPos_(bacaCoa_(sheet_()));
-  lotUrut_(lot_(bacaMasuk_(ss).l, keluar, bacaRetur_(ss).l), t).forEach(function (o) { stok[o.kode] = tiga_((stok[o.kode] || 0) + o.sisa); });
-  var barang = bacaProduk_(sheetProduk_()).produk.map(function (p) { var m = mat[p.kode] || {}; return { kode: p.kode, nama: p.nama, ni: p.ni, harga: p.jual, satuan: m.satuan || 'Pcs', stok: Math.floor(tiga_((stok[p.kode] || 0) / (m.kv || 1))) }; });
-  if (!SESI_.semua) delete P.akun;
-  return JSON.stringify({ tanggal: t, barang: barang, atur: P, riwayat: riwayatPos_(so.l, keluar, bacaKas_(fileLuar_('Buku Kas & Bank')).l, t, P.ppn), customer: bacaKontak_('customer', sheetKontak_('customer')).daftar.filter(function (c) { return c.nama && c.channel !== 'Marketplace'; }).map(function (c) { return { kode: kodeKontak_('customer', c.no), nama: c.nama, channel: c.channel }; }) });
+// bagian 'barang' (barang, stok, aturan) diminta lebih dulu supaya layar kasir cepat terbuka; 'lain' (penjualan hari ini, customer) menyusul
+function muatPos(bagian) { jaga_();
+  var ss = fileLuar_('Warehouse'), t = hariIni_(ss.getSpreadsheetTimeZone()), keluar = bacaKeluar_(ss).l, o = { tanggal: t };
+  if (bagian !== 'lain') {
+    var mat = petaMaterial_(), stok = {}; o.atur = aturanPos_(bacaCoa_(sheet_())); if (!SESI_.semua) delete o.atur.akun;
+    lotUrut_(lot_(bacaMasuk_(ss).l, keluar, bacaRetur_(ss).l), t).forEach(function (x) { stok[x.kode] = tiga_((stok[x.kode] || 0) + x.sisa); });
+    o.barang = bacaProduk_(sheetProduk_()).produk.map(function (p) { var m = mat[p.kode] || {}; return { kode: p.kode, nama: p.nama, ni: p.ni, harga: p.jual, satuan: m.satuan || 'Pcs', stok: Math.floor(tiga_((stok[p.kode] || 0) / (m.kv || 1))) }; });
+  }
+  if (bagian !== 'barang') {
+    o.riwayat = riwayatPos_(bacaSo_(fileLuar_('Sales Order')).l, keluar, bacaKas_(fileLuar_('Buku Kas & Bank')).l, t, JSON.parse(props_().getProperty('POS') || '{}').ppn || 'termasuk');
+    o.customer = bacaKontak_('customer', sheetKontak_('customer')).daftar.filter(function (c) { return c.nama && c.channel !== 'Marketplace'; }).map(function (c) { return { kode: kodeKontak_('customer', c.no), nama: c.nama, channel: c.channel }; });
+  }
+  return JSON.stringify(o);
 }
 function hitungPos_(b, mode) { // sama dengan hitung di web (src/js/pos.js)
   var B = Math.round(b.qty * b.harga), T = Math.round(b.qty * (b.harga - b.diskon)), n = function (x) { return mode === 'termasuk' ? Math.round(x * 100 / 111) : x; }, bruto = n(B), netto = n(T);
