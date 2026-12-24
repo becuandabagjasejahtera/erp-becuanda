@@ -29,7 +29,7 @@ function doPost(e) {
 var INDUK_ = null;
 function induk_() {
   if (INDUK_) return INDUK_;
-  var ss = null, p = PropertiesService.getScriptProperties(), id = p.getProperty('FILE_01'); try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) {}
+  var ss = null, p = PropertiesService.getScriptProperties(), id = FILE_PT || p.getProperty('FILE_01'); if (!FILE_PT) try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) {}
   if (ss) { if (id !== ss.getId()) p.setProperty('FILE_01', ss.getId()); }
   else if (!id) throw new Error('Buka web lewat link lama satu kali dulu, supaya file 01 dikenali.');
   else try { ss = SpreadsheetApp.openById(id); } catch (e) { throw new Error('File 01 tidak bisa dibuka. Pastikan akun ini punya akses Editor ke file itu.'); }

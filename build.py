@@ -19,7 +19,8 @@ def untuk(t, p):  # halaman yang sama, dengan penunjuk server PT itu di paling d
     x = json.dumps({k: p[k] for k in ('kode', 'web', 'link')})
     return t.replace('<script>\n', '<script>\nglobalThis.PT=' + x + ';\n</script>\n' + js(re.match(r'(.*)', 'js/pt.js')) + '\n<script>\n', 1)
 if sys.argv[1:2] == ['--skrip']:
-    (R / 'apps-script/Index.html').write_text(untuk(h, next(p for p in DAFTAR if p['kode'] == sys.argv[2]))); sys.exit()
+    (R / 'apps-script/Index.html').write_text(untuk(h, P := next(p for p in DAFTAR if p['kode'] == sys.argv[2])))
+    m = R / 'apps-script/Mode.gs'; t, n = re.subn(r"var FILE_PT = '[^']*';", "var FILE_PT = '" + P['file'] + "';", m.read_text()); assert n == 1 and P['file']; m.write_text(t); sys.exit()
 (R / 'apps-script/Index.html').write_text(h); print('apps-script/Index.html', len(h))
 # versi web di GitHub Pages: isinya sama, ditambah penghubung ke server (src/js/masuk.js)
 w = h.replace('<script>\n', js(re.match(r'(.*)', 'js/masuk.js')) + '\n<script>\n', 1)
