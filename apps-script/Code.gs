@@ -1344,6 +1344,22 @@ function bacaPeta_(ss) {
   (n ? sh.getRange(AWAL, 1, n, 5).getValues() : []).forEach(function (r, i) { if (teks_(r[3])) p[kunciSku_(r[0], r[1], r[2])] = { kode: teks_(r[3]), barang: teks_(r[4]), no: i + 1 }; });
   return { sh: sh, p: p, akhir: n };
 }
+/** Provinsi pembeli untuk Dashboard Penjualan: per customer, dan per barang di setiap nomor barang keluar marketplace. Alamat dan nama pembeli tidak ikut dikirim. */
+function muatWilayah() { jaga_();
+  var cust = [], satu = {}, order = {}, jml = {}, sk = sheetKontak_('customer');
+  bacaKontak_('customer', sk).daftar.forEach(function (c) { if (c.prov) cust.push([c.kode, c.nama, c.prov]); });
+  bacaKeluar_(fileLuar_('Warehouse')).l.forEach(function (x) { if (x.status === 'Keluar' && x.jenis === 'Terjual' && pasar_(x.order) && x.order.indexOf('Marketplace ') !== 0) satu[x.order] = 1; });
+  var sh = sheetMp_(fileLuar_('Sales Order')), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1);
+  if (n) {
+    var awal = sh.getRange(AWAL, 1, n, 10).getValues(), prov = sh.getRange(AWAL, 18, n, 1).getValues(), nk = sh.getRange(AWAL, JUDUL_MP.length, n, 1).getValues();
+    awal.forEach(function (r, i) {
+      var no = teks_(r[0]), p = teks_(prov[i][0]), k = teks_(nk[i][0]), kode = teks_(r[7]);
+      if (satu[no]) { order[no] = p; return; } // dicatat keluar sendiri, bukan rombongan
+      if (k && kode) { var h = k + '\t' + kode + '\t' + p; jml[h] = (jml[h] || 0) + (Number(r[9]) || 0); }
+    });
+  }
+  return JSON.stringify({ cust: cust, order: order, pasar: Object.keys(jml).map(function (h) { return h.split('\t').concat(jml[h]); }) });
+}
 /** Pesanan antara dua tanggal (yyyy-mm-dd), keduanya ikut. */
 function muatPasar(dari, sampai) { jaga_();
   if (!sampai && /^\d{4}-\d{2}$/.test(dari)) { sampai = dari + '-31'; dari += '-01'; } // halaman lama yang belum dimuat ulang
@@ -1705,11 +1721,11 @@ var BUTUH = {
 // menu yang boleh menjalankan setiap perintah selain memuat data
 var PERINTAH = {
   simpanCoa: ['coa'], simpanProses: ['proses'], simpanSub: ['produk'], simpanProduk: ['produk'], simpanCustomer: ['customer'], simpanVendor: ['vendor'], simpanMaterial: ['material'], simpanPr: ['pr'], simpanPo: ['po'], simpanMasuk: ['masuk'],
-  simpanKeluar: ['keluar', 'keluar-produksi', 'marketplace'], simpanRetur: ['retur'], simpanSo: ['so'], muatPasar: ['marketplace'], muatTungguPasar: ['marketplace', 'keluar'], simpanPasar: ['marketplace'], simpanPetaSku: ['marketplace'], simpanKas: ['kas'], simpanManual: ['manual'], pindaiKomputer: ['keluar', 'marketplace', 'pos', 'so'], simpanPos: ['pos'], batalPos: ['pos'], aturPos: ['pos']
+  simpanKeluar: ['keluar', 'keluar-produksi', 'marketplace'], simpanRetur: ['retur'], simpanSo: ['so'], muatPasar: ['marketplace'], muatTungguPasar: ['marketplace', 'keluar'], simpanPasar: ['marketplace'], simpanPetaSku: ['marketplace'], simpanKas: ['kas'], simpanManual: ['manual'], muatWilayah: ['dash-jual'], pindaiKomputer: ['keluar', 'marketplace', 'pos', 'so'], simpanPos: ['pos'], batalPos: ['pos'], aturPos: ['pos']
 };
 function perintah_() {
   return { muatCoa: muatCoa, muatProses: muatProses, muatSub: muatSub, muatProduk: muatProduk, muatCustomer: muatCustomer, muatVendor: muatVendor, muatMaterial: muatMaterial, muatPr: muatPr, muatPo: muatPo, muatMasuk: muatMasuk, muatKeluar: muatKeluar, muatRetur: muatRetur, muatSo: muatSo, muatKas: muatKas, muatManual: muatManual, simpanManual: simpanManual, muatKodepos: muatKodepos,
-    muatPasar: muatPasar, muatTungguPasar: muatTungguPasar, simpanCoa: simpanCoa, simpanProses: simpanProses, simpanSub: simpanSub, simpanProduk: simpanProduk, simpanCustomer: simpanCustomer, simpanVendor: simpanVendor, simpanMaterial: simpanMaterial, simpanPr: simpanPr, simpanPo: simpanPo, simpanMasuk: simpanMasuk, simpanKeluar: simpanKeluar, simpanRetur: simpanRetur, simpanSo: simpanSo, simpanPasar: simpanPasar, simpanPetaSku: simpanPetaSku, simpanKas: simpanKas, pindaiKomputer: pindaiKomputer, muatPos: muatPos, simpanPos: simpanPos, batalPos: batalPos, aturPos: aturPos };
+    muatPasar: muatPasar, muatTungguPasar: muatTungguPasar, muatWilayah: muatWilayah, simpanCoa: simpanCoa, simpanProses: simpanProses, simpanSub: simpanSub, simpanProduk: simpanProduk, simpanCustomer: simpanCustomer, simpanVendor: simpanVendor, simpanMaterial: simpanMaterial, simpanPr: simpanPr, simpanPo: simpanPo, simpanMasuk: simpanMasuk, simpanKeluar: simpanKeluar, simpanRetur: simpanRetur, simpanSo: simpanSo, simpanPasar: simpanPasar, simpanPetaSku: simpanPetaSku, simpanKas: simpanKas, pindaiKomputer: pindaiKomputer, muatPos: muatPos, simpanPos: simpanPos, batalPos: batalPos, aturPos: aturPos };
 }
 function jaga_() { if (!DIKUNCI_) NILAI_ = {}; if (!SESI_) throw new Error('Muat ulang halaman, lalu masuk dengan username dan password.'); }
 function props_() { return PropertiesService.getScriptProperties(); }
