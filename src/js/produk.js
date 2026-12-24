@@ -8,6 +8,7 @@ let A=null, S, KS=[], ui={cari:'',kel:'',cek:'',urut:'',turun:false,hlm:0,proses
 const rapat=k=>String(k).toUpperCase().replace(/\s+/g,'');
 const kunci=k=>'p'+rapat(k).replace(/[^A-Z0-9]/g,c=>'_'+c.charCodeAt(0).toString(16));   // TBR - 0001 -> pTBR_2d0001
 const depan=k=>(rapat(k).match(/^(.*?)-?\d+$/)||[])[1]||'Lainnya', nomor=k=>+(rapat(k).match(/(\d+)$/)||[])[1]||0;
+let sedikit=new Set();const kelKode=k=>{const d=depan(k);return sedikit.has(d)?'Lainnya':d};
 const rp=x=>x?N(x):'–', rupiah=x=>(x<0?'-':'')+'Rp'+N(Math.abs(x)), margin=p=>p.jual&&p.hpp?p.jual-p.hpp:null, persen=p=>Math.round(margin(p)/p.jual*100);
 const KOL=['kode','nama','ki','ni','sub','jual','hpp','mp','proses','am','ak'], dasar=p=>p.ki||p.kode;      // ki, ni = kode dan nama produk induk
 const CEK={jual:['Harga jual kosong',p=>!p.jual],hpp:['HPP kosong',p=>!p.hpp],rugi:['HPP ≥ harga jual',p=>p.jual&&p.hpp>=p.jual]};
@@ -17,8 +18,10 @@ const banding={kode:(a,b)=>depan(a.kode).localeCompare(depan(b.kode))||nomor(a.k
 const kelompok=l=>{const m=new Map();for(const p of l){const k=kunci(dasar(p));if(!m.has(k))m.set(k,{kode:dasar(p),nama:p.ki?p.ni:p.nama,sub:!!p.ki,l:[]});m.get(k).l.push(p)}return[...m.values()]};
 function data(){const m=new Map(A.produk.map(x=>[kunci(x.kode),x]));for(const[k,v]of Object.entries(st.doc[DOK]?.isi?.produk||{}))v.hapus?m.delete(k):m.set(k,{...(m.get(k)||{}),...v});
   const produk=[...m.values()].filter(p=>p.kode).map(p=>({...p,jual:+p.jual||0,hpp:+p.hpp||0,mp:+p.mp||0,proses:p.proses||[],ki:p.ki||'',ni:p.ni||'',sub:p.sub||{},am:p.am||'',ak:p.ak||''})),kel=new Map(),G=kelompok(produk);const K=ERP.kolomSub().filter(k=>k.fungsi==='sub'),ur=p=>K.map(k=>{const i=k.l.findIndex(x=>x.nama===p.sub[k.id]);return i<0?999:i});for(const g of G)if(g.sub)g.l=g.l.map(p=>[ur(p),p]).sort((a,b)=>{for(let i=0;i<K.length;i++)if(a[0][i]!==b[0][i])return a[0][i]-b[0][i];return 0}).map((x,i)=>(x[1].ke=i,x[1]));
-  for(const g of G)kel.set(depan(g.kode),(kel.get(depan(g.kode))||0)+1);return{produk,G,I:new Map(G.map(g=>[kunci(g.kode),g])),P:new Map(produk.map(p=>[kunci(p.kode),p])),kel:[...kel].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}}
-function hasil(){const s=nk(ui.cari),G=kelompok(S.produk.filter(p=>(!ui.kel||depan(dasar(p))===ui.kel)&&(!ui.cek||CEK[ui.cek][1](p))&&(!s||nk(p.kode+p.nama+Object.values(p.sub).join(' ')).includes(s))));for(const g of G)g.l.sort((a,b)=>(a.ke||0)-(b.ke||0));if(ui.urut)G.sort((a,b)=>banding[ui.urut](a,b)*(ui.turun?-1:1));return G}
+  for(const g of G)kel.set(depan(g.kode),(kel.get(depan(g.kode))||0)+1);
+  // awalan kode yang isinya sedikit digabung ke Lainnya, supaya tombol kelompoknya tidak terlalu banyak
+  sedikit=new Set(kel.size>12?[...kel].filter(([k,n])=>n<5&&k!=='Lainnya').map(x=>x[0]):[]);for(const k of sedikit){kel.set('Lainnya',(kel.get('Lainnya')||0)+kel.get(k));kel.delete(k)}return{produk,G,I:new Map(G.map(g=>[kunci(g.kode),g])),P:new Map(produk.map(p=>[kunci(p.kode),p])),kel:[...kel].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}}
+function hasil(){const ck=ERP.cariKata(ui.cari),G=kelompok(S.produk.filter(p=>(!ui.kel||kelKode(dasar(p))===ui.kel)&&(!ui.cek||CEK[ui.cek][1](p))&&ck(p.kode+' '+p.nama+' '+Object.values(p.sub).join(' '))));for(const g of G)g.l.sort((a,b)=>(a.ke||0)-(b.ke||0));if(ui.urut)G.sort((a,b)=>banding[ui.urut](a,b)*(ui.turun?-1:1));return G}
 const th=(k,t,r)=>`<th class="${r?'r':''}" ${ui.urut===k?`aria-sort="${ui.turun?'descending':'ascending'}"`:''}><button type="button" class="ur" id="ur-${k}" data-a="pd-urut" data-k="${k}">${t}<i aria-hidden="true">${ui.urut===k?(ui.turun?'↓':'↑'):''}</i></button></th>`;
 // kolom proses mengikuti menu Proses Produksi: tahap di baris atas, bagiannya di baris bawah
 let KP=[],TP=[];const siapProses=()=>{TP=ERP.tahapProses(PR());KP=TP.flatMap(t=>t.l.map((x,i)=>({...x,awal:!i,judul:t.l.length>1&&x.nama.startsWith(t.nama+' ')?x.nama.slice(t.nama.length+1):x.nama})))};

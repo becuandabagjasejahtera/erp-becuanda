@@ -4,6 +4,8 @@ const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c
 const nf=new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}), N=x=>nf.format(Math.round(x)||0);
 const num=s=>{s=String(s??'').trim();const g=/^\(.*\)$/.test(s)||/^[-−]/.test(s),v=parseFloat(s.replace(/[^\d,]/g,'').replace(',','.'))||0;return g?-v:v};
 const nk=s=>String(s).toLowerCase().replace(/\s+/g,'');
+// pencarian per kata: "hijab black" menemukan "Eassi Instant Hijab - Black". Hasilnya fungsi yang memeriksa satu teks
+const cariKata=q=>{const s=nk(q),k=String(q).toLowerCase().split(/\s+/).filter(Boolean);return s?t=>{const x=nk(t);return x.includes(s)||k.every(w=>x.includes(w))}:()=>true};
 const IK={hp:'M7 3h10v18H7zM11 18h2',keu:'M5 4h14v16H5zM9 4v16M12 9h4M12 13h4',kamera:'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4',scan:'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M12 8v8M16 8v8',jual:'M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-6h6v6M4 9c0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0',kalender:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',gudang:'M3 9l9-5 9 5v11H3zM8 20v-7h8v7M8 16.5h8',master:'M5 4h14v16H5zM8 9h8M8 13h8M8 17h4',plus:'M12 5v14M5 12h14',beli:'M3 5h3l2 10h9l2-7H7M9 19h.01M16 19h.01',panah:'M9 6l6 6-6 6',burger:'M4 7h16M4 12h16M4 17h16',unduh:'M12 4v11M7 11l5 5 5-5M5 20h14',impor:'M12 16V5M7 9l5-5 5 5M5 20h14'};
 const ikm=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IKON[k]||''}</svg>`;
 const ik=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IK[k]}"/></svg>`;
@@ -79,4 +81,4 @@ async function sambung(){const u=globalThis.claude?.use;if(!u)return status('Mod
 async function mulai(){$('burger').innerHTML=ik('burger');const jalan=async s=>{render();awal=true;render();await Promise.all(Object.values(halaman).map(async h=>{try{await h.muat?.();st.versi++}catch(e){h.gagal=e?.pesan||'Muat ulang halaman.'}render()}));awal=false;if(Object.values(halaman).every(h=>h.gagal))return status('Gagal memuat',1);
     if(s?.ui)halaman.coa.pulih?.(s.ui);render();sambung();if(s?.F)try{bukaForm(s.F.k,s.F)}catch{tutup()}};
   const h=globalThis.claude?.hot;h?.snapshot?.(()=>({ui:halaman.coa.simpanUi?.(),F:st.F&&{...st.F,nilai:nilai()}}));h?.ready?h.ready(jalan):jalan(h?.data)}
-return{ingat,status,hiasTgl:()=>{hiasTgl();samaTgl()},keTgl,dariTgl,garisTgl,ulangAnim,menu:MENU,$,esc,N,num,nk,ik,ikm,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,nilai,csv,mulai,panggil:globalThis.panggilServer}})();
+return{cariKata,ingat,status,hiasTgl:()=>{hiasTgl();samaTgl()},keTgl,dariTgl,garisTgl,ulangAnim,menu:MENU,$,esc,N,num,nk,ik,ikm,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,nilai,csv,mulai,panggil:globalThis.panggilServer}})();
