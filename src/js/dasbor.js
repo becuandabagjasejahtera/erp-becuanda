@@ -44,7 +44,7 @@ halaman['dash-jual']={judul:'Dashboard Penjualan',get gagal(){return gagal(SJ)},
 const SK=['kas','masuk','keluar','retur','manual','jurnal'];
 // pembayaran ke vendor dipotong dari tagihan yang paling lama, menurut nama vendor
 function hutang(z){const V=new Map(),ok=x=>!z||x.tanggal<=z,k=s=>ERP.nk(s||''),dapat=n=>{if(!V.has(k(n)))V.set(k(n),{nama:n,t:[],bayar:0});return V.get(k(n))};let lepas=0;
-  for(const x of halaman.masuk.daftar())if(x.status==='Diterima'&&ok(x))dapat(x.vendor).t.push({nomor:x.nomor,tempo:x.tempo||x.tanggal,sisa:x.barang.reduce((a,b)=>a+b.nilai+(b.ppn||0),0)});const M=new Map(halaman.masuk.daftar().map(x=>[x.nomor,x]));
+  for(const x of halaman.masuk.daftar())if(x.status==='Diterima'&&ok(x)&&x.barang.some(b=>b.akun!==ERP.gudang.TJ))dapat(x.vendor).t.push({nomor:x.nomor,tempo:x.tempo||x.tanggal,sisa:x.barang.reduce((a,b)=>a+b.nilai+(b.ppn||0),0)});const M=new Map(halaman.masuk.daftar().map(x=>[x.nomor,x]));
   for(const x of returS())if(x.jenis==='Barang Masuk'&&ok(x))for(const b of x.barang){const m=M.get(b.por),t=m&&dapat(m.vendor).t.find(t=>t.nomor===b.por);if(t)t.sisa-=b.nilai+(b.ppn||0)}
   for(const x of halaman.kas.daftar())if(x.status==='Aktif'&&ok(x)&&kd(x.lawan)==='2.1-1-1'){const n=(x.jenis==='Kas keluar'?1:-1)*x.nominal;if(x.nama&&V.has(k(x.nama)))V.get(k(x.nama)).bayar+=n;else lepas+=n}
   for(const v of V.values()){let b=v.bayar;v.t.sort((a,c)=>a.tempo.localeCompare(c.tempo));for(const t of v.t){const p=Math.min(Math.max(0,b),t.sisa);t.sisa=r2(t.sisa-p);b-=p}v.lebih=r2(b);v.sisa=r2(v.t.reduce((a,t)=>a+t.sisa,0))}return{V:[...V.values()].filter(v=>v.sisa>0).sort((a,b)=>b.sisa-a.sisa),lepas:r2(lepas)}}
