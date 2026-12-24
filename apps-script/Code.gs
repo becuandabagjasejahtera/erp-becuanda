@@ -882,8 +882,8 @@ function umum_() { return JSON.parse(props_().getProperty('UMUM') || '{}'); }
 function simpanUmum_(isi) {
   return terkunci_(function () {
     var u = JSON.parse(isi);
-    var saring = function (A, x) { var o = {}; Object.keys(A).forEach(function (k) { var a = A[k], v = x && x[k]; if (!Array.isArray(a)) { o[k] = saring(a, v); return; } if (typeof v !== 'number' || !(v >= a[0] && v <= a[1]) || a[2] && v % 1) throw new Error('Angka di Pengaturan Umum belum benar.'); o[k] = v; }); return o; };
-    var o = saring(ATUR_UMUM, u); o.bahasa = u.bahasa === 'en' ? 'en' : 'id'; props_().setProperty('UMUM', JSON.stringify(o)); catat_('Pengaturan Umum', [JSON.stringify(o)]); return JSON.stringify(o);
+    var saring = function (A, x) { var o = {}; Object.keys(A).forEach(function (k) { var a = A[k], v = x && x[k]; if (!Array.isArray(a)) { o[k] = saring(a, v); return; } if (typeof v !== 'number' || !(v >= a[0] && v <= a[1]) || a[2] && v % 1) throw new Error('Angka di Aturan Perusahaan belum benar.'); o[k] = v; }); return o; };
+    var o = saring(ATUR_UMUM, u); o.bahasa = u.bahasa === 'en' ? 'en' : 'id'; props_().setProperty('UMUM', JSON.stringify(o)); catat_('Aturan Perusahaan', [JSON.stringify(o)]); return JSON.stringify(o);
   });
 }
 function muatDokumen_() { return JSON.stringify({ atur: aturSetuju_(), kop: JSON.parse(muatKop()), pengguna: JSON.parse(muatPengguna_()).pengguna }); }

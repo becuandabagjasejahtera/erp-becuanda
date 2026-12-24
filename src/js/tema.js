@@ -30,6 +30,7 @@ const M={
   'arus-kas':()=>panah('M4 11h20M19 5.5l5.5 5.5-5.5 5.5','#1f9d63')+panah('M28 22H8M13 16.5 7.5 22l5.5 5.5','#e76624'),
   'analisa-keu':()=>kertas(3,3,19,25)+r(6.5,17,3.2,7,'#8fbdf0',1)+r(11,13,3.2,11,'#257de0',1)+r(15.5,9,3.2,15,'#1f9d63',1)+a(1,c(21,18,6.5,'#dff1fb')+p('M26 23l4.5 4.5','none','stroke-width="3.6"')+p('M18 19l2.3 2 3.6-4.6','none','stroke="#1f9d63" stroke-width="2.4"')),
   neraca:()=>p('M16 5v21M10 28h12','none','stroke-width="2.6"')+a(1,p('M5 9h22')+p('M5 9l-4 9h8zM27 9l-4 9h8z','#fff')+p('M.5 18h9c-1 4-8 4-9 0z','#ef6f9e')+p('M22.5 18h9c-1 4-8 4-9 0z','#8e5be0')),
+  aturan:()=>r(4,5,15,24,'#8fbdf0')+r(19,13,9,16,'#ffc93c')+[9,14,19].map(y=>r(7.5,y,3,3,'#fff',.5)+r(12.5,y,3,3,'#fff',.5)).join('')+p('M2 29h28','none','stroke-width="2.6"')+garis('M22 18h3M22 22h3','#1c2333'),
   umum:()=>[7,16,25].map((y,i)=>p(`M4 ${y}h24`,'none','stroke-width="3"')+c([20,11,22][i],y,3.6,['#ffc93c','#5fb7ea','#7df0b2'][i])).join(''),
   pengguna:()=>B('Kunci'),dokumen:()=>kertas(9,2,14,10)+r(4,11,24,12,'#5d6780',3)+c(24,15,1.3,'#7df0b2')+kertas(9,18,14,11)+garis('M12 22h8M12 25.5h5'),
   // kartu di dashboard

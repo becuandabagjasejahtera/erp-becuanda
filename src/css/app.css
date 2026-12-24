@@ -455,4 +455,4 @@ label.tgz{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14p
 /* Pengaturan Umum */
 .umk{margin:2px 0 12px}.umj{font-size:14px;margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--line)}.umc{flex-wrap:wrap}.umg .gab{display:flex;align-items:center;gap:8px}.umg .gab input{width:92px;flex:none;text-align:right}.umg .gab span{color:var(--mut)}.umg+.umk{margin-top:8px}.umy{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 @keyframes pt-geser{0%,20%,100%{transform:translateX(0)}50%,70%{transform:translateX(-34px)}}.pt-geser{animation:pt-geser 6s var(--t,0s) infinite both}
-.umg{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))!important}#um-bpt{max-width:280px}#main section .dkk:has(#um-s){background:var(--bg);margin-top:10px;border-top:1px solid var(--line)}
+.umg{align-items:end;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))!important}#um-bpt{max-width:280px}#main section .dkk:has(#um-s){background:var(--bg);margin-top:10px;border-top:1px solid var(--line)}
