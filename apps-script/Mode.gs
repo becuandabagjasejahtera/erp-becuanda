@@ -6,3 +6,5 @@ var ANONIM = false;
 var FILE_PT = '';
 // Nama dan logo bawaan PT di pt.json, dipakai selama nama atau logonya belum diisi di menu Pengaturan.
 var NAMA_PT = '', LOGO_PT = '';
+// Akun jurnal otomatis untuk PT yang COA-nya berbeda, diisi build.py --skrip dari pt.json.
+var AKUN_BEDA = {};

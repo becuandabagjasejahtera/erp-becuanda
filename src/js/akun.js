@@ -3,7 +3,7 @@
 {
 const{$,esc,nk,ik,aksi,halaman,st}=ERP;
 const BAGIAN={produk:[['am','Akun masuk','Didebit saat barang diterima'],['ak','Akun keluar','Didebit saat barang terjual']],material:[['am','Akun masuk','Didebit saat diterima'],['ak','Akun keluar (terjual)','Didebit saat dijual'],['akp','Akun keluar (produksi)','Didebit saat ke produksi']],kas:[['lawan','Akun','Untuk apa atau dari mana uangnya']]}, bagian=()=>BAGIAN[['material','kas'].includes(st.F?.k)?st.F.k:'produk'];
-const AWAL={produk:['1.1-4-1','5.1-1-1'],material:['1.1-4-11','5.1-1-4','1.1-4-12']};
+const AWAL={produk:['sedia','hpp'].map(ERP.kodeA),material:['material','bahan','wip'].map(ERP.kodeA)};
 const daftar=()=>(halaman.coa?.akunSub?.()||[]).filter(a=>!['kas','manual'].includes(st.F?.k)||!a.kasbank), tulis=a=>a?`${a.kode} | ${a.nama}`:'', kodeDari=s=>String(s||'').split('|')[0].trim();
 const cari=s=>{const k=kodeDari(s),l=daftar();return l.find(a=>a.kode===k)||l.find(a=>nk(a.nama)===nk(s))||null}, kini=s=>tulis(cari(s))||s||'';
 const cocok=F=>{const kt=(F.qa||'').toLowerCase().split(/\s+/).filter(Boolean);return daftar().filter(a=>(!a.nonaktif||a.kode===kodeDari(F.akn[F.da]))&&kt.every(k=>(a.kode+' '+a.nama).toLowerCase().includes(k)))};

@@ -16,11 +16,12 @@ h = re.sub(r'<script src="(js/[^"]+)"></script>', js, h)
 DAFTAR = json.loads((R / 'pt.json').read_text())
 assert all(re.fullmatch(r'[a-z0-9][a-z0-9-]{1,30}', p['kode']) and p['kode'] not in ('src', 'web', 'kasir', 'alat', 'apps-script') for p in DAFTAR) and len({p['kode'] for p in DAFTAR}) == len(DAFTAR)
 def untuk(t, p):  # halaman yang sama, dengan penunjuk server PT itu di paling depan
-    x = json.dumps({k: p[k] for k in ('kode', 'web', 'link')})
+    x = json.dumps({k: p[k] for k in ('kode', 'web', 'link', 'akun') if k in p}, ensure_ascii=False)
     return t.replace('<script>\n', '<script>\nglobalThis.PT=' + x + ';\n</script>\n' + js(re.match(r'(.*)', 'js/pt.js')) + '\n<script>\n', 1)
 if sys.argv[1:2] == ['--skrip']:
     (R / 'apps-script/Index.html').write_text(untuk(h, P := next(p for p in DAFTAR if p['kode'] == sys.argv[2])))
     m = R / 'apps-script/Mode.gs'; t, n = re.subn(r"var FILE_PT = '[^']*';", "var FILE_PT = '" + P['file'] + "';", m.read_text()); assert n == 1 and P['file']; 
+    t, n = re.subn(r"var AKUN_BEDA = .*;", lambda _: 'var AKUN_BEDA = ' + json.dumps(P.get('akun', {}), ensure_ascii=False) + ';', t); assert n == 1
     g = R / 'logo' / (P['kode'] + '.jpg'); x = g.read_bytes() if g.exists() else b''
     if x:
         i = 2  # ukuran gambar dari penanda SOF di JPEG

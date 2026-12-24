@@ -3,8 +3,8 @@
 {
 const{$,esc,nk,btn,pill,ik,ikm,halaman,aksi,form,st,render,csv,bukaForm,bisa,tutup}=ERP,R=ERP.rentang,{N,rp,r2,ks}=ERP.kas,{kepala,d,f,tgl,kini,TJ,hlm}=ERP.gudang;
 const PER=40,hariPasar=n=>ERP.umum.pt.pasar[n]??ERP.umum.pt.pasar.Lainnya,kd=s=>String(s||'').split('|')[0].trim(),jml=(l,k)=>r2(l.reduce((a,x)=>a+(x[k]||0),0)),PSR=ERP.keluar.PASAR;
-const JN={piutang:{judul:'Piutang',akun:'1.1-3-1',pihak:'Customer',masuk:'Kas masuk',bayar:'Terima pembayaran',lunas:'diterima',arah:1,sumber:['so','keluar'],kosong:'Piutang muncul otomatis setelah barang terjual dicatat keluar.'},
-  hutang:{judul:'Hutang',akun:'2.1-1-1',pihak:'Vendor',masuk:'Kas keluar',bayar:'Bayar',lunas:'dibayar',arah:-1,sumber:[],kosong:'Hutang muncul otomatis setelah barang dari vendor dicatat masuk.'}};
+const JN={piutang:{judul:'Piutang',akun:ERP.kodeA('piutang'),pihak:'Customer',masuk:'Kas masuk',bayar:'Terima pembayaran',lunas:'diterima',arah:1,sumber:['so','keluar'],kosong:'Piutang muncul otomatis setelah barang terjual dicatat keluar.'},
+  hutang:{judul:'Hutang',akun:ERP.kodeA('hutang'),pihak:'Vendor',masuk:'Kas keluar',bayar:'Bayar',lunas:'dibayar',arah:-1,sumber:[],kosong:'Hutang muncul otomatis setelah barang dari vendor dicatat masuk.'}};
 const UMUR=[['belum','Belum jatuh tempo',-1e9,0],['u30','Lewat 1–30 hari',1,30],['u60','Lewat 31–60 hari',31,60],['u90','Lewat 61–90 hari',61,90],['lebih','Lewat lebih dari 90 hari',91,1e9]],kelas=n=>UMUR.find(u=>n>=u[2]&&n<=u[3])[0];
 const UI={};for(const j in JN)UI[j]={tab:'pihak',cari:'',umur:'',lunas:false,hlm:0,z:''};
 // ---- hitungan ----
