@@ -14,7 +14,7 @@ def js(m):
     return '<script>\n' + t + '\n</script>'
 h = re.sub(r'<script src="(js/[^"]+)"></script>', js, h)
 DAFTAR = json.loads((R / 'pt.json').read_text())
-assert all(re.fullmatch(r'[a-z][a-z0-9-]{1,30}', p['kode']) and p['kode'] not in ('src', 'web', 'kasir', 'alat', 'apps-script') for p in DAFTAR) and len({p['kode'] for p in DAFTAR}) == len(DAFTAR)
+assert all(re.fullmatch(r'[a-z0-9][a-z0-9-]{1,30}', p['kode']) and p['kode'] not in ('src', 'web', 'kasir', 'alat', 'apps-script') for p in DAFTAR) and len({p['kode'] for p in DAFTAR}) == len(DAFTAR)
 def untuk(t, p):  # halaman yang sama, dengan penunjuk server PT itu di paling depan
     x = json.dumps({k: p[k] for k in ('kode', 'web', 'link')})
     return t.replace('<script>\n', '<script>\nglobalThis.PT=' + x + ';\n</script>\n' + js(re.match(r'(.*)', 'js/pt.js')) + '\n<script>\n', 1)
