@@ -7,7 +7,7 @@ const{$,esc,N,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,
 const{lewat,rapi,Q,b3,rp,tgl,kini,angka,ks,hlm,kepala,f,d,hargaU,ambilNilai,lot,stok,barangDaftar,returAktif,KREDIT,PPN}=ERP.gudang;
 const PER=60, v=i=>rapi($(i).value), salah=t=>{$('salah').textContent=t}, STK={Keluar:'biru',Batal:'abu'}, STR={Selesai:'hijau',Batal:'abu'};
 const HARGA='Harga perolehan', nmr=(aw,t,l)=>{const p=aw+t.replace(/-/g,''),n=Math.max(0,...l.filter(x=>x.nomor.startsWith(p)).map(x=>+x.nomor.slice(10)));return p+String(n+1).padStart(8,'0')};
-const susun=(A,dok,grup)=>{const m=new Map(A[grup].map(x=>['x'+x.nomor,x]));for(const[k,x]of Object.entries(st.doc[dok]?.isi?.[grup]||{}))m.set(k,{...(m.get(k)||{}),...x});return[...m.values()].filter(x=>x.nomor&&x.barang?.length).sort((a,b)=>b.nomor.localeCompare(a.nomor))};
+const susun=(A,dok,grup)=>{const m=new Map(A[grup].map(x=>['x'+x.nomor,x]));for(const[k,x]of Object.entries(st.doc[dok]?.isi?.[grup]||{}))m.set(k,{...(m.get(k)||{}),...x});return[...m.values()].filter(x=>x.nomor&&x.barang?.length).sort((a,b)=>a.nomor<b.nomor?1:-1)};
 const total=x=>x.barang.reduce((a,b)=>a+b.nilai,0), gabung=l=>{const m=new Map();for(const b of l){const o=m.get(b.kode)||{...b,qty:0};o.qty=b3(o.qty+b.qty);m.set(b.kode,o)}return[...m.values()]};
 const ring=x=>{const l=gabung(x.barang);return `${l.slice(0,2).map(b=>`${esc(b.nama)} <span class="mut nop">${Q(b.qty)} ${esc(b.satuan)}</span>`).join('<br>')}${l.length>2?`<br><span class="mut">dan ${N(l.length-2)} barang lainnya</span>`:''}`};
 const nomorBtn=(a,n)=>`<button type="button" class="nmb" data-a="${a}" data-k="${n}">${n}</button>`;
@@ -18,7 +18,7 @@ const barisKeluar=l=>l.flatMap(b=>[...(b.jb?[[PIUTANG,b.jb-b.jd+b.jp,0],[DISKON,
 
 // ========== Barang Keluar ==========
 const DK='gudang/keluar', JENIS={Terjual:{id:'keluar',judul:'Barang Keluar (Terjual)',tujuan:'Customer',akun:'ak',kosong:'Pilih customer atau marketplace, lalu kode ordernya. Banyak pesanan marketplace sekaligus bisa dicatat dari Penjualan, Marketplace.'},Produksi:{id:'keluar-produksi',judul:'Barang Keluar (Produksi)',tujuan:'Proses',akun:'akp',kosong:'Catat bahan yang diambil untuk produksi.'}};
-let AK=null; const daftarK=()=>AK?susun(AK,DK,'keluar'):[], cariK=n=>daftarK().find(x=>x.nomor===n), kunciK=n=>'x'+n;
+let AK=null; const daftarK=ERP.ingat(()=>AK?susun(AK,DK,'keluar'):[]), cariK=n=>daftarK().find(x=>x.nomor===n), kunciK=n=>'x'+n;
 const tulisK=(x,ok,undo)=>simpan(DK,{keluar:{[kunciK(x.nomor)]:x}},ok,undo);
 // jumlah dan nilai yang sudah kembali dari satu nomor keluar
 const kembali=n=>{const m=new Map();for(const x of returAktif())if(x.asal===n)for(const b of x.barang){const k=b.por+'|'+b.kode,o=m.get(k)||{qty:0,nilai:0,rj:0,rp:0};o.qty=b3(o.qty+b.qty);o.nilai+=b.nilai;o.rj+=b.rj||0;o.rp+=b.rp||0;m.set(k,o)}return m};
@@ -110,7 +110,7 @@ document.addEventListener('keydown',e=>{const F=st.F,t=e.target;if(e.key!=='Ente
 
 // ========== Retur ==========
 const DR='gudang/retur', RJ={'Barang Masuk':'Retur barang masuk, ke vendor',Penjualan:'Retur barang keluar, dari penjualan',Produksi:'Retur barang keluar, dari produksi'};
-let AR=null, ur={cari:'',st:'',hlm:0,a:'',z:''}; const daftarR=()=>AR?susun(AR,DR,'retur'):[], cariR=n=>daftarR().find(x=>x.nomor===n);
+let AR=null, ur={cari:'',st:'',hlm:0,a:'',z:''}; const daftarR=ERP.ingat(()=>AR?susun(AR,DR,'retur'):[]), cariR=n=>daftarR().find(x=>x.nomor===n);
 const tulisR=(x,ok,undo)=>simpan(DR,{retur:{['x'+x.nomor]:x}},ok,undo), warnaJ={'Barang Masuk':'kuning',Penjualan:'biru',Produksi:'ungu'}, namaJ={'Barang Masuk':'Ke vendor',Penjualan:'Dari penjualan',Produksi:'Dari produksi'};
 // barang yang masih bisa diretur: ke vendor menurut nomor PO (semua penerimaannya), dari penjualan atau produksi menurut nomor barang keluar
 const asalBtn=x=>nomorBtn(x.jenis!=='Barang Masuk'?'bk-lihat':/^POR/.test(x.asal)?'bm-lihat':'po-lihat',x.asal);

@@ -2,24 +2,51 @@
 (()=>{
 const panggil=(f,...a)=>globalThis.serverWeb?serverWeb(f,...a):new Promise((ok,gagal)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>gagal({code:'gsheet',pesan:String(e?.message||e).replace(/^(Exception|Error):\s*/,'')}))[f](...a));
 globalThis.panggilMentah=panggil;globalThis.tokenAkun='';globalThis.dataAkun=null;   // dataAkun: data yang boleh dimuat, null = semua
-// setiap permintaan membawa sesi username; kalau sesinya habis, minta masuk lagi lalu diulang
-const aman=async(f,...a)=>{for(;;){const t=tokenAkun;try{return await panggil('panggil',t,f,JSON.stringify(a))}catch(e){if(!/^SESI/.test(e?.pesan||''))throw e;if(t===tokenAkun)await ERP.gerbang.masuk()}}};
+// setiap permintaan membawa sesi username; kalau sesinya habis, minta masuk lagi lalu diulang. punya: potongan data yang sudah ada di sini
+const mintaP=async(f,a,punya)=>{for(;;){const t=tokenAkun;try{return await panggil('panggil',t,f,JSON.stringify(a),...(punya?[punya]:[]))}catch(e){if(!/^SESI/.test(e?.pesan||''))throw e;if(t===tokenAkun)await ERP.gerbang.masuk()}}};
+const aman=(f,...a)=>mintaP(f,a);
 globalThis.panggilServer=aman;
 const M={coa:'Coa',proses:'Proses',sub:'Sub',produk:'Produk',customer:'Customer',vendor:'Vendor',material:'Material',pr:'Pr',po:'Po',so:'So',masuk:'Masuk',keluar:'Keluar',retur:'Retur',kas:'Kas',manual:'Manual',kodepos:'Kodepos',pos:'Pos'},data={},kapan={},dengar={};       // halaman -> akhiran nama fungsi muat/simpan di Code.gs
 // TUNDA: perubahan yang sudah tampil di layar tetapi masih dikirim ke Google
 const TUNDA={},gabung=l=>{const o={};for(const{isi}of l)for(const[g,x]of Object.entries(isi)){o[g]??={};for(const[id,v]of Object.entries(x))o[g][id]={...o[g][id],...v}}return o};
 const potret=k=>{const isi=gabung(TUNDA[k]||[]);return{exists:true,data:()=>isi,metadata:{fromCache:false}}}, kabari=k=>(dengar[k]||[]).forEach(f=>f(potret(k)));
-const terima=async(k,s)=>{const x=JSON.parse(s);if(x.produk&&k!=='produk'){data.produk=x.produk;kapan.produk=Date.now();delete x.produk}data[k]=x;kapan[k]=Date.now();await ERP.halaman[k].muat();if(k==='proses'||k==='sub')await ERP.halaman.produk.muat();kabari(k)};
-let rantai=Promise.resolve();const kirim=(k,isi)=>rantai=rantai.catch(()=>{}).then(()=>aman('simpan'+M[k],JSON.stringify(isi)));   // satu per satu, sesuai urutan
+// ---- potongan data ----
+// Data yang barisnya banyak dikirim per 1.000 transaksi (lihat potong_ di Code.gs). Yang diunduh hanya potongan yang berubah, sisanya memakai yang sudah ada.
+const POTONG=new Set(['kas','manual','masuk','keluar','retur','so','po','pr']), punyaku={}, seri={};   // punyaku[k]: {h:[sidik], m:Map sidik -> isi}
+const pasang=async(k,s,lama)=>{let x=JSON.parse(s),p=x.potong,m;if(!p)return x;const kenal=new Map(lama?.m);
+  for(;;){p.h.forEach((h,i)=>{if(p.isi[i])kenal.set(h,p.isi[i])});if(!p.isi.includes(0))break;p=JSON.parse(await mintaP('muat'+M[k],[],{[k]:[...kenal.keys()]})).potong}   // terlalu besar untuk satu kiriman: minta sisanya
+  m=new Map(p.h.map(h=>{if(!kenal.has(h))throw{code:'gsheet',pesan:'Data tidak lengkap. Muat ulang halaman.'};return[h,kenal.get(h)]}));punyaku[k]={h:p.h,m};const y=p.k?{[p.k]:p.h.flatMap(h=>m.get(h))}:m.get(p.h[0]);titip(k);return y};
+const sama=(a,b)=>a&&b&&a.h.length===b.h.length&&a.h.every((h,i)=>h===b.h[i]);
+const muatK=async k=>{const l=punyaku[k];return pasang(k,await mintaP('muat'+M[k],[],{[k]:l?.h||[]}),l)};
+const terima=async(k,x)=>{seri[k]=(seri[k]||0)+1;if(x.produk&&k!=='produk'){data.produk=x.produk;kapan.produk=Date.now();delete x.produk}data[k]=x;kapan[k]=Date.now();await ERP.halaman[k].muat();if(k==='proses'||k==='sub')await ERP.halaman.produk.muat();ERP.st.versi++;kabari(k)};
+let rantai=Promise.resolve();const kirim=(k,isi)=>rantai=rantai.catch(()=>{}).then(async()=>{const l=punyaku[k],q=POTONG.has(k);return pasang(k,await mintaP('simpan'+M[k],[JSON.stringify(isi)],q?{[k]:l?.h||[]}:null),l)});   // satu per satu, sesuai urutan
+
+// ---- salinan di browser ini ----
+// Data terakhir disimpan di perangkat supaya web langsung terbuka, lalu dicocokkan dengan Google Sheets di belakang.
+// Isinya dikunci (AES) dengan kunci yang hanya diberikan server setelah username dan password benar, jadi tidak terbaca tanpa masuk.
+let gudangku=null,siapaku='',kunciku=null;const TITIP={};
+const buka=()=>gudangku??=new Promise((ok,g)=>{const r=indexedDB.open('erp-simpanan',1);r.onupgradeneeded=()=>r.result.createObjectStore('d');r.onsuccess=()=>ok(r.result);r.onerror=()=>g(r.error)});
+const kerjakan=async(mode,f)=>{const d=await buka();return new Promise((ok,g)=>{const t=d.transaction('d',mode),h=f(t.objectStore('d'));t.oncomplete=()=>ok(h?.result??h);t.onerror=t.onabort=()=>g(t.error)})};
+globalThis.bukaSimpanan=a=>{siapaku=a.u;kunciku=a.kunci&&globalThis.crypto?.subtle&&globalThis.indexedDB?crypto.subtle.importKey('raw',Uint8Array.from(a.kunci.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['encrypt','decrypt']).catch(()=>null):null};
+const titip=k=>{if(!kunciku)return;clearTimeout(TITIP[k]);TITIP[k]=setTimeout(async()=>{try{const K=await kunciku,p=punyaku[k],aw=`${siapaku}|${k}|`;if(!K||!p)return;const ada=new Set(await kerjakan('readonly',o=>o.getAllKeys(IDBKeyRange.bound(aw,aw+'\uffff')))),baru=[];
+  for(const[h,isi]of p.m)if(!ada.has(aw+h)){const iv=crypto.getRandomValues(new Uint8Array(12));baru.push([aw+h,{iv,c:await crypto.subtle.encrypt({name:'AES-GCM',iv},K,new TextEncoder().encode(JSON.stringify(isi)))}])}
+  await kerjakan('readwrite',o=>{for(const[n,v]of baru)o.put(v,n);for(const n of ada)if(!p.m.has(n.slice(aw.length)))o.delete(n);o.put(p.h,`${siapaku}|${k}`)})}catch{}},1500)};
+const dariAlat=async k=>{if(!kunciku)return null;try{const K=await kunciku,aw=`${siapaku}|${k}|`;if(!K)return null;let h,n,v;await kerjakan('readonly',o=>{const R=IDBKeyRange.bound(aw,aw+'\uffff');o.get(`${siapaku}|${k}`).onsuccess=e=>h=e.target.result;o.getAllKeys(R).onsuccess=e=>n=e.target.result;o.getAll(R).onsuccess=e=>v=e.target.result});if(!h)return null;
+  const m=new Map(await Promise.all(n.map(async(x,i)=>[x.slice(aw.length),JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:v[i].iv},K,v[i].c)))])));return h.every(x=>m.has(x))?{h,m}:null}catch{return null}};
+// halaman sudah tampil dari salinan; di sini dicocokkan dengan Google Sheets
+let cocok=0,cocokGagal=0;const jamKini=()=>new Date().toTimeString().slice(0,5).replace(':','.');
+const kabarCocok=()=>{if(cocok)ERP.status('Menampilkan data terakhir, sedang diperbarui…');else if(cocokGagal)ERP.status('Data belum bisa diperbarui. Periksa koneksi internet, lalu muat ulang halaman.',1);else ERP.status(`Data terbaru, pukul ${jamKini()}`)};
+globalThis.kabarSalinan=()=>{if(cocok||cocokGagal)kabarCocok()};
+const cocokkan=async k=>{cocok++;const n=seri[k]||0,l=punyaku[k];try{const x=await pasang(k,await ambil(k),l);kapan[k]=Date.now();while(document.getElementById('dlg').open||TUNDA[k]?.length)await new Promise(r=>setTimeout(r,400));if((seri[k]||0)===n&&!sama(l,punyaku[k]))await terima(k,x)}catch{cocokGagal++;kapan[k]=0}finally{cocok--;kabarCocok()}};
 const cepat=(k,isi)=>{const t={isi},l=TUNDA[k]??=[];l.push(t);kabari(k);const lepas=()=>l.splice(l.indexOf(t),1);
-  return kirim(k,isi).then(s=>{lepas();return terima(k,s)},async e=>{lepas();kabari(k);try{const s=await aman('muat'+M[k]);await terima(k,s)}catch{}throw e})};
+  return kirim(k,isi).then(x=>{lepas();return terima(k,x)},async e=>{lepas();kabari(k);try{await terima(k,await muatK(k))}catch{}throw e})};
 addEventListener('beforeunload',e=>{if(Object.values(TUNDA).some(l=>l.length)){e.preventDefault();e.returnValue=''}});
 // data yang diminta bersamaan dikirim dalam beberapa rombongan, supaya permintaan yang berjalan serentak sedikit
-const ROMBONG=[['coa','proses','sub','produk'],['customer','vendor','material'],['pr','po','so'],['masuk','keluar','retur','kas','manual'],['kodepos'],['pos']];let antri=null;
+const ROMBONG=[['coa','proses','sub','produk'],['customer','vendor','material'],['pr','po','so'],['masuk','keluar','retur'],['kas','manual'],['kodepos'],['pos']];let antri=null;
 const berangkat=()=>{const q=antri;antri=null;for(const g of ROMBONG){const l=g.filter(k=>q.has(k));if(!l.length)continue;const jawab=(k,r)=>q.get(k).forEach(([ok,g])=>r&&'ok'in r?ok(r.ok):g(r?.err?{code:'gsheet',pesan:String(r.err).replace(/^(Exception|Error):\s*/,'')}:r));
-  if(l.length===1)aman('muat'+M[l[0]]).then(s=>jawab(l[0],{ok:s}),e=>jawab(l[0],e));else aman('muatBanyak',l).then(s=>{const o=JSON.parse(s);for(const k of l)jawab(k,o[k])},e=>{for(const k of l)jawab(k,e)})}};
-const ambil=k=>new Promise((ok,g)=>{if(!antri){antri=new Map();setTimeout(berangkat,0)}antri.set(k,[...(antri.get(k)||[]),[ok,g]])});
-const asli=globalThis.fetch;globalThis.fetch=async(u,...x)=>{const k=/^data\/(\w+)\.json$/.exec(u)?.[1];if(!M[k])return asli(u,...x);if(dataAkun&&!dataAkun.has(k))throw{code:'izin',pesan:'Akun ini tidak punya akses ke data ini.'};if(!data[k]){data[k]=JSON.parse(await ambil(k));kapan[k]=Date.now()}return{ok:true,json:async()=>data[k]}};
+  const punya=Object.fromEntries(l.map(k=>[k,punyaku[k]?.h||[]]));if(l.length===1)mintaP('muat'+M[l[0]],[],punya).then(s=>jawab(l[0],{ok:s}),e=>jawab(l[0],e));else mintaP('muatBanyak',[l],punya).then(s=>{const o=JSON.parse(s);for(const k of l)jawab(k,o[k])},e=>{for(const k of l)jawab(k,e)})}};
+const ambil=k=>new Promise((ok,g)=>{if(!antri){antri=new Map();setTimeout(berangkat,25)}antri.set(k,[...(antri.get(k)||[]),[ok,g]])});
+const asli=globalThis.fetch;globalThis.fetch=async(u,...x)=>{const k=/^data\/(\w+)\.json$/.exec(u)?.[1];if(!M[k])return asli(u,...x);if(dataAkun&&!dataAkun.has(k))throw{code:'izin',pesan:'Akun ini tidak punya akses ke data ini.'};if(!data[k]){const c=k==='pos'?null:await dariAlat(k);if(c){punyaku[k]=c;data[k]=POTONG.has(k)?{[k]:c.h.flatMap(h=>c.m.get(h))}:c.m.get(c.h[0]);kapan[k]=Date.now();cocokkan(k)}else{const l=punyaku[k];data[k]=await pasang(k,await ambil(k),l);kapan[k]=Date.now()}}return{ok:true,json:async()=>data[k]}};
 const dok=p=>{const k=p.split('/')[1],tulis=async isi=>terima(k,await kirim(k,isi));return{get:async()=>potret(k),onSnapshot:f=>{(dengar[k]??=[]).push(f);setTimeout(()=>f(potret(k)),0)},update:tulis,set:tulis,...(k==='sub'?{}:{cepat:isi=>cepat(k,isi)})}};
 const unduh={async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}};
 globalThis.claude={use:async k=>k==='db'?{doc:dok}:k==='downloads'?unduh:null};
@@ -28,6 +55,6 @@ const PERLU={'dash-jual':['keluar','retur','so','masuk'],'dash-keu':['kas','masu
 addEventListener('focus',()=>{const h=location.hash.slice(1);for(const k of PERLU[h]||[M[h]?h:'coa'])segarkan(k)});
 // data yang berubah karena penjualan POS diambil ulang saat pindah dari halaman kasir
 globalThis.basikan=l=>{for(const k of l)if(data[k]){kapan[k]=0;segarkan(k)}};
-const segarkan=async k=>{const buka=()=>document.getElementById('dlg').open||TUNDA[k]?.length;if(!data[k]||Date.now()-kapan[k]<20000||buka())return;kapan[k]=Date.now();try{const s=await aman('muat'+M[k]);if(!buka())await terima(k,s)}catch{}};
+const segarkan=async k=>{const terbuka=()=>document.getElementById('dlg').open||TUNDA[k]?.length;if(!data[k]||Date.now()-kapan[k]<20000||terbuka())return;kapan[k]=Date.now();const l=punyaku[k],n=seri[k]||0;try{const x=await muatK(k);if(!sama(l,punyaku[k])&&!terbuka()&&(seri[k]||0)===n)await terima(k,x)}catch{}};
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a){e.preventDefault();location.hash=a.getAttribute('href')}});
 })();

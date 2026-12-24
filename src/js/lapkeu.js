@@ -8,7 +8,7 @@ const tahunIni=()=>R.tahun(kini()), saku=(id,u)=>`<label class="f c"><input type
 const alat=(id,u,x='')=>`<div class="aksi">${R.pilih(id,u)}${saku(id,u)}${x}${st.dl?btn('lk-csv',ik('unduh')+'Unduh CSV','',`data-k="${id}"`):''}</div>`;
 const kepalaT=(K,x='')=>`<thead><tr><th>Keterangan</th>${K.map(k=>`<th class="r">${esc(k.s)}</th>`).join('')}${x}</tr></thead>`;
 let hasil={};   // baris terakhir yang tampil, untuk CSV
-const barisJ=()=>halaman.jurnal.susun().flatMap(x=>x.l.map(b=>({tanggal:x.tanggal,akun:b.akun||'',k:kd(b.akun),n:r2(b.k-b.d)}))), tglData=()=>[...halaman.jurnal.susun(),...halaman.kas.daftar()].map(x=>x.tanggal);   // n: kredit dikurangi debit
+const barisJ=ERP.ingat(()=>halaman.jurnal.buku().map(b=>({...b,n:-b.n}))), tglData=()=>halaman.jurnal.ujung();   // n: kredit dikurangi debit
 // akun yang tampil: dari COA, ditambah akun lama yang masih dipakai transaksi tetapi sudah tidak ada di COA
 const daftarAkun=B=>{const m=new Map(halaman.coa.akunSub().filter(a=>a.nama).map(a=>[a.kode,{kode:a.kode,nama:a.nama,awal:a.awal||0,saldo:a.saldo,kasbank:a.kasbank}]));for(const b of B)if(!m.has(b.k))m.set(b.k,{kode:b.k,nama:nm(b.akun)||'Akun kosong',awal:0,saldo:'D'});return[...m.values()].sort((a,b)=>urut(a.kode,b.kode))};
 const namaAkun=(a,asal)=>`<button type="button" class="nmb" data-a="lk-jurnal" data-k="${esc(a.kode)}" data-u="${asal}" title="Lihat jurnalnya">${esc(a.nama)}</button>`;

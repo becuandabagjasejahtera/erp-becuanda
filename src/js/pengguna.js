@@ -36,7 +36,7 @@ function gambar(){if(lupa&&!atur){D.innerHTML=`<form id="gb-f" novalidate><div c
     catch(e){s.textContent=e?.pesan||'Tidak bisa masuk. Periksa koneksi, lalu coba lagi.';b.disabled=false;b.textContent=t}}}
 // dipanggil saat pertama membuka, dan lagi kalau sesinya habis; isian yang sedang terbuka tidak hilang
 const masuk=()=>{if(!janji){const j={};j.p=new Promise(ok=>j.ok=ok);janji=j;gambar();D.classList.toggle('penuh',!akun);D.showModal();el('gb-u').focus();if(akun)el('gb-u').value=akun.u}return janji.p};
-function pakai(){st.izin=akun.semua?null:new Set(akun.menu);st.semua=akun.semua;globalThis.dataAkun=akun.data?new Set(akun.data):null;
+function pakai(){globalThis.bukaSimpanan?.(akun);st.izin=akun.semua?null:new Set(akun.menu);st.semua=akun.semua;globalThis.dataAkun=akun.data?new Set(akun.data):null;
   // kasir: hanya layar POS, sepenuh layar, dan hanya data POS yang dimuat
   if(akun.semua||akun.menu.includes('pos')){st.posLain=akun.semua||akun.menu.length>1;if(kasir||!st.posLain){st.pos=st.posKunci=true;st.izin=new Set(['pos']);globalThis.dataAkun=new Set(['pos']);document.body.classList.add('posfull')}}
   const k=document.createElement('div');k.id='saya';k.innerHTML=`<span class="ub w-master">${ikm('customer')}</span><div><b>${esc(akun.nama)}</b><small>${esc(akun.u)}</small></div><p>${btn('ganti-sandi',ikm('kunci')+'Ganti password')}${btn('keluar-akun',ikm('keluarakun')+'Keluar')}</p>`;$('nav').after(k);st.saya=akun.nama;const t=$('keluar-atas');t.innerHTML=ikm('keluarakun')+'<span>Keluar</span>';t.setAttribute('aria-label','Keluar dari akun ini');t.hidden=false}

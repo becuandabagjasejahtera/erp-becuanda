@@ -10,8 +10,8 @@ const tgl=s=>s?s.split('-').reverse().join('/'):'', kini=()=>{const d=new Date()
 const lewat=t=>t>kini();   // barang masuk, keluar, dan retur tidak mungkin bertanggal setelah hari ini
 const jatuh=(t,n)=>{if(!t||n==null)return'';const[y,m,d]=t.split('-'),x=new Date(+y,m-1,+d+n);return`${x.getFullYear()}-${dua(x.getMonth()+1)}-${dua(x.getDate())}`}, teksTempo=n=>n?N(n)+' hari':'Cash';
 const angka=s=>{s=rapi(s).replace(/\s/g,'');if(!s)return 0;if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,'').replace(',','.');else if(/^\d+([.,]\d+)?$/.test(s))s=s.replace(',','.');else return NaN;return b3(+s)};
-function data(){const m=new Map(A.masuk.map(x=>[kunci(x.nomor),x]));for(const[k,x]of Object.entries(st.doc[DOK]?.isi?.masuk||{}))m.set(k,{...(m.get(k)||{}),...x});
-  const l=[...m.values()].filter(x=>x.nomor&&x.barang?.length).map(x=>({...x,barang:x.barang.map(b=>b.qs?b:{...b,qs:b.qty,us:b.satuan})})).sort((a,b)=>b.nomor.localeCompare(a.nomor));return{l,P:new Map(l.map(x=>[x.nomor,x]))}}
+const data=ERP.ingat(()=>{const m=new Map(A.masuk.map(x=>[kunci(x.nomor),x]));for(const[k,x]of Object.entries(st.doc[DOK]?.isi?.masuk||{}))m.set(k,{...(m.get(k)||{}),...x});
+  const l=[...m.values()].filter(x=>x.nomor&&x.barang?.length).map(x=>({...x,barang:x.barang.map(b=>b.qs?b:{...b,qs:b.qty,us:b.satuan})})).sort((a,b)=>a.nomor<b.nomor?1:-1);return{l,P:new Map(l.map(x=>[x.nomor,x]))}});
 const ambil=n=>S.P.get(n), nilai=x=>x.barang.reduce((a,b)=>a+b.nilai,0), ppn=x=>x.barang.reduce((a,b)=>a+(b.ppn||0),0), nomorBaru=(t,l)=>{const d='POR'+t.replace(/-/g,''),n=Math.max(0,...l.filter(x=>x.nomor.startsWith(d)).map(x=>+x.nomor.slice(11)));return d+String(n+1).padStart(8,'0')};
 // jumlah dan nilai yang sudah diterima untuk setiap barang di setiap PO, dikurangi yang diretur ke vendor supaya PO-nya terbuka lagi
 const terima=()=>{const m=new Map();if(A)for(const x of data().l)if(x.status==='Diterima')for(const b of x.barang){const k=x.po+'|'+b.kode,o=m.get(k)||{qty:0,nilai:0,ppn:0};o.qty=b3(o.qty+b.qty);o.nilai+=b.nilai;o.ppn+=b.ppn||0;m.set(k,o)}
@@ -25,23 +25,23 @@ const barangDaftar=()=>halaman.material?.daftar?.()||[];
 // satuan pembelian -> satuan terkecil untuk stok
 const konversi=(kode,satuan)=>{const b=barangDaftar().find(x=>x.kode===kode);if(!b)return null;if(nk(b.satuan)===nk(satuan))return{uk:b.uk,kv:b.kv};const k=ERP.konv(satuan);return nk(k.uk)===nk(b.uk)?k:null};
 // ---- lot: satu barang di satu nomor penerimaan, dengan harga perolehannya sendiri. Sama dengan lot_ di Code.gs ----
-const keluarAktif=()=>(halaman.keluar?.daftar?.()||[]).filter(x=>x.status==='Keluar'), returAktif=()=>(halaman.retur?.daftar?.()||[]).filter(x=>x.status==='Selesai');
-const lot=()=>{const m=new Map();if(A)for(const x of data().l)if(x.status==='Diterima')for(const b of x.barang)m.set(x.nomor+'|'+b.kode,{por:x.nomor,kode:b.kode,nama:b.nama,satuan:b.us,tanggal:x.tanggal,po:x.po,vendor:x.vendor,akun:b.akun,qty:b.qs,nilai:b.nilai,ppn:b.ppn||0,sisa:b.qs,sisaNilai:b.nilai,rq:0,rppn:0});
+const keluarAktif=ERP.ingat(()=>(halaman.keluar?.daftar?.()||[]).filter(x=>x.status==='Keluar')), returAktif=ERP.ingat(()=>(halaman.retur?.daftar?.()||[]).filter(x=>x.status==='Selesai'));
+const lot=ERP.ingat(()=>{const m=new Map();if(A)for(const x of data().l)if(x.status==='Diterima')for(const b of x.barang)m.set(x.nomor+'|'+b.kode,{por:x.nomor,kode:b.kode,nama:b.nama,satuan:b.us,tanggal:x.tanggal,po:x.po,vendor:x.vendor,akun:b.akun,qty:b.qs,nilai:b.nilai,ppn:b.ppn||0,sisa:b.qs,sisaNilai:b.nilai,rq:0,rppn:0});
   for(const x of keluarAktif())for(const b of x.barang){const o=m.get(b.por+'|'+b.kode);if(o){o.sisa=b3(o.sisa-b.qty);o.sisaNilai-=b.nilai}}
-  for(const x of returAktif())for(const b of x.barang){const o=m.get(b.por+'|'+b.kode),s=x.jenis==='Barang Masuk'?-1:1;if(o){o.sisa=b3(o.sisa+s*b.qty);o.sisaNilai+=s*b.nilai;if(s<0){o.rq=b3(o.rq+b.qty);o.rppn+=b.ppn||0}}}return m};
+  for(const x of returAktif())for(const b of x.barang){const o=m.get(b.por+'|'+b.kode),s=x.jenis==='Barang Masuk'?-1:1;if(o){o.sisa=b3(o.sisa+s*b.qty);o.sisaNilai+=s*b.nilai;if(s<0){o.rq=b3(o.rq+b.qty);o.rppn+=b.ppn||0}}}return m});
 const ambilNilai=(nilai,sisa,q)=>q>=sisa?nilai:Math.round(nilai*q/sisa), hargaU=n=>new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}).format(n);
 // ---- stok ----
-const stok=()=>{const m=new Map(),dapat=(k,n,s,c,b)=>{if(!m.has(k))m.set(k,{kode:k,nama:n,satuan:s,kategori:c||'',beli:b?.satuan||s,kv:b?.kv||1,masuk:0,keluar:0,nilai:0,pesan:0,gerak:[],lot:[]});return m.get(k)};for(const x of barangDaftar())dapat(x.kode,x.nama,x.uk,x.kategori,x);
+const stok=ERP.ingat(()=>{const m=new Map(),dapat=(k,n,s,c,b)=>{if(!m.has(k))m.set(k,{kode:k,nama:n,satuan:s,kategori:c||'',beli:b?.satuan||s,kv:b?.kv||1,masuk:0,keluar:0,nilai:0,pesan:0,gerak:[],lot:[]});return m.get(k)};for(const x of barangDaftar())dapat(x.kode,x.nama,x.uk,x.kategori,x);
   const G=[],L=lot();for(const o of L.values())dapat(o.kode,o.nama,o.satuan).lot.push(o);
   if(A)for(const x of data().l)if(x.status==='Diterima')for(const b of x.barang)G.push({u:0,b,q:b.qs,arah:1,n:b.nilai,tanggal:x.tanggal,nomor:x.nomor,buka:'bm-lihat',jenis:'Barang masuk',ket:x.vendor,ref:x.po,por:x.nomor});
   for(const x of keluarAktif())for(const b of x.barang)G.push({u:1,b,q:b.qty,arah:-1,n:b.nilai,tanggal:x.tanggal,nomor:x.nomor,buka:'bk-lihat',jenis:`Keluar, ${x.jenis.toLowerCase()}`,ket:x.tujuan,ref:x.order,por:b.por});
   for(const x of returAktif())for(const b of x.barang){const s=x.jenis==='Barang Masuk';G.push({u:2,b,q:b.qty,arah:s?-1:1,n:b.nilai,tanggal:x.tanggal,nomor:x.nomor,buka:'rt-lihat',jenis:s?'Retur ke vendor':`Retur dari ${x.jenis.toLowerCase()}`,ket:x.pihak,ref:x.order||L.get(b.por+'|'+b.kode)?.po||x.asal,por:b.por})}
-  G.sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||a.u-b.u||a.nomor.localeCompare(b.nomor));
+  G.sort((a,b)=>a.tanggal<b.tanggal?-1:a.tanggal>b.tanggal?1:a.u-b.u||(a.nomor<b.nomor?-1:a.nomor>b.nomor?1:0));
   for(const g of G){const o=dapat(g.b.kode,g.b.nama,g.b.us||g.b.satuan);if(g.arah>0)o.masuk=b3(o.masuk+g.q);else o.keluar=b3(o.keluar+g.q);o.nilai+=g.arah*g.n;o.gerak.push({...g,masuk:g.arah>0?g.q:0,keluar:g.arah<0?g.q:0,sisa:b3(o.masuk-o.keluar)})}
   for(const x of poSiap())for(const b of x.br)if(b.sisa){const o=dapat(b.kode,b.nama,b.satuan);o.pesan=b3(o.pesan+b.sisa*(konversi(b.kode,b.satuan)?.kv||1))}
-  for(const o of m.values()){o.stok=b3(o.masuk-o.keluar);o.rata=o.stok?o.nilai/o.stok:0;o.lot.sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||a.por.localeCompare(b.por))}return m};
+  for(const o of m.values()){o.stok=b3(o.masuk-o.keluar);o.rata=o.stok?o.nilai/o.stok:0;o.lot.sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||a.por.localeCompare(b.por))}return m});
 // stok pada rentang tanggal: stok awal, lalu masuk dan keluar di dalamnya. Sedang dipesan selalu keadaan sekarang
-const stokPada=u=>{const m=stok();if(!u.a&&!u.z)return m;for(const o of m.values()){let aw=0,k=0,q=0,n=0;for(const g of o.gerak){if(u.z&&g.tanggal>u.z)continue;n+=g.arah*g.n;if(u.a&&g.tanggal<u.a)aw=b3(aw+g.arah*g.q);else{k=b3(k+g.masuk);q=b3(q+g.keluar)}}Object.assign(o,{awal:aw,masuk:k,keluar:q,stok:b3(aw+k-q),nilai:n});o.rata=o.stok?n/o.stok:0}return m};
+const stokPada=u=>{if(!u.a&&!u.z)return stok();const m=new Map([...stok()].map(([k,o])=>[k,{...o}]));for(const o of m.values()){let aw=0,k=0,q=0,n=0;for(const g of o.gerak){if(u.z&&g.tanggal>u.z)continue;n+=g.arah*g.n;if(u.a&&g.tanggal<u.a)aw=b3(aw+g.arah*g.q);else{k=b3(k+g.masuk);q=b3(q+g.keluar)}}Object.assign(o,{awal:aw,masuk:k,keluar:q,stok:b3(aw+k-q),nilai:n});o.rata=o.stok?n/o.stok:0}return m};
 // jumlah yang sama dalam satuan pembelian, misalnya 914,4 cm = 10 Yard
 const setara=(x,q)=>x.kv>1&&q?`<small class="mut str">${hargaU(q/x.kv)} ${esc(x.beli)}</small>`:'';
 const ring=x=>`${x.barang.slice(0,2).map(b=>`${esc(b.nama)} <span class="mut nop">${Q(b.qty)} ${esc(b.satuan)}</span>`).join('<br>')}${x.barang.length>2?`<br><span class="mut">dan ${N(x.barang.length-2)} barang lainnya</span>`:''}`;
