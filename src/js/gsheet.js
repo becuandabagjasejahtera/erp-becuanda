@@ -40,7 +40,7 @@ const dariAlat=async k=>{if(!kunciku)return null;try{const K=await kunciku,aw=`$
 // Isinya jangan diubah oleh pemakainya. Yang disimpan paling banyak 6 rentang tanggal per data.
 globalThis.muatIngat=async(nama,args,pakai,{baru,tanpaSalinan}={})=>{const d=nama.replace(/^muat/,'').toLowerCase(),k=[d,...args].join(' ');let l=punyaku[k];const dulu=!l;if(dulu)l=await dariAlat(k);if(l&&!tanpaSalinan)pakai(l.m.get(l.h[0]),true);
   const tampak=!!l&&!tanpaSalinan;let gagal=0;if(tampak){cocok++;kabarCocok()}
-  try{const x=await pasang(k,await mintaP(nama,baru?[...args,1]:args,{[d]:l?.h||[]}),l);for(const o in punyaku)if(o!==k&&o.startsWith(d+' ')&&!TITIP[o])delete punyaku[o];sisakan(d,k);
+  try{const x=await pasang(k,await mintaP(nama,baru?[...args,baru===true?1:baru]:args,{[d]:l?.h||[]}),l);for(const o in punyaku)if(o!==k&&o.startsWith(d+' ')&&!TITIP[o])delete punyaku[o];sisakan(d,k);
     if(tampak&&sama(l,punyaku[k]))return;while(tampak&&document.getElementById('dlg').open)await new Promise(r=>setTimeout(r,400));pakai(x,false)}
   catch(e){if(!tampak)throw e;gagal=1;cocokGagal++}finally{if(tampak){cocok--;kabarCocok();cocokGagal-=gagal}}};
 const sisakan=(d,k)=>{const n='erp-ingat-'+(globalThis.PT?.kode||'')+'-'+siapaku+'-'+d;let u=[];try{u=JSON.parse(localStorage.getItem(n))||[]}catch{}u=[k,...u.filter(x=>x!==k)];const buang=u.splice(6);try{localStorage.setItem(n,JSON.stringify(u))}catch{}

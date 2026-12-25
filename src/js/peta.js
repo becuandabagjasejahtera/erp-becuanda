@@ -1,47 +1,34 @@
-// Peta penjualan per kota/kabupaten di Dashboard Penjualan, tab Wilayah. Gambarnya dibuat sendiri dari peta.json, tanpa layanan peta dari luar.
-// Batas wilayahnya dari cahyadsn/wilayah_boundaries, (c) 2024 Cahya DSN, lisensi MIT, disederhanakan.
+// Peta distribusi penjualan di Dashboard Penjualan, tab Wilayah: peta jalan OpenStreetMap dengan Leaflet, satu lingkaran per kota/kabupaten.
+// Leaflet (BSD-2) dan titik kota disimpan di folder peta/ di GitHub, baru dimuat saat tab ini dibuka. Kalau gambar petanya tidak bisa dimuat, batas wilayah dari peta.json yang ditampilkan.
 {
-const{$,esc,N,ik,btn,aksi,render}=ERP,ALAMAT='https://becuandabagjasejahtera.github.io/erp-becuanda/peta.json',NS='http://www.w3.org/2000/svg';
+const{$,esc,btn,aksi,render}=ERP,ALAMAT='https://becuandabagjasejahtera.github.io/erp-becuanda/';
 const PULAU={semua:['Indonesia',94.6,-11.3,141.3,6.3],sumatera:['Sumatera',95,-6.2,109,6],jawa:['Jawa',105,-8.9,114.7,-5.7],bali:['Bali & Nusa',114.3,-11.1,125.3,-7.9],kali:['Kalimantan',108.5,-4.5,119.2,4.5],sula:['Sulawesi',118.6,-6.5,127.2,4.8],papua:['Maluku & Papua',124.2,-9.3,141.2,2.8]};
-let D=null,muat=false,galat='',isi=[],mx=1,pilihan='',pulau='semua',V=null,penuh=false,bidik='';
-// ---- isi file: garis batas dipakai bersama oleh wilayah yang bersebelahan ----
-async function ambil(){if(muat)return;muat=true;galat='';try{const r=await fetch(ALAMAT);if(!r.ok)throw 0;const d=await r.json(),A=d.a.map(a=>{let x=0,y=0;return a.map(p=>[(x+=p[0])*d.s[0]+d.t[0],-((y+=p[1])*d.s[1]+d.t[1])])}),f=v=>v.toFixed(3);
-    const prov=new Map(),K=new Map(),tepi=new Map();for(const[n,lo,la,P]of d.k){const w=ERP.wilayah.kota(n)?.prov||'';let s='',b=[1e9,1e9,-1e9,-1e9];for(const g of P)for(const c of g){let l=[];for(const i of c){const a=i<0?A[~i].slice().reverse():A[i];l.push(...(l.length?a.slice(1):a));const k=i<0?~i:i;tepi.set(k,(tepi.get(k)||new Set()).add(w))}
-        for(const[x,y]of l){b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y)}s+='M'+l.map(([x,y])=>f(x)+' '+f(y)).join('L')+'Z'}
-      K.set(n,{n,w,x:lo,y:-la,s,b});const q=prov.get(w)||[1e9,1e9,-1e9,-1e9];prov.set(w,[Math.min(q[0],b[0]),Math.min(q[1],b[1]),Math.max(q[2],b[2]),Math.max(q[3],b[3])])}
-    let g='';for(const[k,s]of tepi)if(s.size>1)g+='M'+A[k].map(([x,y])=>f(x)+' '+f(y)).join('L');D={K,prov,g}}catch{galat='Peta gagal dimuat. Periksa koneksi.'}finally{muat=false;render()}}
-// ---- gambar: satu svg yang dipakai terus, dipindahkan ke tempatnya setiap halaman digambar ulang ----
-const bingkai=document.createElement('div');bingkai.className='peta';let svg,darat,bulat,W=0,H=0;
-function bangun(){bingkai.innerHTML=`<svg aria-label="Peta penjualan per kota/kabupaten" role="group"><g class="ptd">${[...D.K.values()].map(k=>`<path d="${k.s}" data-n="${esc(k.n)}"/>`).join('')}<path class="ptb" d="${D.g}"/></g><g class="ptl"></g></svg><div class="ptz">${[['+','Perbesar','+'],['-','Perkecil','−'],['p','Layar penuh','']].map(([k,t,s])=>`<button type="button" data-a="pt-${k==='p'?'penuh':'zum'}" data-k="${k}" aria-label="${t}" title="${t}">${s||'<svg viewBox="0 0 24 24" aria-hidden="true"><path class="bk" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="tt2" d="M6 6l12 12M18 6L6 18"/></svg>'}</button>`).join('')}</div><div class="ptk2"></div>`;svg=bingkai.firstChild;darat=svg.querySelector('.ptd');bulat=svg.querySelector('.ptl')}
-const pas=([a,b,c,d],sisa=.06)=>{const k=Math.min(W/((c-a)*(1+sisa)),H/((d-b)*(1+sisa)));return{k,x:W/2-(a+c)/2*k,y:H/2-(b+d)/2*k}}, kotakP=p=>{const[,a,b,c,d]=PULAU[p];return[a,-d,c,-b]}, batasK=()=>pas(kotakP('semua')).k;
-const jari=v=>v>0?Math.max(3.5,Math.sqrt(v/mx)*Math.min(30,W/22)):0;
-function letak(){if(!svg||!W)return;const mn=batasK()*.9;if(V.k<mn)V.k=mn;const e=[94,-7,142,12];V.x=Math.min(W*.6-e[0]*V.k,Math.max(W*.4-e[2]*V.k,V.x));V.y=Math.min(H*.6-e[1]*V.k,Math.max(H*.4-e[3]*V.k,V.y));darat.setAttribute('transform',`translate(${V.x.toFixed(2)} ${V.y.toFixed(2)}) scale(${V.k.toFixed(4)})`);
-  const T=[],L=[];let s='';for(const o of isi){const x=o.p.x*V.k+V.x,y=o.p.y*V.k+V.y,r=jari(o.v);if(x<-r||y<-r||x>W+r||y>H+r)continue;s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" class="${o.k===pilihan?'plh':''}" data-a="pt-pilih" data-k="${esc(o.k)}" data-tip="${esc(o.tip)}" tabindex="0" role="button" aria-label="${esc(o.tip.replace(/\n/g,', '))}"/>`;
-    if(T.length<(W<560?5:12)||o.k===pilihan){const n=o.n.replace(/^Kabupaten /,'Kab. '),l=n.length*6.3,t=[x-l/2,y+r+2,x+l/2,y+r+16];if(t[0]>2&&t[2]<W-2&&t[3]<H-2&&!L.some(q=>q[0]<t[2]&&q[2]>t[0]&&q[1]<t[3]&&q[3]>t[1])){L.push(t);T.push(`<text x="${x.toFixed(1)}" y="${(y+r+13).toFixed(1)}">${esc(n)}</text>`)}}}
-  let pv='';for(const[n,b]of D.prov){const l=n.length*6.6;if((b[2]-b[0])*V.k<l*1.05)continue;const x=(b[0]+b[2])/2*V.k+V.x,y=(b[1]+b[3])/2*V.k+V.y,t=[x-l/2,y-9,x+l/2,y+5];if(t[0]<50||t[2]>W-2||t[1]<2||t[3]>H-2||L.some(q=>q[0]<t[2]&&q[2]>t[0]&&q[1]<t[3]&&q[3]>t[1]))continue;L.push(t);pv+=`<text class="pv" x="${x.toFixed(1)}" y="${(y+3).toFixed(1)}">${esc(n)}</text>`}
-  bulat.innerHTML=pv+s+T.join('')}
-function ukur(){const w=bingkai.clientWidth,h=bingkai.clientHeight;if(!w||!h||w===W&&h===H)return;const t=V&&W?[(W/2-V.x)/V.k,(H/2-V.y)/V.k,V.k/batasK()]:null;W=w;H=h;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);if(t){const k=t[2]*batasK();V={k,x:W/2-t[0]*k,y:H/2-t[1]*k}}else V=pas(kotakP(pulau));letak()}
-new ResizeObserver(()=>D&&svg&&ukur()).observe(bingkai);
-let gerak=0;const menuju=(t)=>{cancelAnimationFrame(gerak);if(!V||matchMedia('(prefers-reduced-motion:reduce)').matches){V=t;letak();return}const a={...V},m=performance.now(),px=v=>[(W/2-v.x)/v.k,(H/2-v.y)/v.k],p=px(a),q=px(t),jln=n=>{const s=Math.min(1,(n-m)/420),u=1-(1-s)**3,k=a.k*(t.k/a.k)**u,x=p[0]+(q[0]-p[0])*u,y=p[1]+(q[1]-p[1])*u;V={k,x:W/2-x*k,y:H/2-y*k};letak();if(s<1)gerak=requestAnimationFrame(jln)};gerak=requestAnimationFrame(jln)};
-const zum=(f,x=W/2,y=H/2,halus)=>{const mn=batasK()*.9,k=Math.min(mn*60,Math.max(mn,V.k*f)),t={k,x:x-(x-V.x)*k/V.k,y:y-(y-V.y)*k/V.k};halus?menuju(t):(V=t,letak())};
-aksi['pt-zum']=b=>zum(b.dataset.k==='+'?1.8:1/1.8,W/2,H/2,true);
-const layar=p=>{penuh=p;bingkai.classList.toggle('penuh',p);const b=bingkai.querySelector('[data-k=p]');if(b){b.title=p?'Tutup layar penuh':'Layar penuh';b.setAttribute('aria-label',b.title)}document.documentElement.classList.toggle('ptf',p);if(!p)render()};aksi['pt-penuh']=()=>layar(!penuh);addEventListener('keydown',e=>{if(e.key==='Escape'&&penuh)layar(false)});addEventListener('hashchange',()=>penuh&&layar(false));
-aksi['pt-pulau']=b=>{pulau=b.dataset.k;pilihan='';if(W)menuju(pas(kotakP(pulau)));render()};
-aksi['pt-pilih']=b=>{if(seret>6)return;pilihan=pilihan===b.dataset.k?'':b.dataset.k;const o=isi.find(o=>o.k===pilihan);if(o&&!b.closest('.peta')&&W)menuju(pas(o.p.b,5));letak();render()};
-bingkai.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('circle')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
-// geser dan cubit. Di HP, peta kecil membiarkan halaman tetap bisa digulung; geser bebas ada di layar penuh
-const P=new Map();let seret=0;const jeda2=()=>{const[a,b]=[...P.values()];return[Math.hypot(a.x-b.x,a.y-b.y),(a.x+b.x)/2,(a.y+b.y)/2]};
-bingkai.addEventListener('pointerdown',e=>{if(e.target.closest('.ptz')||e.pointerType==='touch'&&!penuh)return seret=0;cancelAnimationFrame(gerak);seret=P.size?99:0;P.set(e.pointerId,{x:e.offsetX,y:e.offsetY,cx:e.clientX,cy:e.clientY})});
-addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p||!V)return;const r=bingkai.getBoundingClientRect(),lama=P.size===2?jeda2():null,dx=e.clientX-p.cx,dy=e.clientY-p.cy;p.cx=e.clientX;p.cy=e.clientY;p.x=e.clientX-r.left;p.y=e.clientY-r.top;seret+=Math.abs(dx)+Math.abs(dy);if(lama){const b=jeda2();zum(b[0]/(lama[0]||1),b[1],b[2])}else if(P.size===1&&seret>3){V.x+=dx;V.y+=dy;letak()}});
-for(const n of['pointerup','pointercancel'])addEventListener(n,e=>P.delete(e.pointerId));
-bingkai.addEventListener('wheel',e=>{if(!penuh&&!e.ctrlKey)return;e.preventDefault();const r=bingkai.getBoundingClientRect();zum(Math.exp(-e.deltaY*.0022),e.clientX-r.left,e.clientY-r.top)},{passive:false});
-bingkai.addEventListener('dblclick',e=>{if(e.target.closest('.ptz'))return;const r=bingkai.getBoundingClientRect();zum(2,e.clientX-r.left,e.clientY-r.top,true)});
-// l: [{k,n,v,tip}], sudah urut dari yang terbesar. prov: peta diarahkan ke provinsi itu
-function tampil(l,o){if(!D){if(!muat&&!galat)setTimeout(ambil);return galat?`<p class="kosong">${galat} ${btn('pt-ulang','Coba lagi','l')}</p>`:'<p class="kosong" role="status">Memuat peta…</p>'}
-  isi=l.map(x=>({...x,p:D.K.get(x.n)})).filter(x=>x.p&&x.v>0);mx=Math.max(1,...isi.map(x=>x.v));if(!isi.some(x=>x.k===pilihan))pilihan='';const p=isi.find(x=>x.k===pilihan),bd=o.prov||'';
-  queueMicrotask(()=>{const w=$('peta-w');if(!w)return;if(!svg)bangun();const ada=new Map(isi.map(x=>[x.n,x.v]));darat.querySelectorAll('[data-n]').forEach(x=>{const v=ada.get(x.dataset.n);x.setAttribute('class',(v?'ada':'')+(p&&p.n===x.dataset.n?' plh':''));v?x.style.setProperty('--k',Math.round(14+Math.sqrt(v/mx)*46)+'%'):x.removeAttribute('style')});w.replaceChildren(bingkai);
-    bingkai.lastChild.innerHTML=isi.length?`<span>Penjualan bersih</span>${[mx,mx/6].map(v=>`<i style="width:${jari(v)*2}px;height:${jari(v)*2}px"></i><b>${o.singkat(v)}</b>`).join('')}`:'';ukur();if(bd!==bidik){bidik=bd;if(W)menuju(pas(bd&&D.prov.get(bd)||kotakP(pulau='semua'),bd?.25:.06))}else letak()});
-  return `<div class="chips ptp" role="group" aria-label="Pilih pulau">${Object.entries(PULAU).map(([k,[n]])=>`<button type="button" data-a="pt-pulau" data-k="${k}" aria-pressed="${pulau===k&&!bd}">${n}</button>`).join('')}</div><div class="ptg2"><div id="peta-w"></div><div class="pts">${p?o.rinci(p):`<h3>Terbesar</h3><ol>${isi.slice(0,8).map(x=>`<li><button type="button" data-a="pt-pilih" data-k="${esc(x.k)}"><span>${esc(x.n)}<small>${esc(x.p.w)}</small></span><b>${o.singkat(x.v)}</b></button></li>`).join('')||'<li class="mut">Belum ada penjualan yang kotanya diketahui.</li>'}</ol>`}</div></div>`}
-aksi['pt-ulang']=()=>{galat='';render()};aksi['pt-tutup']=()=>{pilihan='';render()};
-ERP.peta={tampil,jumlah:()=>isi.length};
+const WARNA=['#d96b62','#5e7fa3','#2e9e4e','#8b5cf6','#e67e22','#0ea5e9','#c0392b','#8a6000'];
+let K=null,muat=false,galat='',L_=null,peta=null,lapis=null,isi=[],cap='',pulau='semua',bidik='',penuh=false,dasar=false,prov=null;
+const bingkai=document.createElement('div');bingkai.className='lpt';bingkai.innerHTML='<div class="lpi"></div><button type="button" class="lpp" data-a="pt-penuh" title="Layar penuh" aria-label="Layar penuh">⛶</button>';
+const pasang=(t,o)=>new Promise((ok,g)=>{const e=Object.assign(document.createElement(t),o);e.onload=ok;e.onerror=g;document.head.append(e)});
+async function ambil(){if(muat)return;muat=true;galat='';try{const[r]=await Promise.all([K?null:fetch(ALAMAT+'peta/kota.json'),globalThis.L?null:pasang('script',{src:ALAMAT+'peta/leaflet.js'}),document.getElementById('lft')?null:pasang('link',{rel:'stylesheet',href:ALAMAT+'peta/leaflet.css',id:'lft'})]);if(r){if(!r.ok)throw 0;K=await r.json()}L_=globalThis.L}catch{galat='Peta gagal dimuat. Periksa koneksi.'}finally{muat=false;render()}}
+// cadangan kalau server gambar peta tidak terjangkau
+async function gambarDasar(){if(dasar||!peta)return;dasar=true;try{const d=await(await fetch(ALAMAT+'peta.json')).json(),A=d.a.map(a=>{let x=0,y=0;return a.map(p=>[(y+=p[1])*d.s[1]+d.t[1],(x+=p[0])*d.s[0]+d.t[0]])}),kanvas=L_.canvas({padding:.4,pane:'dasar'});
+    for(const[,,,P]of d.k)for(const g of P)L_.polygon(g.map(c=>c.flatMap(i=>i<0?A[~i].slice().reverse():A[i])),{renderer:kanvas,color:'#b9c1b4',weight:.7,fillColor:'#f3f0e6',fillOpacity:1,interactive:false,pane:'dasar'}).addTo(peta)}catch{dasar=false}}
+const batas=p=>{const[,a,b,c,d]=PULAU[p];return[[b,a],[d,c]]};
+function bangun(){const HP=matchMedia('(pointer:coarse)').matches;peta=L_.map(bingkai.firstChild,{preferCanvas:true,scrollWheelZoom:false,dragging:!HP,zoomSnap:.25,minZoom:3,maxBounds:[[-25,80],[22,156]],worldCopyJump:false});peta.createPane('dasar').style.zIndex=150;peta.attributionControl.setPrefix('');
+  let gagal=0,masuk=0;L_.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).on('tileload',()=>masuk++).on('tileerror',()=>{if(++gagal>2&&!masuk)gambarDasar()}).addTo(peta);
+  lapis=L_.layerGroup().addTo(peta);
+  // roda mouse memperbesar peta setelah petanya diklik, supaya menggulung halaman tidak tersangkut
+  peta.on('click focus',()=>peta.scrollWheelZoom.enable());bingkai.addEventListener('pointerleave',()=>{if(!penuh)peta.scrollWheelZoom.disable()});
+  new ResizeObserver(()=>peta.invalidateSize({animate:false})).observe(bingkai)}
+function gambar(){const c=JSON.stringify(isi.map(o=>[o.k,Math.round(o.v)]));if(c===cap&&lapis.getLayers().length)return;cap=c;lapis.clearLayers();const mx=Math.max(1,...isi.map(o=>o.v));
+  isi.forEach((o,i)=>{const w=WARNA[i%WARNA.length];L_.circleMarker(o.p,{radius:Math.max(5,Math.round(Math.sqrt(o.v/mx)*24)),color:w,weight:2,fillColor:w,fillOpacity:.55}).bindTooltip(o.tip,{sticky:true}).on('click',()=>ERP.analisa.kota(o.k,o.n)).addTo(lapis)})}
+const menuju=(b,halus)=>{peta.invalidateSize({animate:false});halus&&!matchMedia('(prefers-reduced-motion:reduce)').matches?peta.flyToBounds(b,{duration:.8}):peta.fitBounds(b)};
+const layar=p=>{penuh=p;bingkai.classList.toggle('penuh',p);const b=bingkai.lastChild;b.textContent=p?'✕':'⛶';b.title=p?'Tutup layar penuh':'Layar penuh';b.setAttribute('aria-label',b.title);document.documentElement.classList.toggle('ptf',p);if(peta){peta.scrollWheelZoom[p?'enable':'disable']();if(matchMedia('(pointer:coarse)').matches)peta.dragging[p?'enable':'disable']();for(const t of[60,200,400])setTimeout(()=>peta.invalidateSize(),t)}};
+aksi['pt-penuh']=()=>layar(!penuh);addEventListener('keydown',e=>{if(e.key==='Escape'&&penuh&&!$('dlg').open)layar(false)});addEventListener('hashchange',()=>penuh&&layar(false));
+aksi['pt-pulau']=b=>{pulau=b.dataset.k;if(peta)menuju(batas(pulau),true);render()};
+// l: [{k,n,v,tip}] sudah urut dari yang terbesar. prov: peta diarahkan ke kota-kota di provinsi itu
+function tampil(l,o){if(!K||!L_){if(!muat&&!galat)setTimeout(ambil);return galat?`<p class="kosong">${galat} ${btn('pt-ulang','Coba lagi','l')}</p>`:'<p class="kosong" role="status">Memuat peta…</p>'}
+  isi=l.map(x=>({...x,p:K[x.n]})).filter(x=>x.p&&x.v>0);const bd=o.prov||'';
+  queueMicrotask(()=>{const w=$('peta-w');if(!w)return;w.replaceChildren(bingkai);const baru=!peta;if(baru)bangun();if(baru||bd!==bidik){bidik=bd;if(!bd)pulau='semua';const q=bd?isi.map(x=>x.p):[];menuju(q.length?L_.latLngBounds(q).pad(.25):batas(pulau),!baru)}gambar()});
+  return `<div class="chips ptp" role="group" aria-label="Pilih pulau">${Object.entries(PULAU).map(([k,[n]])=>`<button type="button" data-a="pt-pulau" data-k="${k}" aria-pressed="${pulau===k&&!bd}">${n}</button>`).join('')}</div><div id="peta-w"></div>`}
+aksi['pt-ulang']=()=>{galat='';render()};
+ERP.peta={tampil,titik:n=>{const p=peta?.latLngToContainerPoint(K[n]),r=bingkai.getBoundingClientRect();return p&&[p.x+r.x,p.y+r.y]},kecil:()=>penuh&&layar(false),ada:l=>K?l.filter(n=>K[n]).length:null};
 }

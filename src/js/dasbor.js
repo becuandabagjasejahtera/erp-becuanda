@@ -43,7 +43,7 @@ const adeganGudang=(K,l,awal,rak)=>{let s=awal;return ERP.adegan('gudang',{kunci
 const pesanan=l=>l.reduce((a,x)=>a+x.banyak,0)+new Set(l.filter(x=>x.order&&!x.order.startsWith(PSR)).map(x=>x.order)).size;
 ERP.dasbor={grafik,bagian,kosong,singkat,perKolom,P,di};
 const SJ=['keluar','retur','so','masuk','rekap'];
-halaman['dash-jual']={judul:'Dashboard Penjualan',input(t){ERP.analisa.input(t)},get gagal(){return gagal(SJ)},siap:siap(SJ),tampil(){const T=jualan(),TG=T.map(x=>x.tanggal),l=di(T),K=R.kolom(ui,TG),m=di(T,sebelum()),net=x=>x.net,a=jml(l,net),b=jml(m,net),la=jml(l,x=>x.net-x.hpp),lb=jml(m,x=>x.net-x.hpp),p=pesanan(l.filter(x=>x.qty>0)),pb=pesanan(m.filter(x=>x.qty>0)),rt=jml(l,x=>x.retur||0),tg=halaman.so.tunggu();
+halaman['dash-jual']={judul:'Dashboard Penjualan',segar:()=>ERP.analisa.segar(),input(t){ERP.analisa.input(t)},get gagal(){return gagal(SJ)},siap:siap(SJ),tampil(){const T=jualan(),TG=T.map(x=>x.tanggal),l=di(T),K=R.kolom(ui,TG),m=di(T,sebelum()),net=x=>x.net,a=jml(l,net),b=jml(m,net),la=jml(l,x=>x.net-x.hpp),lb=jml(m,x=>x.net-x.hpp),p=pesanan(l.filter(x=>x.qty>0)),pb=pesanan(m.filter(x=>x.qty>0)),rt=jml(l,x=>x.retur||0),tg=halaman.so.tunggu();
     const atas=pilih();if(!T.length)ket='Belum ada penjualan. Angka dan grafik di bawah terisi setelah barangnya keluar, dari Barang Keluar (Terjual), Scan resi, atau POS.';
     const q=new Map();for(const x of l){const o=q.get(x.kode)||{kode:x.kode,nama:x.nama,q:0,u:x.satuan,n:0,h:0};o.q=b3(o.q+x.qty);o.n+=x.net;o.h+=x.hpp;q.set(x.kode,o)}const pr=[...q.values()].filter(o=>o.n>0||o.q>0).sort((x,y)=>y.n-x.n),gmb=adeganJual(K,l),tab=ERP.analisa.tab();
     if(ERP.analisa.aktif())return `${gmb}${tab}${atas}${kosongi()}${ERP.analisa.tampil(T,ui,K)}`;
