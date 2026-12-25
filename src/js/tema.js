@@ -26,7 +26,7 @@ const M={
   siapkan:()=>p('M7 4h18v25H7z','#fff')+p('M12 2h8v5h-8z','#f2b632')+garis('M15 12h7M15 17h7M15 22h7')+garis('M9.5 12l1.2 1.3 2-2.6M9.5 17l1.2 1.3 2-2.6','#1f9d63'),packing:()=>dus(4,9,22)+garis('M9 20v5M12 20v5M14 20v5M18 20v5M20 20v5M23 20v5'),
   masuk:()=>dus(4,9,22)+a(1,p('M20 2h5v7h4l-6.5 7L16 9h4z','#1f9d63')),keluar:()=>dus(4,9,22)+a(1,p('M20 16h5V9h4l-6.5-7L16 9h4z','#e76624')),'keluar-produksi':()=>B('Benang'),
   retur:()=>dus(8,8,21)+p('M3 13C4 5 13 2 19 6','none','stroke="#c4202c" stroke-width="3.2"')+p('M0 10l3.5 5.5L8 11z','#c4202c','stroke="#c4202c" stroke-width="1"'),stok:()=>M['dash-gudang'](),
-  'uang-muka':()=>kertas(3,3,17,23)+garis('M7 8h9M7 12.5h9M7 17h5')+a(1,uang(12,17))+koin(25,12,5),
+  settle:()=>B('Hp')+koin(23,21,6),'uang-muka':()=>kertas(3,3,17,23)+garis('M7 8h9M7 12.5h9M7 17h5')+a(1,uang(12,17))+koin(25,12,5),
   kas:()=>uang(8,6)+uang(4,12)+koin(23,23,6),jurnal:()=>p('M16 8C12 5 7 5 3 6v19c4-1 9-1 13 2 4-3 9-3 13-2V6c-4-1-9-1-13 2z','#fff')+p('M16 8v19')+garis('M6.5 11h6M6.5 15h6','#257de0')+garis('M19.5 11h6M19.5 15h6','#e76624'),
   manual:()=>kertas(4,5,18,23)+garis('M8 11h9M8 15.5h7')+p('M14 23.5l1.5-5L25 6l4.5 3.5-9.5 12.5z','#f2b632'),'laba-rugi':()=>r(4,18,5,9,'#8fbdf0',1)+r(12,13,5,14,'#257de0',1)+r(20,16,5,11,'#8fbdf0',1)+panah('M4 12l8-6 6 4 9-7','#1f9d63')+p('M2.5 28h27'),
   'arus-kas':()=>panah('M4 11h20M19 5.5l5.5 5.5-5.5 5.5','#1f9d63')+panah('M28 22H8M13 16.5 7.5 22l5.5 5.5','#e76624'),
