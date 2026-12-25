@@ -19,7 +19,7 @@ const barisKeluar=(l,tuju)=>l.flatMap(b=>[...(b.jb?[[PIUTANG,b.jb-b.jd+b.jp,0],[
 // ========== Barang Keluar ==========
 const DK='gudang/keluar', JENIS={Terjual:{id:'keluar',judul:'Barang Keluar (Terjual)',tujuan:'Customer',akun:'ak',kosong:'Pilih customer atau marketplace, lalu kode ordernya. Banyak pesanan marketplace sekaligus bisa dicatat dari Penjualan, Marketplace.'},Produksi:{id:'keluar-produksi',judul:'Barang Keluar (Produksi)',tujuan:'Proses',akun:'akp',kosong:'Catat bahan yang diambil untuk produksi.'}};
 let AK=null; const daftarK=ERP.ingat(()=>AK?susun(AK,DK,'keluar').concat(ERP.rekap.keluar()):[]), cariK=n=>daftarK().find(x=>x.nomor===n), kunciK=n=>'x'+n;
-const tulisK=(x,ok,undo)=>simpan(DK,{keluar:{[kunciK(x.nomor)]:x}},ok,undo);
+const tulisK=(x,ok,undo)=>{if(x.jenis!=='Produksi')setTimeout(()=>ERP.alur?.basi(),6000);return simpan(DK,{keluar:{[kunciK(x.nomor)]:x}},ok,undo)};   // tahap di kode penyiapan ikut berubah di server
 // jumlah dan nilai yang sudah kembali dari satu nomor keluar
 const kembali=n=>{const m=new Map();for(const x of returAktif())if(x.asal===n)for(const b of x.barang){const k=b.por+'|'+b.kode,o=m.get(k)||{qty:0,nilai:0,rj:0,rp:0};o.qty=b3(o.qty+b.qty);o.nilai+=b.nilai;o.rj+=b.rj||0;o.rp+=b.rp||0;m.set(k,o)}return m};
 const pasar=x=>x.jenis==='Terjual'&&!/^SO\d{16}$/.test(x.order);
