@@ -1988,6 +1988,8 @@
 "Saldo awal (Rp)": "Opening balance (Rp)",
 "Saldo awal belum menjadi jurnal, karena akun lawannya belum ditentukan.": "The opening balance is not a journal yet because its counter account is not set.",
 "Saldo awal di COA": "Opening balance in the COA",
+"Retur dari pesanan yang barang keluarnya tidak tercatat": "Returns from orders with no recorded goods out",
+"Jurnal manual ikut jadi tagihan kalau Catatan di baris ¤ dagangnya diisi nama ¤.": "Manual journals become bills when the Note on the trade ¤ line is the name of the ¤.",
 "Saldo awal di COA belum punya rincian per ¤, jadi tidak ikut di daftar umur.": "The opening balance in the COA has no details per ¤, so it is not in the aging list.",
 "Saldo awal di mutasi ¤, sedangkan saldo di buku sebelum ¤ ¤. Selisih ¤.": "The statement's opening balance is ¤, while the book balance before ¤ is ¤. Difference ¤.",
 "Saldo awal kas": "Opening cash balance",
