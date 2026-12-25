@@ -472,6 +472,7 @@ label.tgz{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14p
 @media(min-width:641px){.altb td.alj{text-align:center}}
 .altn.biru{background:#3f7fe0}.kmsl{display:block;font-size:13px;line-height:1.35}.altb td .l{min-height:0;padding:2px 6px 2px 0;font-size:13px}.altb td button:not(.l):not(.nmb){min-height:32px;padding:3px 11px;font-size:13px}#km-kl{margin-right:auto;display:flex;gap:8px;flex-wrap:wrap}
 .altb td .pill+.l{margin-left:8px}
+.lpt{border:0;background:none;font:inherit;color:inherit;min-height:30px;padding:2px 8px 2px 2px;margin-left:-4px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;text-align:left}.lpt:hover{background:light-dark(#e1e8ff,#212f63)}.lpt svg{width:15px;height:15px;margin:0;flex:none;transition:transform .15s}.lpt[aria-expanded=true] svg{transform:rotate(90deg)}
 </style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="kasir/manifest.json">
@@ -2847,6 +2848,7 @@ const daftarAkun=B=>{const m=new Map(halaman.coa.akunSub().filter(a=>a.nama).map
 const namaAkun=(a,asal)=>`<button type="button" class="nmb" data-a="lk-jurnal" data-k="${esc(a.kode)}" data-u="${asal}" title="Lihat jurnalnya">${esc(a.nama)}</button>`;
 
 const ul={...tahunIni(),nol:true,persen:false};
+const tutup=new Set((()=>{try{return JSON.parse(localStorage.getItem('erp-lr-tutup'))||[]}catch{return[]}})());
 const BAGIAN=[['4.1','PENDAPATAN','Jumlah Pendapatan'],['5.1','HPP','Jumlah HPP'],['5.2','MARKETING','Jumlah Biaya Marketing'],['5.3','OPERASIONAL','Jumlah Biaya Operasional'],['5.4','ADMINISTRASI & UMUM','Jumlah Administrasi & Umum'],['4.2','PENDAPATAN LAIN','Jumlah Pendapatan Lain'],['5.5','BIAYA LAIN','Jumlah Biaya Lain-Lain']];
 const bagianLr=k=>BAGIAN.find(([p])=>k===p||k.startsWith(p+'-'))?.[0]||(k[0]==='4'?'4.2':'5.5');
 function labaRugi(u){const B=barisJ().filter(b=>/^[45]/.test(b.k)),K=R.kolom(u,tglData(),true),p=K[0].k.length,ix=new Map(K.map((k,i)=>[k.k,i])),V=new Map(),nol=()=>K.map(()=>0);
@@ -2854,14 +2856,15 @@ function labaRugi(u){const B=barisJ().filter(b=>/^[45]/.test(b.k)),K=R.kolom(u,t
   const A=daftarAkun(B).filter(a=>/^[45]/.test(a.kode)),G=BAGIAN.map(([k,n,j])=>{const l=A.filter(a=>bagianLr(a.kode)===k).map(a=>({a,v:V.get(a.kode)||nol()}));return{k,n,j,l,v:l.reduce((s,x)=>jumlah(s,x.v),nol())}}),g=k=>G.find(x=>x.k===k).v;
   const kotor=jumlah(g('4.1'),g('5.1')),opex=jumlah(jumlah(g('5.2'),g('5.3')),g('5.4')),operasi=jumlah(kotor,opex),bersih=jumlah(operasi,jumlah(g('4.2'),g('5.5'))),bruto=G[0].l.filter(x=>!x.a.kode.startsWith('4.1-2')).reduce((s,x)=>jumlah(s,x.v),nol());return{K,G,g,kotor,opex,operasi,bersih,bruto}}
 function barisLr(u){const L=labaRugi(u),o=[],{g,G}=L,ada=v=>v.some(Boolean),pend=g('4.1');
-  for(const x of G){o.push({t:x.n,c:'hd'});for(const b of x.l)if(u.nol||ada(b.v))o.push({t:b.a.nama,a:b.a,v:b.v});o.push({t:x.j,v:x.v,c:'tot'})}
+  for(const x of G){o.push({t:x.n,c:'hd',g:x.k,jml:x.v});for(const b of x.l)if(u.nol||ada(b.v))o.push({t:b.a.nama,a:b.a,v:b.v,di:x.k});o.push({t:x.j,v:x.v,c:'tot',di:x.k})}
   o.push({t:'RINGKASAN',c:'hd'});for(const[t,v,c]of[['Pendapatan',pend],['HPP',g('5.1')],['LABA KOTOR',L.kotor,'tot'],['Marketing',g('5.2')],['Operasional',g('5.3')],['Adum',g('5.4')],['LABA OPERASI',L.operasi,'tot'],['Pendapatan lain',g('4.2')],['Biaya lain',g('5.5')],['LABA BERSIH',L.bersih,'tot akh']])o.push({t,v,c});
   o.push({t:'RASIO TERHADAP PENDAPATAN',c:'hd'});for(const[t,v,s]of[['Laba kotor (GP)',L.kotor,1],['HPP',g('5.1'),-1],['Biaya marketing, operasional, dan adum (OPEX)',L.opex,-1],['Laba operasi (OM)',L.operasi,1],['Laba bersih (NPM)',L.bersih,1]])o.push({t,rasio:v.map((x,i)=>P(s*x,pend[i])),rt:P(s*total(v),total(pend))});return{...L,o}}
 halaman['laba-rugi']={judul:'Laba Rugi',get gagal(){return gagal(SJ)},siap:siap(SJ),tampil(){const L=barisLr(ul),{K,o,bruto}=L,TB=total(bruto),kn=kini(),bh=total(L.bersih),pd=total(L.g('4.1')),kp=(n,v,k='')=>`<div><span>${n}</span><p class="angka ${v<0?'neg':''}">${rp(v)}</p><small>${k||'&nbsp;'}</small></div>`,x=v=>v?kurung(v):'–';hasil.lr={K,o,u:ul,judul:'Laba Rugi'};
+    const lipat=b=>`<button type="button" class="lpt" id="lr-${b.g.replace('.','-')}" data-a="lk-lipat" data-k="${b.g}" aria-expanded="${!tutup.has(b.g)}" title="${tutup.has(b.g)?'Tampilkan':'Sembunyikan'} sub akun">${ik('panah')}<span>${b.t}</span></button>`, tampak=o.filter(b=>!tutup.has(b.di)).map(b=>b.g&&tutup.has(b.g)?{...b,v:b.jml,c:'tot'}:b);
     const sel=(v,i)=>K[i].a>kn?'<td class="r">–</td>':`<td class="r">${x(v)}${ul.persen&&v?`<small class="mut str">${P(v,bruto[i])}</small>`:''}</td>`;
     return `<div class="kpi tiga">${kp('Pendapatan',pd)}${kp('Laba kotor',total(L.kotor),pd?P(total(L.kotor),pd)+' dari pendapatan':'')}${kp('Laba operasi',total(L.operasi),pd?P(total(L.operasi),pd)+' dari pendapatan':'')}${kp('Laba bersih',bh,pd?P(bh,pd)+' dari pendapatan':'')}</div>
-    ${alat('lr',ul,`<label class="f c"><input type="checkbox" id="lk-lr-persen" ${ul.persen?'checked':''}>Tampilkan persen</label>`)}
-    <section><div class="kpala"><h2>Laba rugi, ${R.nama(ul)} ${bh?pill(bh>0?'LABA':'RUGI',bh>0?'hijau':'merah'):''}</h2><span class="mut">Dalam rupiah. Angka dalam kurung mengurangi laba</span></div><div class="scroll"><table class="bkl arus lapk">${kepalaT(K,`<th class="r">Total</th><th class="r">% penjualan</th>`)}<tbody>${o.map(b=>b.rasio?`<tr><td>${b.t}</td>${b.rasio.map((r,i)=>`<td class="r">${K[i].a>kn?'–':r}</td>`).join('')}<td class="r"><b>${b.rt}</b></td><td></td></tr>`:!b.v?`<tr class="hd"><td colspan="${K.length+3}">${b.t}</td></tr>`:`<tr class="${b.c||''}"><td>${b.a?namaAkun(b.a,'lr'):b.t}</td>${b.v.map(sel).join('')}<td class="r"><b>${x(total(b.v))}</b></td><td class="r">${total(b.v)?P(total(b.v),TB):'–'}</td></tr>`).join('')}</tbody></table></div>
+    ${alat('lr',ul,`<label class="f c"><input type="checkbox" id="lk-lr-persen" ${ul.persen?'checked':''}>Tampilkan persen</label>${btn('lk-lipat',tutup.size?'Tampilkan semua sub akun':'Sembunyikan semua sub akun')}`)}
+    <section><div class="kpala"><h2>Laba rugi, ${R.nama(ul)} ${bh?pill(bh>0?'LABA':'RUGI',bh>0?'hijau':'merah'):''}</h2><span class="mut">Dalam rupiah. Angka dalam kurung mengurangi laba</span></div><div class="scroll"><table class="bkl arus lapk">${kepalaT(K,`<th class="r">Total</th><th class="r">% penjualan</th>`)}<tbody>${tampak.map(b=>b.rasio?`<tr><td>${b.t}</td>${b.rasio.map((r,i)=>`<td class="r">${K[i].a>kn?'–':r}</td>`).join('')}<td class="r"><b>${b.rt}</b></td><td></td></tr>`:!b.v?`<tr class="hd"><td colspan="${K.length+3}">${b.g?lipat(b):b.t}</td></tr>`:`<tr class="${b.c||''}"><td>${b.g?lipat(b):b.a?namaAkun(b.a,'lr'):b.t}</td>${b.v.map(sel).join('')}<td class="r"><b>${x(total(b.v))}</b></td><td class="r">${total(b.v)?P(total(b.v),TB):'–'}</td></tr>`).join('')}</tbody></table></div>
     <p class="mut" style="margin-top:10px">Persen dihitung dari penjualan sebelum diskon dan retur, sama seperti di file 04. Klik nama akun untuk melihat jurnalnya. Biaya marketplace, iklan yang dipotong marketplace, dan penyusutan baru muncul setelah dicatat.</p></section>`},ganti};
 
 const ua={...tahunIni(),nol:false};
@@ -2894,6 +2897,7 @@ halaman.neraca={judul:'Neraca',get gagal(){return gagal(SJ)},siap:siap(SJ),tampi
 
 ERP.lapkeu={labaRugi,neraca,barisCf};
 function ganti(t){const m=/^lk-(lr|cf|nr)-(nol|persen)$/.exec(t.id);if(!m)return;({lr:ul,cf:ua,nr:un})[m[1]][m[2]]=t.checked;render()}
+aksi['lk-lipat']=b=>{const k=b.dataset.k;if(k)tutup.delete(k)||tutup.add(k);else if(tutup.size)tutup.clear();else BAGIAN.forEach(([k])=>tutup.add(k));try{localStorage.setItem('erp-lr-tutup',JSON.stringify([...tutup]))}catch{}render()};
 aksi['lk-jurnal']=b=>{const u=b.dataset.u==='lr'?ul:{a:'',z:un.z},a=halaman.coa.akunSub().find(a=>a.kode===b.dataset.k);if(st.izin&&!st.izin.has('jurnal'))return ERP.pesan('Akun ini tidak punya akses ke menu Jurnal.');halaman.jurnal.pilih(a?`${a.kode} | ${a.nama}`:b.dataset.k,u);location.hash='jurnal'};
 aksi['lk-csv']=b=>{const h=hasil[b.dataset.k],tot=b.dataset.k!=='nr';csv(`${h.judul.toLowerCase().replace(/ /g,'-')}-${R.berkas(h.u)}.csv`,[[`${h.judul}, ${R.nama(h.u)}`],['Kode','Keterangan',...h.K.map(k=>k.n),...(tot?['Total']:[])],...h.o.map(b=>[b.a?.kode||'',b.t,...(b.rasio?[...b.rasio,b.rt]:b.v?[...b.v.map(v=>v==null?'':ks(v)||0),...(tot?[ks(b.ujung!==undefined?b.ujung:total(b.v))||0]:[])]:[])])])};
 }

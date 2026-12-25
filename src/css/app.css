@@ -467,3 +467,4 @@ label.tgz{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14p
 @media(min-width:641px){.altb td.alj{text-align:center}}
 .altn.biru{background:#3f7fe0}.kmsl{display:block;font-size:13px;line-height:1.35}.altb td .l{min-height:0;padding:2px 6px 2px 0;font-size:13px}.altb td button:not(.l):not(.nmb){min-height:32px;padding:3px 11px;font-size:13px}#km-kl{margin-right:auto;display:flex;gap:8px;flex-wrap:wrap}
 .altb td .pill+.l{margin-left:8px}
+.lpt{border:0;background:none;font:inherit;color:inherit;min-height:30px;padding:2px 8px 2px 2px;margin-left:-4px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;text-align:left}.lpt:hover{background:light-dark(#e1e8ff,#212f63)}.lpt svg{width:15px;height:15px;margin:0;flex:none;transition:transform .15s}.lpt[aria-expanded=true] svg{transform:rotate(90deg)}
