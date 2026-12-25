@@ -1471,7 +1471,7 @@ function muatTungguPasar() { jaga_();
 /** isi.baris: [nomor, tanggal, channel, status, sku, variasi, nama, qty, retur, harga, bruto, diskon, user, kota, prov, metode, resi]. Semua baris satu pesanan harus datang bersama. */
 function simpanPasar(isi) { jaga_();
   return terkunci_(function () {
-    var masuk = JSON.parse(isi).baris || [], ss = fileLuar_('Sales Order'), sh = sheetMp_(ss), tz = ss.getSpreadsheetTimeZone(), peta = bacaPeta_(ss).p, W = JUDUL_MP.length, produk = {}, order = {}, urut = [], letak = {}, a = 0, z = 0, hari = {};
+    var kirim = JSON.parse(isi), masuk = kirim.baris || [], ss = fileLuar_('Sales Order'), sh = sheetMp_(ss), tz = ss.getSpreadsheetTimeZone(), peta = bacaPeta_(ss).p, W = JUDUL_MP.length, produk = {}, order = {}, urut = [], letak = {}, a = 0, z = 0, hari = {};
     if (!masuk.length || masuk.length > 6000) throw new Error('Jumlah baris import belum benar.');
     semuaProduk_().produk.forEach(function (p) { produk[rapatKode_(p.kode)] = p; });
     masuk.forEach(function (r) {
@@ -1486,11 +1486,14 @@ function simpanPasar(isi) { jaga_();
     (na ? sa.getRange(AWAL, 1, na, 1).getValues() : []).forEach(function (r) { var no = teks_(r[0]); if (order[no]) { delete order[no]; hasil.sama++; } }); // sudah ada di arsip
     urut = urut.filter(function (no) { return order[no]; });
     (n ? sh.getRange(AWAL, 1, n, 1).getValues() : []).forEach(function (r, i) { var no = teks_(r[0]); if (order[no]) { (letak[no] = letak[no] || []).push(i + 1); a = a || i + 1; z = i + 1; } });
+    if (kirim.buat && (hasil.sama || a)) throw new Error('Nomor pesanan ' + teks_(masuk[0][0]) + ' sudah ada.'); // dicatat sendiri, bukan import
+    if (kirim.ubah && !a) throw new Error('Pesanan ini sudah tidak bisa diubah. Muat ulang halaman.');
     var lama = a ? sh.getRange(AWAL + a - 1, 1, z - a + 1, W).getValues() : [], isiLama = function (b) { return lama[b - a].map(function (x, i) { return i === 1 ? tanggal_(x, tz) : ANGKA_MP.indexOf(i) < 0 ? teks_(x) : x === '' ? '' : Number(x) || 0; }); };
     urut.forEach(function (no) {
       var b = order[no], L = letak[no]; if (!L) { hasil.baru++; b.forEach(function (r) { tambah.push(r); }); return; }
       var S = L.map(isiLama); b.forEach(function (r) { r[20] = S[0][20]; }); // nomor keluarnya tetap
       if (URUT_MP.indexOf(b[0][3]) < URUT_MP.indexOf(S[0][3]) || JSON.stringify(S) === JSON.stringify(b)) { hasil.sama++; return; } // file yang lebih lama tidak memundurkan status
+      if (kirim.ubah && S[0][20]) throw new Error('Barang ' + no + ' sudah dicatat keluar di ' + S[0][20] + '. Batalkan ' + S[0][20] + ' dulu.');
       hasil.ubah++; if (b[0][3] === 'Batal') putus.push(no); b.forEach(function (r, i) { if (i < L.length) ganti[L[i]] = r; else tambah.push(r); }); L.slice(b.length).forEach(function (x) { ganti[x] = null; });
     });
     var sel = function (r) { return r.map(function (x, i) { return i === 1 ? hari[x] || (hari[x] = Utilities.parseDate(x, tz, 'yyyy-MM-dd')) : ANGKA_MP.indexOf(i) < 0 ? aman_(x) : x; }); }, g = Object.keys(ganti).map(Number).sort(function (x, y) { return x - y; });
@@ -1499,7 +1502,7 @@ function simpanPasar(isi) { jaga_();
     if (tambah.length) { siapkan_(sh, n + tambah.length); sh.getRange(AWAL + n, 1, tambah.length, W).setValues(tambah.map(sel)); }
     if (putus.length) alurBatal_(ss, putus);
     if (hasil.ubah) versiMp_(1); // pesanan baru belum punya nomor keluar, jadi ringkasannya tetap sama
-    if (hasil.baru + hasil.ubah) catat_('Pesanan Marketplace', ['Import ' + hasil.baru + ' pesanan baru, ' + hasil.ubah + ' diperbarui']);
+    if (hasil.baru + hasil.ubah) catat_('Pesanan Marketplace', [kirim.buat ? 'Tambah ' + urut[0] : kirim.ubah ? 'Ubah ' + urut[0] : 'Import ' + hasil.baru + ' pesanan baru, ' + hasil.ubah + ' diperbarui']);
     SpreadsheetApp.flush();
     return JSON.stringify(hasil);
   });
