@@ -465,3 +465,5 @@ label.tgz{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14p
 @media(max-width:640px){#al-kaki{flex-wrap:wrap}#al-kaki button{flex:1 1 44%}#al-kaki button.u{flex-basis:100%}}
 .dkal{border-top:1px solid var(--line);padding-top:12px}.dkal b{margin-right:4px}
 .altn{font-style:normal;font-size:12px;background:var(--merah);color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px}
+.alj input{width:66px;min-height:36px;padding:4px 6px;text-align:center}.alj small{display:block;color:var(--merah);font-weight:600;font-size:12px}
+@media(min-width:641px){.altb td.alj{text-align:center}}

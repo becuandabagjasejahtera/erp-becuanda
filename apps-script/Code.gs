@@ -1497,12 +1497,15 @@ function sheetAlur_(ss, buat) {
   var sh = ss.insertSheet(ALUR); sh.getRange(1, 1).setValue('Penyiapan Pesanan'); sh.getRange(2, 1).setValue('Diisi dari ERP: satu kali upload pesanan menjadi satu kode. Kolom Ada dicentang gudang. Jangan mengurutkan ulang barisnya.');
   sh.getRange(3, 1, 1, JUDUL_ALUR.length).setValues([JUDUL_ALUR]); sh.setFrozenRows(3); return sh;
 }
+// Kolom Ada: TRUE kalau jumlahnya lengkap, angka kalau baru sebagian, kosong kalau tidak ada. Di sini selalu berupa jumlah.
+function adaAlur_(x, qty) { var q = qty || 1, n = x === true || /^(true|ya|v)$/i.test(teks_(x)) ? q : Number(x) || 0; return Math.max(0, Math.min(q, n)); }
+function penuhAlur_(r) { return r[8] >= (r[7] || 1); }
 function bacaAlur_(sh) { // hanya baris terakhir yang dibaca, karena pesanan lama sudah selesai
   var n = sh ? Math.max(0, akhirKolom_(sh, 1) - AWAL + 1) : 0, dari = Math.max(0, n - MAKS_ALUR);
-  return { sh: sh, n: n, dari: dari, v: n ? sh.getRange(AWAL + dari, 1, n - dari, JUDUL_ALUR.length).getValues().map(function (r) { return r.map(function (x, i) { return i === 7 ? Number(x) || 0 : i === 8 ? x === true || /^(true|ya|v)$/i.test(teks_(x)) : teks_(x); }); }) : [] };
+  return { sh: sh, n: n, dari: dari, v: n ? sh.getRange(AWAL + dari, 1, n - dari, JUDUL_ALUR.length).getValues().map(function (r) { return r.map(function (x, i) { return i === 7 ? Number(x) || 0 : i === 8 ? adaAlur_(x, Number(r[7]) || 0) : teks_(x); }); }) : [] };
 }
 function tulisAlur_(A, a, z, jual) { // kolom Ada sampai Nomor Keluar untuk baris ke-a sampai ke-z
-  A.sh.getRange(AWAL + A.dari + a, 9, z - a + 1, 7).setValues(A.v.slice(a, z + 1).map(function (r) { return r.slice(8, 15).map(function (x, i) { return i ? aman_(x) : x ? true : ''; }); }));
+  A.sh.getRange(AWAL + A.dari + a, 9, z - a + 1, 7).setValues(A.v.slice(a, z + 1).map(function (r) { return r.slice(8, 15).map(function (x, i) { return i ? aman_(x) : penuhAlur_(r) ? true : x || ''; }); }));
   if (jual) A.sh.getRange(AWAL + A.dari + a, 18, z - a + 1, 2).setValues(A.v.slice(a, z + 1).map(function (r) { return [aman_(r[17]), aman_(r[18])]; }));
 }
 function ubahAlur_(ss, f) { // f(baris) mengubah satu baris lalu mengembalikan true
@@ -1526,14 +1529,16 @@ function muatAlur(kode) { jaga_();
     if (r[9] !== 'Batal') { o.qty += r[7]; if (o.jenis === 'so') so[r[2]] = r[0]; } if (r[17]) o.jual = r[17] + '|' + r[18]; if (r[10]) o.gudang = r[10] + '|' + r[11]; if (r[12]) o.packing = r[12] + '|' + r[13];
     if (!o.no[r[2]]) { o.no[r[2]] = 1; var c = r[3].split(' - ')[0]; o.ch[c] = (o.ch[c] || 0) + 1; o.tahap[r[9]] = (o.tahap[r[9]] || 0) + 1; }
   });
-  return JSON.stringify({ alur: l.map(function (o) { delete o.no; return o; }), so: so });
+  // barang yang kurang: di kode yang sudah pernah disetujui gudang, atau yang jumlahnya sudah diisi sebagian
+  var kurang = []; A.v.forEach(function (r) { if (r[9] === 'Gudang' && m[r[0]] && !penuhAlur_(r) && (m[r[0]].gudang || r[8])) kurang.push([r[0], r[2], r[5], r[6], r[7], r[8], r[4]]); });
+  return JSON.stringify({ kurang: kurang, alur: l.map(function (o) { delete o.no; return o; }), so: so });
 }
 function isiAlur_(A, kode) {
   var b = [], k = null; A.v.forEach(function (r, i) { if (r[0] !== kode) return; if (!k) k = { kode: kode, jenis: pasar_(r[2]) ? 'mp' : 'so', waktu: r[1], oleh: r[15], file: r[16], jual: r[17], jamJ: r[18] }; b.push(r.slice(2, 15)); });
   if (!k) throw new Error('Kode ' + kode + ' tidak ditemukan.'); k.baris = b; return k;
 }
 function punyaMenu_(l) { return !SESI_.menu || l.some(function (m) { return SESI_.menu.indexOf(m) >= 0; }); }
-/** aksi: buat {nomor, file} atau {dari, sampai, channel} atau {jenis: 'so', nomor}, serah {kode}, ceklis {kode, ubah: {urutan: 1 atau 0}, setuju}, terima {kode}, kembali {kode, nomor, baris}, batal {kode} */
+/** aksi: buat {nomor, file} atau {dari, sampai, channel} atau {jenis: 'so', nomor}, serah {kode}, ceklis {kode, ubah: {urutan: jumlah yang ada}, setuju}, terima {kode}, kembali {kode, nomor, baris}, batal {kode} */
 function simpanAlur(isi) { jaga_();
   return terkunci_(function () {
     var u = JSON.parse(isi), jual = ['marketplace', 'so'], izin = { buat: [u.jenis === 'so' ? 'so' : 'marketplace'], serah: jual, batal: jual, ceklis: ['siapkan'], terima: ['packing'], kembali: ['packing'] }[u.aksi], ss = fileLuar_('Sales Order'), jam = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'dd/MM/yyyy HH:mm'), oleh = SESI_.nama || SESI_.u;
@@ -1547,11 +1552,11 @@ function simpanAlur(isi) { jaga_();
       if (!Object.keys(jml).length) throw new Error(kode + ' sudah disetujui atau dibatalkan. Muat ulang halaman.');
       catat_(ALUR, [kode + ': penjualan menyetujui ' + Object.keys(jml).length + ' pesanan']);
     } else if (u.aksi === 'ceklis') {
-      Object.keys(u.ubah || {}).forEach(function (k) { var r = R[Number(k)]; if (!r) throw new Error('Isi kode ini sudah berubah. Buka lagi.'); if (r[9] === 'Gudang') r[8] = !!u.ubah[k]; });
+      Object.keys(u.ubah || {}).forEach(function (k) { var r = R[Number(k)]; if (!r) throw new Error('Isi kode ini sudah berubah. Buka lagi.'); if (r[9] === 'Gudang') r[8] = adaAlur_(u.ubah[k], r[7]); });
       if (u.setuju) {
-        R.forEach(function (r) { if (r[9] === 'Gudang') g[r[2]] = g[r[2]] !== false && r[8]; });
+        R.forEach(function (r) { if (r[9] === 'Gudang') g[r[2]] = g[r[2]] !== false && penuhAlur_(r); });
         R.forEach(function (r) { if (r[9] === 'Gudang' && g[r[2]]) { r[9] = 'Siap'; r[10] = oleh; r[11] = jam; r[12] = r[13] = ''; jml[r[2]] = 1; } });
-        if (!Object.keys(jml).length) throw new Error('Belum ada pesanan yang semua barangnya dicentang.');
+        if (!Object.keys(jml).length) throw new Error('Belum ada pesanan yang semua barangnya lengkap.');
         catat_(ALUR, [kode + ': gudang menyetujui ' + Object.keys(jml).length + ' pesanan']);
       }
     } else if (u.aksi === 'terima') {
@@ -1560,7 +1565,7 @@ function simpanAlur(isi) { jaga_();
       catat_(ALUR, [kode + ': packing menerima ' + Object.keys(jml).length + ' pesanan']);
     } else if (u.aksi === 'kembali') {
       var no = teks_(u.nomor), br = typeof u.baris === 'number' ? R[u.baris] : null; if (br && br[2] !== no) throw new Error('Isi kode ini sudah berubah. Buka lagi.'); // baris: barang yang bermasalah, hanya itu yang centangnya dilepas
-      R.forEach(function (r) { if (r[2] === no && (r[9] === 'Siap' || r[9] === 'Packing')) { r[9] = 'Gudang'; if (!br || r === br) r[8] = false; jml[no] = 1; } });
+      R.forEach(function (r) { if (r[2] === no && (r[9] === 'Siap' || r[9] === 'Packing')) { r[9] = 'Gudang'; if (!br || r === br) r[8] = 0; jml[no] = 1; } });
       if (!jml[no]) throw new Error('Pesanan ' + no + ' tidak bisa dikembalikan. Muat ulang halaman.'); catat_(ALUR, [kode + ': ' + no + ' dikembalikan ke gudang' + (br ? ', ' + br[6] : '')]);
     } else {
       R.forEach(function (r) { if (r[9] === 'Packing' || r[9] === 'Keluar') throw new Error(kode + ' sudah diproses packing, jadi tidak bisa dibatalkan.'); });
