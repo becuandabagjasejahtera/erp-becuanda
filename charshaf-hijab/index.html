@@ -464,6 +464,7 @@ label.tgz{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14p
 </style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="../kasir/ikon-192.png">
 <link rel="apple-touch-icon" href="../kasir/ikon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3673,10 +3674,16 @@ const simpanSesi=s=>{try{s?sessionStorage.setItem(SIMPAN,s):sessionStorage.remov
 
 let merekKini={};try{merekKini=JSON.parse(localStorage.getItem('erp-merek')||'{}')}catch{}
 const isiMerek=k=>{const m=merekKini;return m.logo?`<img class="lgp ${m.t?'tg':''}" src="${esc(m.logo)}" alt="${esc(m.nama||'Logo perusahaan')}">${k==='Kasir'?'<small>Kasir</small>':''}`:`<b>BECUANDA</b><small>${k}${m.nama?`, ${esc(m.nama)}`:''}</small>`};
-const pasangMerek=()=>{document.querySelector('.logo.merek').innerHTML=isiMerek('System');const g=document.querySelector('#gerbang .gbl');if(g)g.innerHTML=isiMerek(kasir?'Kasir':'System');document.title=merekKini.nama||'BECUANDA System'};
+const pasangMerek=()=>{document.querySelector('.logo.merek').innerHTML=isiMerek('System');const g=document.querySelector('#gerbang .gbl');if(g)g.innerHTML=isiMerek(kasir?'Kasir':'System');document.title=merekKini.nama||'BECUANDA System';pasangIkon()};
+ERP.ikonTab=async src=>{const g=new Image();g.src=src;await g.decode();const s=Math.min(1,400/Math.max(g.naturalWidth,g.naturalHeight)),w=Math.round(g.naturalWidth*s),h=Math.round(g.naturalHeight*s),c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});c.width=w;c.height=h;x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(g,0,0,w,h);const d=x.getImageData(0,0,w,h).data,isi=(i,j)=>{const n=(i*w+j)*4;return Math.min(d[n],d[n+1],d[n+2])<200};
+  const pas=k=>{let[a,b,p,q]=[k.p,k.q,k.a-1,k.b-1];for(let i=k.b;i<k.q;i++)for(let j=k.a;j<k.p;j++)if(isi(i,j)){a=Math.min(a,j);p=Math.max(p,j);b=Math.min(b,i);q=Math.max(q,i)}return p<a?null:{a,b,p:p+1,q:q+1}};
+  const potong=(k,tegak)=>{const[m,n]=tegak?[k.a,k.p]:[k.b,k.q],o=[];let z=-1;for(let i=m;i<=n;i++){let ada=false;if(i<n)for(let j=tegak?k.b:k.a;j<(tegak?k.q:k.p)&&!ada;j++)ada=tegak?isi(j,i):isi(i,j);if(ada&&z<0)z=i;if(!ada&&z>=0){o.push(pas(tegak?{...k,a:z,p:i}:{...k,b:z,q:i}));z=-1}}return o};
+  const L=k=>k.p-k.a,T=k=>k.q-k.b;let k=pas({a:0,b:0,p:w,q:h});if(!k)return'';const r=potong(k,false).sort((a,b)=>T(b)-T(a))[0];if(T(r)>=T(k)*.4&&L(r)<T(r)*1.7)k=r;else if(L(k)>T(k)*1.9){const f=potong(k,true).find(o=>T(o)>T(k)*.6);if(f&&L(f)<T(f)*1.7)k=f;else if(L(k)>T(k)*3){let u=0,m=1e9;for(let j=k.a+Math.round(T(k)*.6);j<k.a+T(k)*1.35;j++){let n=0;for(let i=k.b;i<k.q;i++)if(isi(i,j))n++;if(n<m){m=n;u=j}}k=pas({...k,p:u})||k}}   // hurufnya menempel: dipotong di celah yang paling tipis
+  const N=128,o=document.createElement('canvas'),y=o.getContext('2d');o.width=o.height=N;y.fillStyle='#fff';y.beginPath();y.roundRect(0,0,N,N,24);y.fill();const e=(N-(L(k)>T(k)*1.7?6:20))/Math.max(L(k),T(k)),lw=L(k)*e,lh=T(k)*e,f=1/s;y.imageSmoothingQuality='high';y.drawImage(g,k.a*f,k.b*f,L(k)*f,T(k)*f,(N-lw)/2,(N-lh)/2,lw,lh);return o.toDataURL('image/png')};
+const pasangIkon=()=>{for(const rel of['icon','apple-touch-icon']){const l=document.querySelector(`link[rel="${rel}"]`);if(l&&merekKini.ikon){l.href=merekKini.ikon;l.removeAttribute('sizes')}}};
 ERP.rapatLogo=async src=>{const g=new Image();g.src=src;await g.decode();const w=g.naturalWidth,h=g.naturalHeight,c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});c.width=w;c.height=h;x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(g,0,0);const d=x.getImageData(0,0,w,h).data;let a=w,b=h,p=-1,q=-1;for(let i=0,n=0;i<h;i++)for(let j=0;j<w;j++,n+=4)if(Math.min(d[n],d[n+1],d[n+2])<225){if(j<a)a=j;if(j>p)p=j;if(i<b)b=i;if(i>q)q=i}
   if(p<0)return{logo:src,lw:w,lh:h};a=Math.max(0,a-2);b=Math.max(0,b-2);const lw=Math.min(w,p+3)-a,lh=Math.min(h,q+3)-b;if(lw>w-6&&lh>h-6)return{logo:src,lw:w,lh:h};const o=document.createElement('canvas');o.width=lw;o.height=lh;o.getContext('2d').drawImage(c,a,b,lw,lh,0,0,lw,lh);return{logo:o.toDataURL('image/jpeg',.94),lw,lh}};
-ERP.merek=async x=>{let logo=/^data:image\/jpeg;base64,/.test(x.logo||'')?x.logo:'',t=false;if(logo)try{const r=await ERP.rapatLogo(logo);logo=r.logo;t=r.lw<r.lh*3}catch{}merekKini={nama:x.nama||'',logo,t};try{localStorage.setItem('erp-merek',JSON.stringify(merekKini))}catch{}pasangMerek()};
+ERP.merek=async x=>{let logo=/^data:image\/jpeg;base64,/.test(x.logo||'')?x.logo:'',t=false,ikon='';if(logo)try{const r=await ERP.rapatLogo(logo);logo=r.logo;t=r.lw<r.lh*3;ikon=await ERP.ikonTab(logo)}catch{}merekKini={nama:x.nama||'',logo,t,ikon};try{localStorage.setItem('erp-merek',JSON.stringify(merekKini))}catch{}pasangMerek()};
 const kasir=/[?&]pos(=|&|$)/.test(location.search);   // alamat khusus kasir
 const D=document.createElement('dialog');D.id='gerbang';D.setAttribute('aria-labelledby','gb-j');D.addEventListener('cancel',e=>e.preventDefault());document.body.append(D);
 const keMasuk=()=>{atur=lupa=false;gambar();el('gb-u').focus()};

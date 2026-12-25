@@ -33,7 +33,7 @@ if sys.argv[1:2] == ['--skrip']:
 # versi web di GitHub Pages: isinya sama, ditambah penghubung ke server (src/js/masuk.js)
 w = h.replace('<script>\n', js(re.match(r'(.*)', 'js/masuk.js')) + '\n<script>\n', 1)
 assert w.count('</head>') == 1
-w = w.replace('</head>', '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<link rel="manifest" href="kasir/manifest.json">\n<link rel="apple-touch-icon" href="kasir/ikon-192.png">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="robots" content="noindex">\n</head>')
+w = w.replace('</head>', '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<link rel="manifest" href="kasir/manifest.json">\n<link rel="icon" type="image/png" href="kasir/ikon-192.png">\n<link rel="apple-touch-icon" href="kasir/ikon-192.png">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="robots" content="noindex">\n</head>')
 (R / 'index.html').write_text(w); print('index.html', len(w))
 # PT lain: <kode>/index.html, dibuat dari halaman yang sama
 for p in DAFTAR:
