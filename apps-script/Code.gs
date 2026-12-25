@@ -1390,9 +1390,9 @@ function muatWilayah(kota) { jaga_();
     });
   }
   var ar = arsipMp_(), sw = ar && sheetBerjudul_(ar, 'Wilayah', JUDUL_AW, 'Arsip Marketplace'), nw = sw ? Math.max(0, akhirKolom_(sw, 1) - AWAL + 1) : 0;
-  (nw ? sw.getRange(AWAL, 1, nw, 5).getValues() : []).forEach(function (r) { if (!r[0]) return; var h = r[0] + '\t' + teks_(r[1]) + '\t' + teks_(r[3]) + (kota ? '\t' + teks_(r[2]) : ''); jml[h] = (jml[h] || 0) + (Number(r[4]) || 0); });
-  if (kota !== 2) return JSON.stringify({ cust: cust, order: order, pasar: Object.keys(jml).map(function (h) { return h.split('\t').concat(jml[h]); }) });
-  var K = kamus_(), pasar = Object.keys(jml).map(function (h) { var x = h.split('\t'); return [K.no(x[0]), K.no(x[1]), K.no(x[2] + '\t' + x[3]), jml[h]]; }); return JSON.stringify({ cust: cust, order: order, kamus: K.isi, pasar: pasar }); // kota 2: nomor, barang, dan kota disebut dengan nomornya di kamus
+  var arsip = nw ? sw.getRange(AWAL, 1, nw, 5).getValues().filter(function (r) { return r[0]; }) : []; // sudah diringkas, tidak perlu dijumlah lagi
+  if (kota !== 2) return JSON.stringify({ cust: cust, order: order, pasar: Object.keys(jml).map(function (h) { return h.split('\t').concat(jml[h]); }).concat(arsip.map(function (r) { return [r[0], teks_(r[1]), teks_(r[3])].concat(kota ? teks_(r[2]) : [], Number(r[4]) || 0); })) });
+  var K = kamus_(), pasar = Object.keys(jml).map(function (h) { var x = h.split('\t'); return [K.no(x[0]), K.no(x[1]), K.no(x[2] + '\t' + x[3]), jml[h]]; }); arsip.forEach(function (r) { pasar.push([K.no(r[0]), K.no(teks_(r[1])), K.no(teks_(r[3]) + '\t' + teks_(r[2])), Number(r[4]) || 0]); }); return JSON.stringify({ cust: cust, order: order, kamus: K.isi, pasar: pasar }); // kota 2: nomor, barang, dan kota disebut dengan nomornya di kamus
 }
 function bacaMp_(ss, dari, sampai, baris) {
   var sh = sheetMp_(ss), tz = ss.getSpreadsheetTimeZone(), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), a = 0, z = 0, hafal = {}, MAKS = 70000;
