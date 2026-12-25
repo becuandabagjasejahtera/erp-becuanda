@@ -18,15 +18,19 @@ const susun=ERP.ingatDari(()=>[data(),nama()],()=>{const M=nama(),nm=k=>M.get(k)
       for(const[k,q]of x.jual){const o={kode:k,q,hp};B.set(k,o);const h=x.channel+'|'+k;if(!beli.has(h))beli.set(h,[]);beli.get(h).push(o)}}
     if(x.ret.length){retur.push({nomor:'RT-'+x.kode,tanggal:x.tanggal,jenis:'Penjualan',asal:'SP-'+x.kode,order:PSR+x.channel,pihak:x.channel,alasan:'Rekap harian',status:'Selesai',rekap:x.kode,barang:x.ret.map(([k,q,r])=>({kode:k,nama:nm(k),por:'POR-'+x.kode,qty:q,satuan:'Pcs',nilai:q*hp,ppn:0,debit:TJ,kredit:TJ,rj:r,rp:0}))});
       for(const[k,q]of x.ret){let s=q;for(const o of(beli.get(x.channel+'|'+k)||[]).slice().reverse()){if(!s)break;const n=Math.min(s,o.q);o.q-=n;s-=n}}}   // barang yang kembali mengurangi pembeliannya
-    if(B.size)masuk.push({nomor:'POR-'+x.kode,tanggal:x.tanggal,po:'',vk:'',vendor:'Pembelian barang dagang',sj:'',penerima:'',tempo:'',catatan:`Sama dengan barang terjual di ${x.channel}`,status:'Diterima',rekap:x.kode,isi:B})}
+    if(B.size)masuk.push({nomor:'POR-'+x.kode,tanggal:x.tanggal,po:'PO-'+x.kode,vk:'',vendor:'Pembelian barang dagang',sj:'',penerima:'',tempo:'',catatan:`Sama dengan barang terjual di ${x.channel}`,status:'Diterima',rekap:x.kode,isi:B})}
   for(const x of masuk){x.barang=[...x.isi.values()].filter(o=>o.q>0).map(o=>({kode:o.kode,nama:nm(o.kode),qty:o.q,satuan:'Pcs',nilai:o.q*o.hp,ppn:0,akun:TJ,qs:o.q,us:'Pcs'}));delete x.isi}
-  const balik=l=>l.filter(x=>x.barang.length).reverse();return{masuk:balik(masuk),keluar:balik(keluar),retur:balik(retur)}});
+  const balik=l=>l.filter(x=>x.barang.length).reverse();const M1=balik(masuk);return{masuk:M1,keluar:balik(keluar),retur:balik(retur),
+    // pesanan pembelian disusun dari barang masuknya, jadi selalu sudah diterima semua
+    po:M1.map(x=>({nomor:x.po,tanggal:x.tanggal,vk:'',vendor:x.vendor,hari:null,catatan:x.catatan,dpct:0,diskon:0,status:'Disetujui',rekap:x.rekap,barang:x.barang.map(b=>({pr:'',kode:b.kode,nama:b.nama,qty:b.qty,satuan:b.satuan,harga:b.nilai/b.qty,ppnp:0,ongkir:0}))}))}});
 // jurnal satu hari, urutan dan nomornya sama dengan laporan asalnya
 const jurnalDari=x=>{const K=ERP.AKUN,P=K.piutang,kd={'TikTok Shop':'TI',Shopee:'SH'}[x.channel]||x.channel.slice(0,2).toUpperCase(),b=biaya(x),l=est(x)?[]:[['Pengakuan penjualan (bruto)',[[P,x.b,0],[K.jualCh[x.channel]||K.jual,0,x.b]],x.b],['Diskon penjualan',[[K.diskon,x.d,0],[P,0,x.d]],x.d],['Retur penjualan',[[K.returCh[x.channel]||K.retur,x.r,0],[P,0,x.r]],x.r],['HPP atas penjualan kotor',[[K.hpp,x.h,0],[K.sedia,0,x.h]],x.h],['Pembalikan HPP atas retur',[[K.sedia,x.hr,0],[K.hpp,0,x.hr]],x.hr]];
   l.push([est(x)?x.ket||'Estimasi biaya platform':'Biaya platform',[...BIAYA.map(([k,a])=>[K[a],x[k],0]),[P,0,b]],b]);
   return l.filter(j=>j[2]).map(([ket,B],i)=>({nomor:`JE-${est(x)?'EST-':''}${kd}-${x.tanggal}-${String(i+1).padStart(2,'0')}`,ket,B:B.filter(y=>y[1]||y[2])}))};
 const jurnal=ERP.ingatDari(()=>[data()],()=>data().flatMap(x=>jurnalDari(x).map(j=>({...j,tanggal:x.tanggal,kode:x.kode,channel:x.channel}))));
-ERP.rekap={masuk:()=>susun().masuk,keluar:()=>susun().keluar,retur:()=>susun().retur,jurnal,buka:k=>bukaForm('rekaplihat',{kode:k}),
+ERP.rekap={masuk:()=>susun().masuk,keluar:()=>susun().keluar,retur:()=>susun().retur,po:()=>susun().po,
+  // channel yang penjualannya ada di rekap tetapi pesanannya belum diimport, untuk keterangan di menu Marketplace
+  tanpaPesanan:(u,ada)=>{const m=new Map();for(const x of data())if(x.jual.length&&ERP.rentang.kena(u,x.tanggal)&&!ada(x)){const o=m.get(x.channel)||{n:0,b:0};o.n+=x.n;o.b+=x.b;m.set(x.channel,o)}return[...m]},jurnal,buka:k=>bukaForm('rekaplihat',{kode:k}),
   // potongan piutang selain retur: biaya platform per hari, lalu estimasi yang belum dipotong channelnya
   biaya:()=>data().map(x=>({nomor:'SP-'+x.kode,channel:x.channel,tanggal:x.tanggal,n:biaya(x)})).filter(x=>x.n)};
 const kosongK=()=>({n:0,q:0,qr:0,b:0,d:0,r:0,h:0,hr:0,kom:0,ong:0,ikl:0,lay:0,pph:0,es:0}), tambah=(o,x)=>{for(const k in o)if(k in x&&!(est(x)&&['kom','ong','ikl','lay','pph'].includes(k)))o[k]+=x[k];if(est(x))o.es+=biaya(x);return o};

@@ -17,8 +17,8 @@ const hitung=x=>{const jml=x.barang.map(b=>Math.round(b.qty*b.harga)),sub=jml.re
 ERP.hitungPo=hitung;
 const PPN_AWAL='11', TEMPO=[0,15,30,45,60], teksTempo=n=>n==null?'':n?N(n)+' hari':'Cash';
 const aktif=x=>x.status==='Menunggu'||x.status==='Disetujui';
-function data(){const m=new Map(A.po.map(x=>[kunci(x.nomor),x]));for(const[k,x]of Object.entries(st.doc[DOK]?.isi?.po||{}))x.hapus?m.delete(k):m.set(k,ERP.setuju.terap(m.get(k),x));
-  const l=[...m.values()].filter(x=>x.nomor&&x.barang?.length).map(x=>x.status==='Dipesan'?{...x,status:'Menunggu',barang:x.barang.map(b=>({ppnp:x.ppnp||0,...b}))}:x).sort((a,b)=>b.nomor.localeCompare(a.nomor));return{l,P:new Map(l.map(x=>[x.nomor,x]))}}
+const data=ERP.ingat(()=>{const m=new Map(A.po.map(x=>[kunci(x.nomor),x]));for(const[k,x]of Object.entries(st.doc[DOK]?.isi?.po||{}))x.hapus?m.delete(k):m.set(k,ERP.setuju.terap(m.get(k),x));
+  const l=[...m.values()].filter(x=>x.nomor&&x.barang?.length).map(x=>x.status==='Dipesan'?{...x,status:'Menunggu',barang:x.barang.map(b=>({ppnp:x.ppnp||0,...b}))}:x).sort((a,b)=>b.nomor.localeCompare(a.nomor)).concat(ERP.rekap.po());return{l,P:new Map(l.map(x=>[x.nomor,x]))}});
 // status setelah disetujui mengikuti barang yang sudah diterima di Gudang
 const datang=x=>x.status==='Disetujui'&&halaman.masuk?.terima?.(x.nomor)||{b:[],nomor:[]}, lencana=x=>{const t=datang(x);return t.b.length&&t.habis?pill('Sudah diterima','biru'):t.ada?pill('Sebagian diterima','ungu'):ERP.setuju.lencana(x,STATUS[x.status]||'abu')};
 const nomorBaru=(t,l)=>{const d='PO'+t.replace(/-/g,''),n=Math.max(0,...l.filter(x=>x.nomor.startsWith(d)).map(x=>+x.nomor.slice(10)));return d+String(n+1).padStart(8,'0')};
