@@ -56,27 +56,31 @@ jobs:
         if: steps.cek.outputs.siap == 'ya'
         run: npm install -g --ignore-scripts @google/clasp@3.4.1
 
-      - name: Kirim dan terapkan versi baru
+      - name: Siapkan login
         if: steps.cek.outputs.siap == 'ya'
         env:
-          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
         run: |
           umask 077
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
-          bash alat/kirim.sh "$SCRIPT_ID" "$WEB_ID" "$DEPLOYMENT_ID"
 
-      # kode yang sama untuk PT lain (pt.json)
+      - name: Kirim dan terapkan versi baru
+        if: steps.cek.outputs.siap == 'ya' && !inputs.file
+        env:
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: bash alat/kirim.sh "$SCRIPT_ID" "$WEB_ID" "$DEPLOYMENT_ID"
+
+      # kode yang sama untuk PT lain (pt.json), tetap jalan walaupun PT pertama gagal
       - name: Kirim ke PT lain
-        if: steps.cek.outputs.siap == 'ya'
+        if: ${{ !cancelled() && steps.cek.outputs.siap == 'ya' && !inputs.file }}
         run: bash alat/semua-pt.sh
 
       - name: Buat proyek Apps Script untuk PT baru
-        if: steps.cek.outputs.siap == 'ya' && github.event_name == 'workflow_dispatch' && inputs.file != ''
+        if: steps.cek.outputs.siap == 'ya' && github.event_name == 'workflow_dispatch' && inputs.file
         env:
           FILE: ${{ inputs.file }}
         run: |
-          rm -f .clasp.json; mkdir /tmp/baru; cd /tmp/baru
+          mkdir /tmp/baru; cd /tmp/baru
           clasp create-script --title "BECUANDA System" --parentId "$FILE"
           echo "::notice title=skrip::$(node -p 'JSON.parse(require("fs").readFileSync(".clasp.json")).scriptId')"
 
