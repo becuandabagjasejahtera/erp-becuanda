@@ -1666,12 +1666,12 @@ const G=()=>ERP.gudang, rp=n=>G().rp(Math.round(n)), tgl=s=>G().tgl(s), jml=(l,f
 const urai=s=>String(s||'').split('; ').filter(Boolean).map(t=>{const i=t.lastIndexOf('='),a=t.slice(i+1).split(',').map(Number);return[t.slice(0,i),...a]});
 const nama=ERP.ingatDari(()=>[halaman.produk?.barang?.()],()=>new Map((halaman.produk?.barang?.()||[]).map(p=>[p.kode,p.nama])));
 const data=ERP.ingatDari(()=>[A],()=>(A?.rekap||[]).map(r=>Object.fromEntries(KOL.map((k,i)=>[k,r[i]]))).map(x=>({...x,jual:urai(x.jual),ret:urai(x.ret)})).sort((a,b)=>a.tanggal<b.tanggal?-1:a.tanggal>b.tanggal?1:a.kode<b.kode?-1:1));
-const susun=ERP.ingatDari(()=>[data(),nama()],()=>{const M=nama(),nm=k=>M.get(k)||k,masuk=[],keluar=[],retur=[],beli=new Map();
+const susun=ERP.ingatDari(()=>[data(),nama()],()=>{const M=nama(),nm=k=>M.get(k)||k,masuk=[],keluar=[],retur=[],beli=new Map(),sisa=new Map();   // sisa: retur yang belum ada pembelian untuk dikurangi, dijual lagi di penjualan berikutnya
   for(const x of data()){if(est(x))continue;const hp=x.q?x.h/x.q:x.qr?x.hr/x.qr:0,B=new Map();
     if(x.jual.length){keluar.push({nomor:'SP-'+x.kode,tanggal:x.tanggal,jenis:'Terjual',order:PSR+x.channel,tujuan:x.channel,catatan:`${N(x.n)} pesanan, rekap harian`,status:'Keluar',rekap:x.kode,barang:x.jual.map(([k,q,b,d])=>({kode:k,nama:nm(k),por:'POR-'+x.kode,qty:q,satuan:'Pcs',nilai:q*hp,debit:TJ,kredit:TJ,jb:b,jd:d,jp:0}))});
-      for(const[k,q]of x.jual){const o={kode:k,q,hp};B.set(k,o);const h=x.channel+'|'+k;if(!beli.has(h))beli.set(h,[]);beli.get(h).push(o)}}
+      for(const[k,q]of x.jual){const o={kode:k,q,hp};B.set(k,o);const h=x.channel+'|'+k;if(!beli.has(h))beli.set(h,[]);beli.get(h).push(o);const p=Math.min(sisa.get(h)||0,q);if(p){o.q-=p;sisa.set(h,sisa.get(h)-p)}}}
     if(x.ret.length){retur.push({nomor:'RT-'+x.kode,tanggal:x.tanggal,jenis:'Penjualan',asal:'SP-'+x.kode,order:PSR+x.channel,pihak:x.channel,alasan:'Rekap harian',status:'Selesai',rekap:x.kode,barang:x.ret.map(([k,q,r])=>({kode:k,nama:nm(k),por:'POR-'+x.kode,qty:q,satuan:'Pcs',nilai:q*hp,ppn:0,debit:TJ,kredit:TJ,rj:r,rp:0}))});
-      for(const[k,q]of x.ret){let s=q;for(const o of(beli.get(x.channel+'|'+k)||[]).slice().reverse()){if(!s)break;const n=Math.min(s,o.q);o.q-=n;s-=n}}}   // barang yang kembali mengurangi pembeliannya
+      for(const[k,q]of x.ret){let s=q;for(const o of(beli.get(x.channel+'|'+k)||[]).slice().reverse()){if(!s)break;const n=Math.min(s,o.q);o.q-=n;s-=n}if(s){const h=x.channel+'|'+k;sisa.set(h,(sisa.get(h)||0)+s)}}}   // barang yang kembali mengurangi pembeliannya
     if(B.size)masuk.push({nomor:'POR-'+x.kode,tanggal:x.tanggal,po:'PO-'+x.kode,vk:'',vendor:'Pembelian barang dagang',sj:'',penerima:'',tempo:'',catatan:`Sama dengan barang terjual di ${x.channel}`,status:'Diterima',rekap:x.kode,isi:B})}
   for(const x of masuk){x.barang=[...x.isi.values()].filter(o=>o.q>0).map(o=>({kode:o.kode,nama:nm(o.kode),qty:o.q,satuan:'Pcs',nilai:o.q*o.hp,ppn:0,akun:TJ,qs:o.q,us:'Pcs'}));delete x.isi}
   const balik=l=>l.filter(x=>x.barang.length).reverse();const M1=balik(masuk);return{masuk:M1,keluar:balik(keluar),retur:balik(retur),
