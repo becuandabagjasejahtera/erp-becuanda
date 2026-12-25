@@ -1395,9 +1395,21 @@ function muatWilayah(kota) { jaga_();
   if (kota !== 2) return JSON.stringify({ cust: cust, order: order, pasar: Object.keys(jml).map(function (h) { return h.split('\t').concat(jml[h]); }).concat(arsip.map(function (r) { return [r[0], teks_(r[1]), teks_(r[3])].concat(kota ? teks_(r[2]) : [], Number(r[4]) || 0); })) });
   var K = kamus_(), pasar = Object.keys(jml).map(function (h) { var x = h.split('\t'); return [K.no(x[0]), K.no(x[1]), K.no(x[2] + '\t' + x[3]), jml[h]]; }); arsip.forEach(function (r) { pasar.push([K.no(r[0]), K.no(teks_(r[1])), K.no(teks_(r[3]) + '\t' + teks_(r[2])), Number(r[4]) || 0]); }); return JSON.stringify({ cust: cust, order: order, kamus: K.isi, pasar: pasar }); // kota 2: nomor, barang, dan kota disebut dengan nomornya di kamus
 }
-function bacaMp_(ss, dari, sampai, baris) {
-  var sh = sheetMp_(ss), tz = ss.getSpreadsheetTimeZone(), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), a = 0, z = 0, hafal = {}, MAKS = 70000;
+// Arsip berisi ratusan ribu baris dan tidak berubah, jadi tanggal tiap BLOK_AR barisnya diingat 6 jam: bulan di luar arsip tidak perlu membuka filenya sama sekali. Tombol Perbarui membaca ulang.
+var BLOK_AR = 2000;
+function blokArsip_(baru) {
+  var id = alamatFile_('Arsip Marketplace'), C = CacheService.getScriptCache(), k, t; if (!id) return null; k = 'blokmp_' + id[0]; t = baru ? null : C.get(k); if (t) return JSON.parse(t);
+  var ss = fileLuar_('Arsip Marketplace'), sh = sheetMp_(ss), tz = ss.getSpreadsheetTimeZone(), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), hafal = {}, B = [];
   (n ? sh.getRange(AWAL, 2, n, 1).getValues() : []).forEach(function (r, i) {
+    var h = r[0] instanceof Date ? +r[0] : teks_(r[0]), b = hafal[h]; if (b === undefined) b = hafal[h] = tanggal_(r[0], tz); if (!b) return;
+    var j = Math.floor(i / BLOK_AR), x = B[j] = B[j] || [b, b]; if (b < x[0]) x[0] = b; if (b > x[1]) x[1] = b;
+  });
+  var o = { n: n, b: B }; try { C.put(k, JSON.stringify(o), 21600); } catch (e) {} return o;
+}
+function bacaMp_(ss, dari, sampai, baris, blok) { // blok: hasil blokArsip_, supaya kolom tanggalnya tidak dibaca lagi
+  var sh = sheetMp_(ss), tz = ss.getSpreadsheetTimeZone(), n = blok ? blok.n : Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), a = 0, z = 0, hafal = {}, MAKS = 70000;
+  if (blok) blok.b.forEach(function (x, j) { if (x && x[0] <= sampai && x[1] >= dari) { a = a || j * BLOK_AR + 1; z = Math.min(n, (j + 1) * BLOK_AR); } });
+  else (n ? sh.getRange(AWAL, 2, n, 1).getValues() : []).forEach(function (r, i) {
     var k = r[0] instanceof Date ? +r[0] : teks_(r[0]), b = hafal[k]; if (b === undefined) b = hafal[k] = tanggal_(r[0], tz);
     if (b && b >= dari && b <= sampai) { a = a || i + 1; z = i + 1; }
   });
@@ -1408,11 +1420,12 @@ function bacaMp_(ss, dari, sampai, baris) {
   });
 }
 /** Pesanan antara dua tanggal (yyyy-mm-dd), keduanya ikut. */
-function muatPasar(dari, sampai, ringkas) { jaga_(); // ringkas: tulisan yang berulang dikirim sekali di kamus, barisnya menyebut nomornya
+function muatPasar(dari, sampai, ringkas, baru) { jaga_(); // ringkas: tulisan yang berulang dikirim sekali di kamus, barisnya menyebut nomornya
   if (!sampai && /^\d{4}-\d{2}$/.test(dari)) { sampai = dari + '-31'; dari += '-01'; } // halaman lama yang belum dimuat ulang
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dari) || !/^\d{4}-\d{2}-\d{2}$/.test(sampai)) throw new Error('Tanggal belum benar.');
-  var ss = fileLuar_('Sales Order'), ar = arsipMp_(), baris = [];
-  (ar ? [ar, ss] : [ss]).forEach(function (f) { bacaMp_(f, dari, sampai, baris); });
+  var ss = fileLuar_('Sales Order'), blok = blokArsip_(baru), baris = [];
+  if (blok && blok.b.some(function (x) { return x && x[0] <= sampai && x[1] >= dari; })) bacaMp_(fileLuar_('Arsip Marketplace'), dari, sampai, baris, blok);
+  bacaMp_(ss, dari, sampai, baris);
   var peta = Object.keys(bacaPeta_(ss).p); if (!ringkas) return JSON.stringify({ baris: baris, peta: peta });
   var kolom = [2, 3, 5, 6, 7, 8, 15, 16, 17], K = kamus_(); baris.forEach(function (o) { kolom.forEach(function (i) { o[i] = K.no(o[i]); }); });
   return JSON.stringify({ baris: baris, peta: peta, kamus: K.isi, kolom: kolom });

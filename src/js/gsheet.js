@@ -31,11 +31,20 @@ const buka=()=>gudangku??=new Promise((ok,g)=>{const r=indexedDB.open('erp-simpa
 const kerjakan=async(mode,f)=>{const d=await buka();return new Promise((ok,g)=>{const t=d.transaction('d',mode),h=f(t.objectStore('d'));t.oncomplete=()=>ok(h?.result??h);t.onerror=t.onabort=()=>g(t.error)})};
 globalThis.hapusSimpanan=()=>kerjakan('readwrite',o=>{o.clear()});
 globalThis.bukaSimpanan=a=>{siapaku=a.u;kunciku=a.kunci&&globalThis.crypto?.subtle&&globalThis.indexedDB?crypto.subtle.importKey('raw',Uint8Array.from(a.kunci.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['encrypt','decrypt']).catch(()=>null):null};
-const titip=k=>{if(!kunciku)return;clearTimeout(TITIP[k]);TITIP[k]=setTimeout(async()=>{try{const K=await kunciku,p=punyaku[k],aw=`${siapaku}|${k}|`;if(!K||!p)return;const ada=new Set(await kerjakan('readonly',o=>o.getAllKeys(IDBKeyRange.bound(aw,aw+'\uffff')))),baru=[];
+const titip=k=>{if(!kunciku)return;clearTimeout(TITIP[k]);TITIP[k]=setTimeout(async()=>{delete TITIP[k];try{const K=await kunciku,p=punyaku[k],aw=`${siapaku}|${k}|`;if(!K||!p)return;const ada=new Set(await kerjakan('readonly',o=>o.getAllKeys(IDBKeyRange.bound(aw,aw+'\uffff')))),baru=[];
   for(const[h,isi]of p.m)if(!ada.has(aw+h)){const iv=crypto.getRandomValues(new Uint8Array(12));baru.push([aw+h,{iv,c:await crypto.subtle.encrypt({name:'AES-GCM',iv},K,new TextEncoder().encode(JSON.stringify(isi)))}])}
   await kerjakan('readwrite',o=>{for(const[n,v]of baru)o.put(v,n);for(const n of ada)if(!p.m.has(n.slice(aw.length)))o.delete(n);o.put(p.h,`${siapaku}|${k}`)})}catch{}},1500)};
 const dariAlat=async k=>{if(!kunciku)return null;try{const K=await kunciku,aw=`${siapaku}|${k}|`;if(!K)return null;let h,n,v;await kerjakan('readonly',o=>{const R=IDBKeyRange.bound(aw,aw+'\uffff');o.get(`${siapaku}|${k}`).onsuccess=e=>h=e.target.result;o.getAllKeys(R).onsuccess=e=>n=e.target.result;o.getAll(R).onsuccess=e=>v=e.target.result});if(!h)return null;
   const m=new Map(await Promise.all(n.map(async(x,i)=>[x.slice(aw.length),JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:v[i].iv},K,v[i].c)))])));return h.every(x=>m.has(x))?{h,m}:null}catch{return null}};
+// Data besar yang diminta per halaman (pesanan marketplace, wilayah) juga disalin di browser ini. pakai(isi, lama) dipanggil langsung dengan salinannya, lalu sekali lagi hanya kalau isinya di Google Sheets berubah.
+// Isinya jangan diubah oleh pemakainya. Yang disimpan paling banyak 6 rentang tanggal per data.
+globalThis.muatIngat=async(nama,args,pakai,{baru,tanpaSalinan}={})=>{const d=nama.replace(/^muat/,'').toLowerCase(),k=[d,...args].join(' ');let l=punyaku[k];const dulu=!l;if(dulu)l=await dariAlat(k);if(l&&!tanpaSalinan)pakai(l.m.get(l.h[0]),true);
+  const tampak=!!l&&!tanpaSalinan;let gagal=0;if(tampak){cocok++;kabarCocok()}
+  try{const x=await pasang(k,await mintaP(nama,baru?[...args,1]:args,{[d]:l?.h||[]}),l);for(const o in punyaku)if(o!==k&&o.startsWith(d+' ')&&!TITIP[o])delete punyaku[o];sisakan(d,k);
+    if(tampak&&sama(l,punyaku[k]))return;while(tampak&&document.getElementById('dlg').open)await new Promise(r=>setTimeout(r,400));pakai(x,false)}
+  catch(e){if(!tampak)throw e;gagal=1;cocokGagal++}finally{if(tampak){cocok--;kabarCocok();cocokGagal-=gagal}}};
+const sisakan=(d,k)=>{const n='erp-ingat-'+(globalThis.PT?.kode||'')+'-'+siapaku+'-'+d;let u=[];try{u=JSON.parse(localStorage.getItem(n))||[]}catch{}u=[k,...u.filter(x=>x!==k)];const buang=u.splice(6);try{localStorage.setItem(n,JSON.stringify(u))}catch{}
+  if(buang.length)kerjakan('readwrite',o=>{for(const x of buang){o.delete(`${siapaku}|${x}`);o.delete(IDBKeyRange.bound(`${siapaku}|${x}|`,`${siapaku}|${x}|\uffff`))}}).catch(()=>{})};
 // halaman sudah tampil dari salinan; di sini dicocokkan dengan Google Sheets
 let cocok=0,cocokGagal=0;const jamKini=()=>new Date().toTimeString().slice(0,5).replace(':','.');
 const kabarCocok=()=>{if(cocok)ERP.status('Menampilkan data terakhir, sedang diperbarui…');else if(cocokGagal)ERP.status('Data belum bisa diperbarui. Periksa koneksi internet, lalu muat ulang halaman.',1);else{jamData=jamKini();ERP.status(`Data diambil pukul ${jamData}`)}gambarSegar()};
@@ -62,7 +71,7 @@ addEventListener('hashchange',()=>{for(const k of perluSini())if(Date.now()-kapa
 // tombol Perbarui di kanan atas, dengan jam data terakhir diambil
 let periksa=0,periksaGagal=false,jamData='';
 const gambarSegar=()=>{const b=document.getElementById('segar');if(!b)return;const j=periksa+cocok>0;b.hidden=false;b.disabled=j;b.className=j?'putar':'';b.title=jamData?`Data diambil pukul ${jamData}`:'Ambil data terbaru dari Google Sheets';b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4v7h-7"/></svg><span>${j?'Memperbarui…':'Perbarui'}</span>`};
-globalThis.segarData=async()=>{const l=perluSini().filter(k=>data[k]);await Promise.all(l.map(k=>{kapan[k]=0;return segarkan(k)}));ERP.pesan(periksaGagal?'Data belum bisa diperbarui. Periksa koneksi internet, lalu coba lagi.':`Data sudah terbaru, pukul ${jamData||jamKini()}.`)};
+globalThis.segarData=async()=>{const l=perluSini().filter(k=>data[k]),h=ERP.halaman[location.hash.slice(1)];await Promise.all([h?.segar?.(),...l.map(k=>{kapan[k]=0;return segarkan(k)})]);ERP.pesan(periksaGagal?'Data belum bisa diperbarui. Periksa koneksi internet, lalu coba lagi.':`Data sudah terbaru, pukul ${jamData||jamKini()}.`)};
 // data yang berubah karena penjualan POS diambil ulang saat pindah dari halaman kasir
 globalThis.basikan=l=>{for(const k of l)if(data[k]){kapan[k]=0;segarkan(k)}};
 const segarkan=async k=>{const terbuka=()=>document.getElementById('dlg').open||TUNDA[k]?.length;if(!data[k]||Date.now()-kapan[k]<20000||terbuka())return;kapan[k]=Date.now();periksa++;gambarSegar();const l=punyaku[k],n=seri[k]||0;try{const x=await muatK(k);periksaGagal=false;if(!sama(l,punyaku[k])&&!terbuka()&&(seri[k]||0)===n)await terima(k,x)}catch{periksaGagal=true}finally{periksa--;if(!periksa){if(periksaGagal)ERP.status('Data belum bisa diperbarui. Periksa koneksi internet, lalu klik Perbarui.',1);else{jamData=jamKini();ERP.status(`Data diambil pukul ${jamData}`)}}gambarSegar()}};
