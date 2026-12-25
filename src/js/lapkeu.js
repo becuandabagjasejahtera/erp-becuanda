@@ -11,7 +11,7 @@ let hasil={};   // baris terakhir yang tampil, untuk CSV
 const barisJ=ERP.ingat(()=>halaman.jurnal.buku().map(b=>({...b,n:-b.n}))), tglData=()=>halaman.jurnal.ujung();   // n: kredit dikurangi debit
 // akun yang tampil: dari COA, ditambah akun lama yang masih dipakai transaksi tetapi sudah tidak ada di COA
 const daftarAkun=B=>{const m=new Map(halaman.coa.akunSub().filter(a=>a.nama).map(a=>[a.kode,{kode:a.kode,nama:a.nama,awal:a.awal||0,saldo:a.saldo,kasbank:a.kasbank}]));for(const b of B)if(!m.has(b.k))m.set(b.k,{kode:b.k,nama:nm(b.akun)||'Akun kosong',awal:0,saldo:'D'});return[...m.values()].sort((a,b)=>urut(a.kode,b.kode))};
-const namaAkun=(a,asal)=>`<button type="button" class="nmb" data-a="lk-jurnal" data-k="${esc(a.kode)}" data-u="${asal}" title="Lihat jurnalnya">${esc(a.nama)}</button>`;
+const namaAkun=(a,asal)=>`<button type="button" class="nmb" data-a="lk-jurnal" data-k="${esc(a.kode)}" data-u="${asal}" title="Lihat di Buku Besar">${esc(a.nama)}</button>`;
 
 // ---- Laba Rugi ----
 const ul={...tahunIni(),nol:true,persen:false};
@@ -69,6 +69,6 @@ halaman.neraca={judul:'Neraca',get gagal(){return gagal(SJ)},siap:siap(SJ),tampi
 ERP.lapkeu={labaRugi,neraca,barisCf};
 function ganti(t){const m=/^lk-(lr|cf|nr)-(nol|persen)$/.exec(t.id);if(!m)return;({lr:ul,cf:ua,nr:un})[m[1]][m[2]]=t.checked;render()}
 aksi['lk-lipat']=b=>{const k=b.dataset.k;if(k)tutup.delete(k)||tutup.add(k);else if(tutup.size)tutup.clear();else BAGIAN.forEach(([k])=>tutup.add(k));try{localStorage.setItem('erp-lr-tutup',JSON.stringify([...tutup]))}catch{}render()};
-aksi['lk-jurnal']=b=>{const u=b.dataset.u==='lr'?ul:{a:'',z:un.z},a=halaman.coa.akunSub().find(a=>a.kode===b.dataset.k);if(st.izin&&!st.izin.has('jurnal'))return ERP.pesan('Akun ini tidak punya akses ke menu Jurnal.');halaman.jurnal.pilih(a?`${a.kode} | ${a.nama}`:b.dataset.k,u);location.hash='jurnal'};
+aksi['lk-jurnal']=b=>{const u=b.dataset.u==='lr'?ul:{a:'',z:un.z},a=halaman.coa.akunSub().find(a=>a.kode===b.dataset.k);if(b.dataset.k==='3.1-1-5'){location.hash='laba-rugi';return}if(!st.izin||st.izin.has('buku-besar')){halaman['buku-besar'].pilih(b.dataset.k,b.dataset.u==='lr'?ul:un);location.hash='buku-besar';return}if(!st.izin.has('jurnal'))return ERP.pesan('Akun ini tidak punya akses ke menu Jurnal.');halaman.jurnal.pilih(a?`${a.kode} | ${a.nama}`:b.dataset.k,u);location.hash='jurnal'};
 aksi['lk-csv']=b=>{const h=hasil[b.dataset.k],tot=b.dataset.k!=='nr';csv(`${h.judul.toLowerCase().replace(/ /g,'-')}-${R.berkas(h.u)}.csv`,[[`${h.judul}, ${R.nama(h.u)}`],['Kode','Keterangan',...h.K.map(k=>k.n),...(tot?['Total']:[])],...h.o.map(b=>[b.a?.kode||'',b.t,...(b.rasio?[...b.rasio,b.rt]:b.v?[...b.v.map(v=>v==null?'':ks(v)||0),...(tot?[ks(b.ujung!==undefined?b.ujung:total(b.v))||0]:[])]:[])])])};
 }

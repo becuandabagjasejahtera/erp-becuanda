@@ -74,6 +74,10 @@ const JENIS={
       return{judul:'PURCHASE ORDER ASET',nomor:x.nomor,tanda:TOLAK[x.status],kiri:{judul:'Kepada',nama:x.vendor,baris:[[v.alamat,v.kota,v.prov,v.pos].filter(Boolean).join(', '),v.telp&&'Telp. '+v.telp].filter(Boolean)},info:[['Tanggal',tgl(x.tanggal)],['Pembayaran',x.cara==='Hutang'&&x.hari?`${n0.format(x.hari)} hari setelah barang diterima`:'Cash']],
         kolom:[{l:'No',x:18,w:8},{l:'Nama aset',x:27,w:78},{l:'Qty',x:107,w:18,al:'r'},{l:'Harga',x:132,w:28,al:'r'},{l:'Jumlah',x:164,w:28,al:'r'}],baris:x.barang.map((b,i)=>[i+1,{s:b.nama,b:1,k:[b.kode]},nq.format(b.qty),n2.format(b.harga),n0.format(h[i].jml)]),
         jumlah:[['Subtotal',rp(jm('jml'))],jm('ppn')&&['PPN',rp(jm('ppn'))],['Total',rp(jm('total'))]].filter(Boolean),terbilang:terbilang(jm('total')),catatan:[['Catatan',x.catatan],['Ketentuan',kop.catpo]],ttd:[...ttdSetuju(x,x.oleh||'','Dibuat oleh'),{judul:'Diterima vendor',nama:''}]}}},
+  bukubesar:{nama:'Buku Besar',berkas:'Buku Besar',kembali:'tutup',teks:'Tutup',cari:n=>n,
+    isi:n=>{const b=ERP.bukuBesar.cetak(n);return{judul:'BUKU BESAR',nomor:b.o.kode,kiri:{judul:'Akun',nama:b.o.nama,baris:[b.o.kode]},info:[['Periode',b.periode],['Saldo awal',b.awal],...(b.cari?[['Pencarian',b.cari]]:[])],
+      kolom:[{l:'Tanggal',x:18,w:18},{l:'Transaksi',x:38,w:72},{l:'Debit',x:111,w:25,al:'r'},{l:'Kredit',x:138,w:25,al:'r'},{l:'Saldo',x:165,w:27,al:'r'}],baris:b.B.map(q=>{const[t,nm,j,k,d,kr,s]=b.baris(q);return[t,{s:j,b:1,k:[nm,k]},d,kr,s]}),
+      jumlah:[['Saldo awal',b.awal],['Total debit',b.d],['Total kredit',b.k],['Saldo akhir',b.akhir]],catatan:b.lebih>0?[['Catatan',`Hanya 2.000 baris pertama yang dicetak. Pilih Ringkas per hari atau per bulan supaya semuanya masuk.`]]:[]}}},
   // dua dokumen serah terima satu kode penyiapan: penjualan ke gudang, lalu gudang ke packing sekaligus bukti barang keluar terjual
   ambil:{nama:'Pesanan Penjualan',berkas:'Pesanan Penjualan',kembali:'al-buka',cari:n=>ERP.alur.rinci(n),
     isi(x){const G=ERP.alur.grup(x.l).filter(o=>o.tahap!=='Batal');let n=0;
@@ -101,7 +105,7 @@ const SJ=[['tujuan','Kirim ke',120],['telp','Telepon',40],['alamat','Alamat',250
 aksi.cetak=b=>bukaForm('cetak',{j:b.dataset.j,nomor:b.dataset.k});
 form.cetak={isi(F){const J=JENIS[F.j],x=J.cari(F.nomor);F.v??=J.awal?.(x);return `<div class="kepala"><h2 id="dj">${J.nama} ${F.nomor}</h2><button type="button" class="bulat" data-a="tutup" aria-label="Tutup">×</button></div>
     ${F.v?`<div class="grid sjf">${SJ.map(([k,l,m])=>`<label class="f ${k==='alamat'?'lebar':''}">${l}<input id="i-sj-${k}" data-sj="${k}" maxlength="${m}" value="${esc(F.v[k])}" autocomplete="off"></label>`).join('')}</div>`:''}<div class="ctk" id="ctk"><p class="mut" role="status">Menyiapkan pratinjau…</p></div><p class="salah" id="salah" role="alert"></p>
-    <div class="kaki">${btn(J.kembali,'Lihat rincian','kiri',`data-k="${F.nomor}"`)}${st.dl?btn('cetak-pdf',ik('unduh')+'Unduh PDF'):''}${btn('cetak-print',ikm('cetak')+'Cetak','u')}</div>`},
+    <div class="kaki">${btn(J.kembali,J.teks||'Lihat rincian','kiri',`data-k="${F.nomor}"`)}${st.dl?btn('cetak-pdf',ik('unduh')+'Unduh PDF'):''}${btn('cetak-print',ikm('cetak')+'Cetak','u')}</div>`},
   async hidup(F){try{await ambilKop()}catch{KOP=null;if(st.F===F)$('salah').textContent='Nama perusahaan gagal dimuat. Tutup lalu coba lagi.';return}if(st.F===F)this.gambar(F)},
   gambar(F){F.hal=susunF(F);$('ctk').innerHTML=F.hal.map((o,i)=>`<div role="img" aria-label="Halaman ${i+1}">${svg(o,KOP)}</div>`).join('')},
   input(t,F){const k=t.dataset.sj;if(!k)return;F.v[k]=t.value;if(['kirim','kend','cat'].includes(k))try{const l=JSON.parse(localStorage.getItem('erp-sj')||'{}');l[F.nomor]={kirim:F.v.kirim,kend:F.v.kend,cat:F.v.cat};const n=Object.keys(l);if(n.length>200)delete l[n[0]];localStorage.setItem('erp-sj',JSON.stringify(l))}catch{}if(KOP)this.gambar(F)},
