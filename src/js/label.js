@@ -32,6 +32,7 @@ function buatPdf(hal,W,H){const k=72/25.4,o=[],aman=t=>t.replace(/[\\()]/g,'\\$&
     const i=o.length;o.push(`<</Length ${s.length}>>stream\n${s}endstream`);kids.push(o.length);o.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${n(W*k)} ${n(H*k)}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${i} 0 R>>`)}
   o[2]=`<</Type/Pages/Count ${kids.length}/Kids[${kids.map(x=>x+' 0 R').join(' ')}]/ViewerPreferences<</PrintScaling/None>>>>`;o[1]='<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</PrintScaling/None>>>>';o[2]=o[2].replace('/ViewerPreferences<</PrintScaling/None>>','');
   let s='%PDF-1.4\n';const pos=[];for(let i=1;i<o.length;i++){pos[i]=s.length;s+=`${i} 0 obj\n${o[i]}\nendobj\n`}const x=s.length;s+=`xref\n0 ${o.length}\n0000000000 65535 f \n${pos.slice(1).map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')}trailer<</Size ${o.length}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;return keByte(s)}
+ERP.kode128=kode128;
 // logo atau gambar vektor: garis dan lengkung dengan koordinat mutlak (M, L, C, Z)
 const vektor=(d,x,y,z,H,k)=>{const n=v=>+v.toFixed(3);return d.match(/[MLCZ][^MLCZ]*/g).map(c=>{const a=(c.slice(1).match(/-?[\d.]+/g)||[]).map((v,i)=>n((i%2?H-y-v*z:x+v*z)*k)).join(' ');return c[0]==='Z'?'h':a+{M:' m',L:' l',C:' c'}[c[0]]}).join('\n')+'\nf*\n'};
 ERP.buatPdf=buatPdf;ERP.pdfByte=keByte;ERP.ukurTeks=ukur;

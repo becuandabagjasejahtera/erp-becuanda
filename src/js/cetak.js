@@ -23,6 +23,7 @@ function susun(d,kop){const hal=[];let op,y;
   const lbr=122-kx;let ky=19;for(const s of lipat(kop.nama||'BECUANDA',14,1,lbr)){t(s,kx,ky,14,1);ky+=5.8}ky-=.8;
   for(const s of[...lipat(kop.alamat,8.5,0,lbr),...lipat([kop.telp&&'Telp. '+kop.telp,kop.email].filter(Boolean).join('   '),8.5,0,lbr),...lipat(kop.npwp&&'NPWP '+kop.npwp,8.5,0,lbr)]){t(s,kx,ky,8.5,0,'l',MUT);ky+=4.1}
   t(d.judul,R,19.5,15,1,'r');t(d.nomor,R,25.5,10,0,'r',MUT);let ry=30;
+  if(d.kodeBar){const c=ERP.kode128(d.kodeBar),m=62/c.lebar;for(const[s,l]of c.g)kt(R-62+s*m,28.5,l*m,11,INK);ry=42}
   if(d.tanda){const w=ukur(d.tanda,8.5,1)+6;kt(R-w,28.6,w,5.8,MR);t(d.tanda,R-w/2,32.6,8.5,1,'c','#ffffff');ry=36}
   y=Math.max(ky,ry,LG?34:0)+1.5;kt(L,y,R-L,.6,INK);y+=8;
   // tujuan dan keterangan
@@ -31,7 +32,7 @@ function susun(d,kop){const hal=[];let op,y;
   y=Math.max(a,b)+3;judulTabel();
   // barang
   for(const r of d.baris){const S=d.kolom.map((k,i)=>{const c=r[i],q=typeof c==='object'&&c?c:{s:c};return[...lipat(q.s,9,q.b,k.w).map(s=>[s,9,q.b,INK]),...(q.k||[]).filter(Boolean).flatMap(x=>lipat(x,7.8,0,k.w).map(s=>[s,7.8,0,MUT]))]}),n=Math.max(1,...S.map(x=>x.length)),h=n*4.2+3.2;
-    if(y+h>DASAR){lanjut(1)}S.forEach((q,i)=>{const k=d.kolom[i];q.forEach(([s,z,tb,w],j)=>t(s,k.al==='r'?k.x+k.w:k.al==='c'?k.x+k.w/2:k.x,y+5+j*4.2,z,tb,k.al||'l',w))});y+=h;kt(L,y,R-L,.18)}
+    if(y+h>DASAR){lanjut(1)}S.forEach((q,i)=>{const k=d.kolom[i];if(k.kotak){const bx=k.x+k.w/2-2,by=y+1.7,v=r[i];kt(bx,by,4,.25,INK);kt(bx,by+3.8,4,.25,INK);kt(bx,by,.25,4,INK);kt(bx+3.8,by,.25,4.05,INK);if(v)t('X',bx+2.02,by+3.3,8.5,1,'c');return}q.forEach(([s,z,tb,w],j)=>t(s,k.al==='r'?k.x+k.w:k.al==='c'?k.x+k.w/2:k.x,y+5+j*4.2,z,tb,k.al||'l',w))});y+=h;kt(L,y,R-L,.18)}
   // jumlah di kanan, terbilang dan catatan di kiri
   const J=d.jumlah||[],lk=J.length?98:R-L,C=[...(d.terbilang?[['Terbilang',d.terbilang]]:[]),...(d.catatan||[])].filter(c=>c[1]).flatMap(([j,s])=>[[j,8,0,MUT,4.4],...lipat(s,9,0,lk).map((s,i,l)=>[s,9,0,INK,i===l.length-1?6.4:4.3])]);
   const hj=J.length*5.6+(J.length>1?3:0);y+=6;if(y+hj>DASAR)lanjut();let jy=y,cy=y,pj=hal.length-1;
@@ -55,6 +56,7 @@ function pdf(hal,kop,W=210,H=297,mono=false){const lebar=(s,z,b)=>mono?s.length*
 // ---- isi setiap dokumen ----
 const TOLAK={Ditolak:'DITOLAK',Batal:'DIBATALKAN',Menunggu:'BELUM DISETUJUI'};
 const ttdSetuju=(x,pembuat,judul)=>{const s=x.setuju,T=s?.tahap||[];return[{judul,nama:pembuat},...(T.length?T.map(t=>({judul:`${t.nama==='Disetujui oleh'?'':'Disetujui oleh '}${t.nama}`,nama:t.oleh,waktu:t.oleh?t.waktu||' ':'',ket:t.oleh?'':'Menunggu'})):[{judul:'Disetujui oleh',nama:''}])]};
+const KEP_ALUR=(x,G)=>{const c=new Map();for(const o of G)c.set(o.channel,(c.get(o.channel)||0)+1);return{nomor:x.kode,kodeBar:x.kode,info:[['Diupload',`${x.waktu}, ${x.oleh}`],['Channel',[...c].map(([k,n])=>`${k} ${n0.format(n)}`).join(', ')],['Jumlah pesanan',n0.format(G.length)],['Jumlah barang',nq.format(G.flatMap(o=>o.b).reduce((a,b)=>a+b.qty,0))+' pcs']]}};
 const JENIS={
   pr:{nama:'Permintaan Pembelian',kembali:'pr2-lihat',cari:n=>halaman.pr.daftar().find(x=>x.nomor===n),
     isi:x=>({judul:'PERMINTAAN PEMBELIAN',nomor:x.nomor,tanda:TOLAK[x.status],kiri:{judul:'Diminta oleh',nama:x.oleh,baris:[x.perlu&&'Keperluan: '+x.perlu].filter(Boolean)},info:[['Tanggal',tgl(x.tanggal)],['Dibutuhkan',tgl(x.butuh)],['Jumlah barang',n0.format(x.barang.length)]],
@@ -65,6 +67,13 @@ const JENIS={
         kolom:[{l:'No',x:18,w:8},{l:'Nama barang',x:27,w:adaP?60:78},{l:'Qty',x:adaP?88:107,w:18,al:'r'},{l:'Satuan',x:adaP?109:128,w:14},{l:'Harga',x:adaP?121:140,w:24,al:'r'},...(adaP?[{l:'PPN',x:147,w:20,al:'r'}]:[]),{l:'Jumlah',x:168,w:24,al:'r'}],
         baris:x.barang.map((b,i)=>[i+1,{s:b.nama,b:1,k:[b.kode,b.ongkir&&'Ongkos kirim '+rp(b.ongkir)]},nq.format(b.qty),b.satuan,n2.format(b.harga),...(adaP?[b.ppnp?{s:n0.format(h.br[i].ppn),k:[n2.format(b.ppnp)+'%']}:'-']:[]),n0.format(h.br[i].jml)]),
         jumlah:[['Subtotal',rp(h.sub)],h.diskon&&[`Diskon${x.dpct?` ${n2.format(x.dpct)}%`:''}`,rp(-h.diskon)],h.ppn&&['PPN',rp(h.ppn)],h.ongkir&&['Ongkos kirim',rp(h.ongkir)],['Total',rp(h.total)]].filter(Boolean),terbilang:terbilang(h.total),catatan:[['Catatan',x.catatan],['Ketentuan',kop.catpo]],ttd:[...ttdSetuju(x,x.setuju?.oleh||'','Dibuat oleh'),{judul:'Diterima vendor',nama:''}]}}},
+  ambil:{nama:'Daftar Penyiapan',kembali:'al-buka',cari:n=>ERP.alur.rinci(n),
+    isi(x){const G=ERP.alur.grup(x.l).filter(o=>o.tahap!=='Batal'),a=x.l.filter(b=>b.gudang).at(-1),p=x.l.filter(b=>b.packing).at(-1);let n=0;
+      return{...KEP_ALUR(x,G),judul:'DAFTAR PENYIAPAN',kolom:[{l:'No',x:18,w:9},{l:'Kode order',x:28,w:42},{l:'Nama barang',x:72,w:84},{l:'Qty',x:157,w:12,al:'r'},{l:'Ada',x:174,w:16,al:'c',kotak:1}],baris:G.flatMap(o=>o.b.map((b,i)=>[i?'':++n,i?{s:'',k:[o.nomor]}:{s:o.nomor,b:1,k:[o.channel]},{s:b.nama,b:1,k:[b.kode||b.sku]},{s:nq.format(b.qty),b:b.qty>1},b.ada])),
+        catatan:[['Cara mengisi','Centang kolom Ada kalau barangnya ada, kosongkan kalau tidak ada. Pesanan yang barangnya tidak lengkap ditahan di gudang.']],ttd:[{judul:'Disiapkan oleh (Gudang)',nama:a?.gudang||'',waktu:a?.jamG||''},{judul:'Diterima oleh (Packing)',nama:p?.packing||'',waktu:p?.jamP||''}]}}},
+  ambilb:{nama:'Daftar Ambil per Barang',kembali:'al-buka',cari:n=>ERP.alur.rinci(n),
+    isi(x){const G=ERP.alur.grup(x.l).filter(o=>o.tahap!=='Batal'),m=new Map();for(const b of G.flatMap(o=>o.b)){const k=b.kode||b.nama+b.sku,o=m.get(k)||{...b,qty:0,n:0,ada:true};o.qty+=b.qty;o.n++;o.ada&&=b.ada;m.set(k,o)}
+      return{...KEP_ALUR(x,G),judul:'DAFTAR AMBIL BARANG',kolom:[{l:'No',x:18,w:9},{l:'Nama barang',x:28,w:104},{l:'Di pesanan',x:133,w:20,al:'r'},{l:'Qty',x:155,w:14,al:'r'},{l:'Ada',x:174,w:16,al:'c',kotak:1}],baris:[...m.values()].sort((a,b)=>a.nama.localeCompare(b.nama,'id',{numeric:true})).map((b,i)=>[i+1,{s:b.nama,b:1,k:[b.kode||b.sku]},nq.format(b.n),{s:nq.format(b.qty),b:1},b.ada]),ttd:[{judul:'Diambil oleh (Gudang)',nama:''}]}}},
   sj:{nama:'Surat Jalan',kembali:'bk-lihat',cari:n=>halaman.keluar.daftar().find(x=>x.nomor===n),
     awal(x){const s=(halaman.so?.daftar?.()||[]).find(s=>s.nomor===x.order),c=(halaman.customer?.daftar?.()||[]).find(c=>s?.ck&&c.kode===s.ck||c.nama===x.tujuan)||{};let l={};try{l=JSON.parse(localStorage.getItem('erp-sj')||'{}')[x.nomor]||{}}catch{}return{tujuan:x.tujuan||'',alamat:[c.alamat,c.kota,c.prov,c.pos].filter(Boolean).join(', '),telp:c.telp||'',kirim:'',kend:'',cat:x.catatan||'',...l}},
     isi(x,F,kop){const m=new Map(),v=F.v;for(const b of x.barang){const o=m.get(b.kode)||{...b,qty:0};o.qty=Math.round((o.qty+b.qty)*1000)/1000;m.set(b.kode,o)}const l=[...m.values()],sat=[...new Set(l.map(b=>b.satuan))];
