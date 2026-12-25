@@ -1200,6 +1200,7 @@ function simpanKeluar(isi) { jaga_();
       var c = { jenis: teks_(u.jenis), order: teks_(u.order), tujuan: teks_(u.tujuan), catatan: teks_(u.catatan) };
       if (c.jenis !== 'Terjual' && c.jenis !== 'Produksi') throw new Error('Jenis barang keluar belum benar.');
       if (!c.order || c.order.length > 80 || c.tujuan.length > 150 || c.catatan.length > 500) throw new Error('Kode order kosong atau isian terlalu panjang.');
+      if (u.satu || u.pasar) cekRekap_(c.tujuan, teks_(u.tanggal));
       if (u.satu) { // satu pesanan marketplace, barang dan kode barang masuknya dipilih di form
         if (c.jenis !== 'Terjual' || !pasar_(c.order) || c.order.indexOf(PASAR) === 0) throw new Error('Kode order belum benar.');
         if (!mat) mat = petaMaterial_(); var L1 = K.keluar.l.filter(function (y) { return y.status === 'Keluar' && y.jenis === 'Terjual' && y.order === c.order; });
@@ -1419,7 +1420,7 @@ function muatPasar(dari, sampai, ringkas) { jaga_(); // ringkas: tulisan yang be
 /** Pesanan marketplace dari semua bulan yang barangnya belum keluar, atau baru keluar sebagian, untuk form Barang Keluar. */
 function muatTungguPasar() { jaga_();
   var ss = fileLuar_('Sales Order'), sh = sheetMp_(ss), tz = ss.getSpreadsheetTimeZone(), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), satu = {}, hafal = {}, l = [], MAKS = 12000;
-  if (!n) return JSON.stringify({ baris: [], lebih: false, alur: {}, rekap: pakaiRekap_() });
+  if (!n) return JSON.stringify({ baris: [], lebih: false, alur: {} });
   bacaKeluar_(fileLuar_('Warehouse')).l.forEach(function (x) { if (x.status === 'Keluar' && x.jenis === 'Terjual' && pasar_(x.order)) satu[x.order] = 1; });
   var kunci = sh.getRange(AWAL, 1, n, 4).getValues(), tanda = sh.getRange(AWAL, JUDUL_MP.length, n, 1).getValues(), pilih = [];
   kunci.forEach(function (r, i) { var no = teks_(r[0]); if (no && TUNGGU_MP.indexOf(teks_(r[3])) >= 0 && (!teks_(tanda[i][0]) || satu[no])) pilih.push(i); });
@@ -1427,7 +1428,7 @@ function muatTungguPasar() { jaga_();
   if (pilih.length) { var a = pilih[0], v = sh.getRange(AWAL + a, 1, pilih[pilih.length - 1] - a + 1, JUDUL_MP.length).getValues();
     pilih.forEach(function (i) { var r = v[i - a], k = r[1] instanceof Date ? +r[1] : teks_(r[1]), o = r.map(function (x, j) { return ANGKA_MP.indexOf(j) < 0 ? teks_(x) : Number(x) || 0; }); o[1] = hafal[k] || (hafal[k] = tanggal_(r[1], tz)); o.splice(14, 1); l.push(o); }); }
   var alur = {}; bacaAlur_(sheetAlur_(ss)).v.forEach(function (r) { if (r[9] !== 'Batal') alur[r[2]] = [r[0], r[9]]; });
-  return JSON.stringify({ baris: l, lebih: lebih, alur: alur, rekap: pakaiRekap_() });
+  return JSON.stringify({ baris: l, lebih: lebih, alur: alur });
 }
 /** isi.baris: [nomor, tanggal, channel, status, sku, variasi, nama, qty, retur, harga, bruto, diskon, user, kota, prov, metode, resi]. Semua baris satu pesanan harus datang bersama. */
 function simpanPasar(isi) { jaga_();
@@ -1501,7 +1502,7 @@ function muatAlur(kode) { jaga_();
     if (r[9] !== 'Batal') o.qty += r[7]; if (r[10]) o.gudang = r[10] + '|' + r[11]; if (r[12]) o.packing = r[12] + '|' + r[13];
     if (!o.no[r[2]]) { o.no[r[2]] = 1; o.ch[r[3]] = (o.ch[r[3]] || 0) + 1; o.tahap[r[9]] = (o.tahap[r[9]] || 0) + 1; }
   });
-  return JSON.stringify({ alur: l.map(function (o) { delete o.no; return o; }), rekap: pakaiRekap_() });
+  return JSON.stringify({ alur: l.map(function (o) { delete o.no; return o; }) });
 }
 function isiAlur_(A, kode) {
   var b = [], k = null; A.v.forEach(function (r, i) { if (r[0] !== kode) return; if (!k) k = { kode: kode, waktu: r[1], oleh: r[15], file: r[16] }; b.push(r.slice(2, 15)); });
@@ -1553,24 +1554,10 @@ function buatAlur_(ss, u, jam, oleh) { // pesanan yang perlu dikirim, belum kelu
   sa.getRange(AWAL + A.n, 1, baris.length, JUDUL_ALUR.length).setValues(baris.map(function (b) { return [aman_(kode), aman_(jam), aman_(b[0]), aman_(b[1]), aman_(b[2].slice(0, 200)), aman_(b[3]), aman_(b[4].slice(0, 250)), b[5], '', 'Gudang', '', '', '', '', '', aman_(oleh), aman_(teks_(u.file).slice(0, 150))]; }));
   catat_(ALUR, [kode + ' dibuat, ' + Object.keys(no).length + ' pesanan']); SpreadsheetApp.flush(); return JSON.stringify({ kode: kode, pesanan: Object.keys(no).length });
 }
-/** PT yang penjualannya dari Rekap Marketplace: barang keluar dan jurnalnya sudah dibuat dari rekap harian, jadi scan resi hanya menandai pesanannya. */
-function pakaiRekap_() { var sh = fileLuar_('Sales Order').getSheetByName('Rekap Marketplace'); return !!sh && akhirKolom_(sh, 1) >= AWAL; }
-function scanKeluar(isi) { jaga_();
-  return terkunci_(function () {
-    var u = JSON.parse(isi), ss = fileLuar_('Sales Order'), sh = sheetMp_(ss), tz = ss.getSpreadsheetTimeZone(), t = teks_(u.tanggal), l = u.nomor || [], m = set_(l), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), a = 0, z = 0, per = {}, kena = {};
-    if (!pakaiRekap_()) throw new Error('Muat ulang halaman, lalu scan lagi.'); if (!l.length || l.length > 5000) throw new Error('Tidak ada pesanan yang discan.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) throw new Error('Tanggal belum benar.'); cekHari_(t, tz, 'keluar'); cekAlur_(ss, l);
-    (n ? sh.getRange(AWAL, 1, n, 1).getValues() : []).forEach(function (r, i) { if (m['k' + teks_(r[0])]) { a = a || i + 1; z = i + 1; } });
-    var v = a ? sh.getRange(AWAL + a - 1, 1, z - a + 1, 4).getValues() : [], K = a ? sh.getRange(AWAL + a - 1, JUDUL_MP.length, z - a + 1, 1).getValues() : [];
-    var tulis = K.map(function (k, i) {
-      var no = teks_(v[i][0]), c = teks_(v[i][2]), lama = teks_(k[0]); if (!m['k' + no]) return [aman_(lama)];
-      if (lama) throw new Error('Pesanan ' + no + ' sudah dicatat keluar di ' + lama + '. Muat ulang halaman.'); if (TUNGGU_MP.indexOf(teks_(v[i][3])) < 0) throw new Error('Status pesanan ' + no + ' sudah berubah. Muat ulang halaman.');
-      var b = 'SP-' + ({ Shopee: 'SH', 'TikTok Shop': 'TI', Tokopedia: 'TI' }[c] || c.slice(0, 2).toUpperCase()) + '-' + t; kena['k' + no] = 1; (per[b] = per[b] || []).push(no); return [aman_(b)];
-    });
-    l.forEach(function (x) { if (!kena['k' + teks_(x)]) throw new Error('Pesanan ' + x + ' tidak ditemukan. Muat ulang halaman.'); });
-    sh.getRange(AWAL + a - 1, JUDUL_MP.length, tulis.length, 1).setValues(tulis);
-    Object.keys(per).forEach(function (b) { alurKeluar_(ss, per[b], b); }); catat_('Scan Resi', [l.length + ' pesanan keluar tanggal ' + balikTgl_(t)]); SpreadsheetApp.flush(); return JSON.stringify({ jumlah: l.length });
-  });
+/** Hari yang penjualannya sudah masuk dari Rekap Marketplace tidak boleh dicatat keluar lagi, supaya stok dan jurnalnya tidak dobel. */
+function cekRekap_(channel, t) {
+  var sh = fileLuar_('Sales Order').getSheetByName('Rekap Marketplace'); if (!sh) return; var n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), tz = induk_().getSpreadsheetTimeZone();
+  (n ? sh.getRange(AWAL, 1, n, 3).getValues() : []).forEach(function (r) { if (teks_(r[0]) && teks_(r[0]).indexOf('EST-') !== 0 && teks_(r[2]) === channel && tanggal_(r[1], tz) === t) throw new Error('Penjualan ' + channel + ' tanggal ' + balikTgl_(t) + ' sudah tercatat di Rekap Marketplace. Pakai tanggal keluar yang lain.'); });
 }
 function simpanPetaSku(isi) { jaga_();
   return terkunci_(function () {
@@ -1884,11 +1871,11 @@ var BUTUH = {
 // menu yang boleh menjalankan setiap perintah selain memuat data
 var PERINTAH = {
   simpanCoa: ['coa'], simpanProses: ['proses'], simpanSub: ['produk'], simpanProduk: ['produk'], simpanCustomer: ['customer'], simpanVendor: ['vendor'], simpanMaterial: ['material'], simpanPr: ['pr'], simpanPo: ['po'], simpanMasuk: ['masuk'],
-  simpanKeluar: ['keluar', 'keluar-produksi', 'marketplace', 'packing'], muatAlur: ['marketplace', 'siapkan', 'packing'], simpanAlur: ['marketplace', 'siapkan', 'packing'], scanKeluar: ['packing', 'keluar', 'marketplace'], simpanRetur: ['retur'], simpanSo: ['so', 'piutang'], muatPasar: ['marketplace'], muatTungguPasar: ['marketplace', 'keluar', 'packing'], simpanPasar: ['marketplace'], simpanPetaSku: ['marketplace'], simpanKas: ['kas'], simpanManual: ['manual'], muatWilayah: ['dash-jual'], pindaiKomputer: ['keluar', 'marketplace', 'packing', 'pos', 'so'], simpanPos: ['pos'], batalPos: ['pos'], aturPos: ['pos']
+  simpanKeluar: ['keluar', 'keluar-produksi', 'marketplace', 'packing'], muatAlur: ['marketplace', 'siapkan', 'packing'], simpanAlur: ['marketplace', 'siapkan', 'packing'], simpanRetur: ['retur'], simpanSo: ['so', 'piutang'], muatPasar: ['marketplace'], muatTungguPasar: ['marketplace', 'keluar', 'packing'], simpanPasar: ['marketplace'], simpanPetaSku: ['marketplace'], simpanKas: ['kas'], simpanManual: ['manual'], muatWilayah: ['dash-jual'], pindaiKomputer: ['keluar', 'marketplace', 'packing', 'pos', 'so'], simpanPos: ['pos'], batalPos: ['pos'], aturPos: ['pos']
 };
 function perintah_() {
   return { muatCoa: muatCoa, muatProses: muatProses, muatSub: muatSub, muatProduk: muatProduk, muatCustomer: muatCustomer, muatVendor: muatVendor, muatMaterial: muatMaterial, muatPr: muatPr, muatPo: muatPo, muatMasuk: muatMasuk, muatKeluar: muatKeluar, muatRetur: muatRetur, muatSo: muatSo, muatKas: muatKas, muatRekap: muatRekap, muatManual: muatManual, simpanManual: simpanManual, muatKodepos: muatKodepos,
-    muatPasar: muatPasar, muatTungguPasar: muatTungguPasar, muatWilayah: muatWilayah, muatAlur: muatAlur, simpanAlur: simpanAlur, scanKeluar: scanKeluar, simpanCoa: simpanCoa, simpanProses: simpanProses, simpanSub: simpanSub, simpanProduk: simpanProduk, simpanCustomer: simpanCustomer, simpanVendor: simpanVendor, simpanMaterial: simpanMaterial, simpanPr: simpanPr, simpanPo: simpanPo, simpanMasuk: simpanMasuk, simpanKeluar: simpanKeluar, simpanRetur: simpanRetur, simpanSo: simpanSo, simpanPasar: simpanPasar, simpanPetaSku: simpanPetaSku, simpanKas: simpanKas, pindaiKomputer: pindaiKomputer, muatPos: muatPos, simpanPos: simpanPos, batalPos: batalPos, aturPos: aturPos };
+    muatPasar: muatPasar, muatTungguPasar: muatTungguPasar, muatWilayah: muatWilayah, muatAlur: muatAlur, simpanAlur: simpanAlur, simpanCoa: simpanCoa, simpanProses: simpanProses, simpanSub: simpanSub, simpanProduk: simpanProduk, simpanCustomer: simpanCustomer, simpanVendor: simpanVendor, simpanMaterial: simpanMaterial, simpanPr: simpanPr, simpanPo: simpanPo, simpanMasuk: simpanMasuk, simpanKeluar: simpanKeluar, simpanRetur: simpanRetur, simpanSo: simpanSo, simpanPasar: simpanPasar, simpanPetaSku: simpanPetaSku, simpanKas: simpanKas, pindaiKomputer: pindaiKomputer, muatPos: muatPos, simpanPos: simpanPos, batalPos: batalPos, aturPos: aturPos };
 }
 function jaga_() { if (!DIKUNCI_) NILAI_ = {}; if (!SESI_) throw new Error('Muat ulang halaman, lalu masuk dengan username dan password.'); }
 function props_() { return PropertiesService.getScriptProperties(); }
