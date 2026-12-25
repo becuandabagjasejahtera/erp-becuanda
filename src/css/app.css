@@ -463,3 +463,4 @@ label.tgz{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14p
 .alk{margin:12px 0}.alr{margin:0;font-size:14px;flex-basis:100%}.alcek{display:flex;gap:11px;align-items:flex-start;margin-top:14px;padding:13px 15px;border:1px solid var(--line);border-radius:11px;cursor:pointer}.alcek input{width:20px;height:20px;margin:1px 0 0;flex:none}
 @media(max-width:640px){.altb{max-height:none}.altb .cek{width:auto;text-align:left}.altb input[type=checkbox]{width:28px;height:28px}}
 @media(max-width:640px){#al-kaki{flex-wrap:wrap}#al-kaki button{flex:1 1 44%}#al-kaki button.u{flex-basis:100%}}
+.dkal{border-top:1px solid var(--line);padding-top:12px}.dkal b{margin-right:4px}
