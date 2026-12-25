@@ -22,8 +22,10 @@ const token=()=>new Promise((ok,batal)=>{const K=document.createElement('dialog'
   const siap=()=>muatPustaka().then(()=>el('msk-b')&&(el('msk-b').disabled=false),()=>el('msk-s')&&salah('Halaman login Google tidak bisa dimuat. Periksa koneksi, lalu coba lagi.'));siap();
   const terima=r=>{if(r.error)return salah(r.error==='access_denied'?'Akses tidak diberikan.':'Gagal masuk ('+r.error+'). Coba lagi.');if(!google.accounts.oauth2.hasGrantedAllScopes(r,...SCOPE.split(' ')))return salah('Izin ke Google Sheets belum dicentang. Masuk lagi, lalu centang semua izin.');tutup();ok(r.access_token)};
   el('msk-b').onclick=()=>{el('msk-s').textContent='';if(!globalThis.google?.accounts)return siap();el('msk-b').disabled=true;google.accounts.oauth2.initTokenClient({client_id:CLIENT,scope:SCOPE,callback:terima,error_callback:e=>salah(e.type==='popup_failed_to_open'?'Jendela login diblokir browser. Izinkan pop-up untuk halaman ini, lalu coba lagi.':'Jendela login tertutup sebelum selesai. Coba lagi.')}).requestAccessToken()}});
-const lewatGoogle=async(f,a)=>{const t=await token();let r,x;try{r=await fetch(`https://script.googleapis.com/v1/scripts/${DEPLOY}:run`,{method:'POST',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify({function:f,parameters:a})});x=await r.json()}catch{throw gagal('Tidak bisa menghubungi Google. Periksa koneksi internet.')}
+let kunciG=null;   // dipakai untuk memeriksa pemiliknya, lalu sekali lagi saat password disimpan
+const lewatGoogle=async(f,a)=>{const t=kunciG&&Date.now()-kunciG.s<15*6e4?kunciG.t:await token();kunciG={t,s:kunciG?.t===t?kunciG.s:Date.now()};let r,x;try{r=await fetch(`https://script.googleapis.com/v1/scripts/${DEPLOY}:run`,{method:'POST',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify({function:f,parameters:a})});x=await r.json()}catch{throw gagal('Tidak bisa menghubungi Google. Periksa koneksi internet.')}
+  if(!r.ok||x.error)kunciG=null;
   if(!r.ok)throw gagal(r.status===403||r.status===404?'Akun Google ini tidak punya akses. Pakai akun pemilik file database.':'Google sedang bermasalah (kode '+r.status+'). Coba lagi sebentar.');
   if(x.error){const d=x.error.details?.[0]||{};throw gagal(rapi(d.errorMessage||x.error.message))}return x.response?.result};
-globalThis.serverWeb=(f,...a)=>f==='aturSuper'?lewatGoogle(f,a):lewatWeb(f,a);
+globalThis.serverWeb=(f,...a)=>f==='aturSuper'||f==='cekPemilik'?lewatGoogle(f,a):lewatWeb(f,a);
 })();

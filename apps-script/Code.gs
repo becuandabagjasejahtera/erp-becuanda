@@ -2077,16 +2077,22 @@ function cobaPassword_(u, kunci, dev) { // perangkat yang pernah berhasil masuk 
 }
 function masukAkun(username, kunci, dev) {
   var u = teks_(username).toLowerCase(), a = cobaPassword_(u, kunci, dev); if (a) return buatSesi_(a);
-  if (!ambilAkun_(SUPER)) throw new Error('Superadmin belum dibuat. Klik Lupa password, lalu Saya Superadmin dan lupa password.');
+  if (!ambilAkun_(SUPER)) throw new Error('Superadmin belum dibuat. Pemilik membuatnya lewat alamat halaman masuk berakhiran ?pemilik.');
   throw new Error('Username atau password salah.');
 }
 function pasang_(a, kunci) { a.g = acakan_(); a.h = sidik_(a.g, cekKunci_(kunci)); a.v = acakan_().slice(0, 12); }
+/** Berhenti kalau yang membuka bukan akun Google pemilik file 01. */
+function pastikanPemilik_() {
+  if (ANONIM) throw new Error('Password Superadmin hanya bisa diatur dengan akun Google pemilik.');
+  var saya = ''; try { saya = Session.getActiveUser().getEmail(); if (saya !== Session.getEffectiveUser().getEmail()) saya = ''; } catch (e) {} var milik = induk_().getOwner(); milik = milik ? milik.getEmail() : '';
+  if (!saya || saya.toLowerCase() !== milik.toLowerCase()) throw new Error('Password Superadmin hanya bisa diatur dengan akun Google pemilik file database' + (saya ? '. Sekarang masuk sebagai ' + saya : '') + '.');
+}
+/** Dipanggil halaman masuk sebelum menampilkan isian password baru Superadmin. Tidak mengubah apa pun. */
+function cekPemilik() { pastikanPemilik_(); return true; }
 /** Membuat Superadmin, atau mengganti passwordnya kalau lupa. Hanya untuk akun Google pemilik file 01. */
 function aturSuper(kunci) {
   return terkunci_(function () {
-    if (ANONIM) throw new Error('Password Superadmin hanya bisa diatur dengan akun Google pemilik.');
-    var saya = ''; try { saya = Session.getActiveUser().getEmail(); if (saya !== Session.getEffectiveUser().getEmail()) saya = ''; } catch (e) {} var milik = induk_().getOwner(); milik = milik ? milik.getEmail() : '';
-    if (!saya || saya.toLowerCase() !== milik.toLowerCase()) throw new Error('Password Superadmin hanya bisa diatur dengan akun Google pemilik file database' + (saya ? '. Sekarang masuk sebagai ' + saya : '') + '.');
+    pastikanPemilik_();
     var a = ambilAkun_(SUPER) || { u: SUPER, nama: 'Superadmin', menu: [], aktif: true }; pasang_(a, kunci); props_().setProperty('AKUN_' + SUPER, JSON.stringify(a)); CacheService.getScriptCache().remove('gagal_' + sidik_('', SUPER));
     SESI_ = profil_(a); catat_('Pengguna', ['Password superadmin diatur']); return buatSesi_(a);
   });

@@ -43,4 +43,5 @@ Keduanya dibuat oleh `python3 build.py` dari `src/`, dan datanya sama-sama di Go
 Kode untuk semua PT sama persis, jadi setiap perubahan fitur otomatis berlaku di semua PT. Yang terpisah hanya file Google Sheets, pengguna, dan logonya.
 - PT pertama memakai alamat utama. PT lain ada di `pt.json` dan alamatnya `<alamat utama>/<kode>/` (dibuat `build.py`).
 - Menambah PT: salin dan kosongkan file 01, 02, 05, 06, 07, isi sheet Link Data, lalu jalankan workflow secara manual dengan ID file 01. Catat hasilnya di `pt.json`.
+- Lupa password Superadmin: buka halaman masuk dengan tambahan `?pemilik`, lalu buktikan dengan akun Google pemilik file. Pilihan ini sengaja tidak tampil di halaman masuk biasa.
 - Password Superadmin PT lain diatur lewat link Apps Script PT itu, dengan akun Google pemilik file.
