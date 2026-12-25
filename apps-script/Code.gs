@@ -1533,7 +1533,7 @@ function isiAlur_(A, kode) {
   if (!k) throw new Error('Kode ' + kode + ' tidak ditemukan.'); k.baris = b; return k;
 }
 function punyaMenu_(l) { return !SESI_.menu || l.some(function (m) { return SESI_.menu.indexOf(m) >= 0; }); }
-/** aksi: buat {nomor, file} atau {dari, sampai, channel} atau {jenis: 'so', nomor}, serah {kode}, ceklis {kode, ubah: {urutan: 1 atau 0}, setuju}, terima {kode}, kembali {kode, nomor}, batal {kode} */
+/** aksi: buat {nomor, file} atau {dari, sampai, channel} atau {jenis: 'so', nomor}, serah {kode}, ceklis {kode, ubah: {urutan: 1 atau 0}, setuju}, terima {kode}, kembali {kode, nomor, baris}, batal {kode} */
 function simpanAlur(isi) { jaga_();
   return terkunci_(function () {
     var u = JSON.parse(isi), jual = ['marketplace', 'so'], izin = { buat: [u.jenis === 'so' ? 'so' : 'marketplace'], serah: jual, batal: jual, ceklis: ['siapkan'], terima: ['packing'], kembali: ['packing'] }[u.aksi], ss = fileLuar_('Sales Order'), jam = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'dd/MM/yyyy HH:mm'), oleh = SESI_.nama || SESI_.u;
@@ -1559,8 +1559,9 @@ function simpanAlur(isi) { jaga_();
       if (!Object.keys(jml).length) throw new Error('Tidak ada pesanan yang menunggu diterima. Muat ulang halaman.');
       catat_(ALUR, [kode + ': packing menerima ' + Object.keys(jml).length + ' pesanan']);
     } else if (u.aksi === 'kembali') {
-      var no = teks_(u.nomor); R.forEach(function (r) { if (r[2] === no && (r[9] === 'Siap' || r[9] === 'Packing')) { r[9] = 'Gudang'; r[8] = false; jml[no] = 1; } });
-      if (!jml[no]) throw new Error('Pesanan ' + no + ' tidak bisa dikembalikan. Muat ulang halaman.'); catat_(ALUR, [kode + ': ' + no + ' dikembalikan ke gudang']);
+      var no = teks_(u.nomor), br = typeof u.baris === 'number' ? R[u.baris] : null; if (br && br[2] !== no) throw new Error('Isi kode ini sudah berubah. Buka lagi.'); // baris: barang yang bermasalah, hanya itu yang centangnya dilepas
+      R.forEach(function (r) { if (r[2] === no && (r[9] === 'Siap' || r[9] === 'Packing')) { r[9] = 'Gudang'; if (!br || r === br) r[8] = false; jml[no] = 1; } });
+      if (!jml[no]) throw new Error('Pesanan ' + no + ' tidak bisa dikembalikan. Muat ulang halaman.'); catat_(ALUR, [kode + ': ' + no + ' dikembalikan ke gudang' + (br ? ', ' + br[6] : '')]);
     } else {
       R.forEach(function (r) { if (r[9] === 'Packing' || r[9] === 'Keluar') throw new Error(kode + ' sudah diproses packing, jadi tidak bisa dibatalkan.'); });
       R.forEach(function (r) { r[9] = 'Batal'; }); catat_(ALUR, [kode + ' dibatalkan']);
