@@ -3596,5 +3596,14 @@
 "Cari nomor FG, SO, atau produk": "Search FG, SO, or product",
 "Cari nomor, PO, FG, vendor, surat jalan, atau barang": "Search number, PO, FG, vendor, delivery note, or goods",
 "PO / FG": "PO / FG",
-"Batal@tutup": "Cancel"
+"Batal@tutup": "Cancel",
+"Ruang produksi": "Production floor",
+"Di proses": "In process",
+"Di gudang": "In warehouse",
+"dipesan": "ordered",
+"menunggu": "waiting",
+"di jalan": "on the way",
+"diterima": "received",
+"pesanan produksi": "production orders",
+"Belum ada pesanan yang diproduksi. Setelah ada, barangnya terlihat bergerak dari satu proses ke proses berikutnya.": "No orders are in production. Once there are, you can see the goods move from one process to the next."
 }
