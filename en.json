@@ -3467,5 +3467,11 @@
 "Lanjut ke SO berikutnya.": "Continue to the next SO.",
 "Nomor SO itu belum tercatat.": "That SO number is not recorded.",
 "Belum ada nomor SO yang tercatat.": "No SO numbers recorded yet.",
-"Selesai. Halaman ini boleh ditutup. Simpan laporannya di komputer.": "Done. You can close this page. Save the report on the computer."
+"Selesai. Halaman ini boleh ditutup. Simpan laporannya di komputer.": "Done. You can close this page. Save the report on the computer.",
+"Pilihannya dari Master Data, Proses Produksi": "Choices come from Master Data, Production Processes",
+"Tambah proses": "Add process",
+"Proses ¤": "Process ¤",
+"Dikerjakan proses ¤": "Done by, process ¤",
+"Upah per pcs proses ¤": "Labor per pc, process ¤",
+"Hapus proses ¤": "Remove process ¤"
 }
