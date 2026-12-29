@@ -500,3 +500,8 @@ label.tgz{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14p
 #pn-list .chips{margin:12px 0 6px}
 .lpj{margin-bottom:14px}#i-akhir{margin-right:8px}
 #form label.c+.ket{margin-top:8px}
+/* daftar pilihan isian, dan tombol scan */
+input[list]::-webkit-calendar-picker-indicator,input[data-dl]::-webkit-calendar-picker-indicator{display:none!important}.plh{position:fixed;z-index:60;right:auto;padding:6px;margin:0}.plh[hidden]{display:none}.plh .ddl{margin:0;max-height:264px}.plh .op{white-space:normal;color:var(--ink)}.plh .op[aria-selected=true]{background:var(--pan)}.plh .op small{font-size:12.5px}
+.scb{flex:none;display:inline-grid;place-items:center;width:38px;min-width:38px;padding:0;color:var(--mut)}.scb svg{margin:0}.scw{display:flex;gap:6px;align-items:center;width:100%}.scw>input{flex:1;min-width:0;width:100%}.brs .scb{width:34px;min-width:34px}
+#scd{width:min(520px,calc(100vw - 24px));border:0;border-radius:18px;padding:20px 22px 22px;background:var(--bg);color:var(--ink)}#scd::backdrop{background:#10182899}#scd .f{margin-top:14px}.brs.spr td:nth-child(3){width:40px}
+@media(min-width:761px){#form .grid>.f:has(>.scw>#i-po),#form .grid>.f:has(>.scw>#i-asal){grid-column:span 2}}

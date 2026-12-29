@@ -3651,5 +3651,19 @@
 "Sisa di WIP": "Left in WIP",
 "Selisih ¤ sudah masuk HPP": "Variance of ¤ has gone to COGS",
 "Biaya setelah barang diterima gudang": "Costs after the warehouse received the goods",
-"Work in Process (WIP), untuk biaya yang dicatat setelah semua barangnya diterima gudang": "Work in Process (WIP), for costs recorded after the warehouse received all the goods"
+"Work in Process (WIP), untuk biaya yang dicatat setelah semua barangnya diterima gudang": "Work in Process (WIP), for costs recorded after the warehouse received all the goods",
+"Scan barcode": "Scan barcode",
+"Barcode No SO, FG, PO, surat jalan, atau label barang.": "Barcode of an SO, FG, PO, delivery note, or item label.",
+"Atau pakai alat scan USB, atau ketik kodenya": "Or use a USB scanner, or type the code",
+"Pakai": "Use",
+"Isiannya sudah tertutup. Buka lagi, lalu scan ulang.": "The field is closed. Open it again, then rescan.",
+"¤ terbaca.": "¤ read.",
+"Arahkan kamera ke barcode No SO, FG, PO, atau barang.": "Point the camera at an SO, FG, PO, or item barcode.",
+"Buka lagi tombol scan di komputer": "Reopen the scan button on the computer",
+"Lihat hasilnya di komputer.": "See the result on the computer.",
+"Biaya bahan per pcs": "Material cost per pcs",
+"Perkiraan biaya bahan": "Estimated material cost",
+"Perkiraan bahan menurut struktur ¤ per pcs": "Estimated materials from the structure ¤ per pcs",
+"Dikerjakan karyawan atau makloon ditentukan nanti di Laporan Produksi": "Whether employees or subcontractors do it is decided later in the Production Report",
+"Untuk melihat perkiraan bahan dan biayanya sebelum pesanannya dibuat. Yang bisa dipilih hanya produk yang sudah punya struktur.": "To see the estimated materials and their cost before the order is created. Only products that already have a structure can be chosen."
 }
