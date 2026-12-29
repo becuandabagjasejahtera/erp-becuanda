@@ -11,9 +11,10 @@ const barisMasuk=l=>l.filter(b=>b.akun!==TJ).flatMap(b=>[[b.akun,b.nilai,0],[PPN
 const susun=ERP.ingat(()=>[
   ...halaman.masuk.daftar().filter(x=>x.status==='Diterima'&&!x.rekap).map(x=>({tanggal:x.tanggal,nomor:x.nomor,buka:'bm-lihat',jenis:'Barang masuk',ket:[x.vendor,x.po],l:padat(barisMasuk(x.barang))})),
   ...halaman.keluar.daftar().filter(x=>x.status==='Keluar'&&!x.rekap).map(x=>({tanggal:x.tanggal,nomor:x.nomor,buka:'bk-lihat',jenis:x.jenis==='Terjual'?'Penjualan':'Produksi',ket:[x.tujuan,x.order],l:padat(ERP.keluar.barisKeluar(x.barang,x.tujuan))})),
-  ...halaman.retur.daftar().filter(x=>x.status==='Selesai'&&!x.rekap).map(x=>({tanggal:x.tanggal,nomor:x.nomor,buka:'rt-lihat',jenis:{'Barang Masuk':'Retur ke vendor',Penjualan:'Retur penjualan',Produksi:'Retur produksi'}[x.jenis],ket:[x.pihak,x.asal],l:padat(ERP.keluar.barisRetur(x.jenis,x.barang,x.pihak))})),
+  ...halaman.retur.daftar().filter(x=>x.status!=='Batal'&&!x.rekap).map(x=>({tanggal:x.tanggal,nomor:x.nomor,buka:'rt-lihat',jenis:{'Barang Masuk':'Retur ke vendor',Penjualan:'Retur penjualan',Produksi:'Retur produksi'}[x.jenis],ket:[x.pihak,x.asal],l:padat(ERP.keluar.barisRetur(x.jenis,ERP.keluar.barangRetur(x),x.pihak))})),
   ...halaman.kas.daftar().filter(x=>x.status==='Aktif'&&x.jenis!=='Saldo awal').map(x=>({tanggal:x.tanggal,nomor:x.nomor,buka:'kb-lihat',jenis:x.jenis,ket:[x.ket,x.nama],l:padat(ERP.kas.baris(x))})),
   ...halaman.manual.daftar().filter(x=>x.status==='Aktif').map(x=>({tanggal:x.tanggal,nomor:x.nomor,buka:x.buka||'jm-lihat',jenis:x.jenis||'Jurnal manual',ket:[x.ket],l:padat(x.barang.map(b=>[b.akun,b.d,b.k]))})),
+  ...ERP.settle.estimasi().jurnal.map(x=>({...x,l:padat(x.l)})),
   ...ERP.uangMuka.jurnal().map(x=>({...x,l:padat(x.l)})),
   ...ERP.rekap.jurnal().map(x=>({tanggal:x.tanggal,nomor:x.nomor,buka:'rk-lihat',kunci:x.kode,jenis:'Marketplace',ket:[x.channel,x.ket],l:padat(x.B)}))
 ].filter(x=>x.l.length).map(x=>({...x,ket:x.ket.filter(Boolean).join(', '),d:r2(x.l.reduce((a,b)=>a+b.d,0)),k:r2(x.l.reduce((a,b)=>a+b.k,0))})).sort((a,b)=>a.tanggal<b.tanggal?1:a.tanggal>b.tanggal?-1:a.nomor<b.nomor?1:a.nomor>b.nomor?-1:0));
