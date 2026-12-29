@@ -988,21 +988,135 @@ function periksaPo_(c) {
   var h = hitungPo_(c); if (h.dis > h.sub) throw new Error('Diskon lebih besar dari subtotal.');
 }
 
+// ========== Beberapa gudang ==========
+// Daftar gudang disimpan di Script Properties (GUDANG). Yang pertama, GD01, adalah gudang utama. Selama gudangnya hanya satu, tidak ada yang berubah di sheet.
+// Setelah gudang kedua dibuat, sheet IN, OUT, dan RETUR mendapat kolom Gudang di paling kanan; yang kosong berarti gudang utama. Pindah barang antar gudang ada di sheet Pindah Gudang.
+// Pindah gudang bukan penjualan: nilai persediaan tidak berubah, jadi tidak ada jurnal.
+var UTAMA = 'GD01', PINDAH = 'Pindah Gudang', JUDUL_PG = ['Nomor Pindah', 'Tanggal Kirim', 'Dari Gudang', 'Ke Gudang', 'Kode Material', 'Nama Material', 'Nomor PO Receipt', 'Qty Kirim', 'Satuan', 'Total Nilai', 'Qty Terima', 'Tanggal Terima', 'Penerima', 'Catatan', 'Status', 'Dibuat Oleh'], GD_ = null;
+function daftarGd_() { if (!GD_) { GD_ = JSON.parse(props_().getProperty('GUDANG') || '[]'); if (!GD_.length) GD_ = [{ k: UTAMA, nama: 'Gudang Utama', alamat: '', pj: '', aktif: true }]; } return GD_; }
+function banyakGd_() { return daftarGd_().length > 1; }
+function kodeGd_(x) { var k = teks_(x).split('|')[0].trim(); return k || UTAMA; }
+function satuGd_(k) { return daftarGd_().filter(function (g) { return g.k === kodeGd_(k); })[0]; }
+function namaGd_(k) { var g = satuGd_(k); return g ? g.nama : kodeGd_(k); }
+function bacaGd_(x) { var k = kodeGd_(x); return k === UTAMA ? undefined : k; } // gudang utama tidak dikirim, supaya datanya tetap ringkas
+function tulisGd_(k) { return aman_(kodeGd_(k) + ' | ' + namaGd_(k)); }
+function judulGd_(ss, nama, judul) { if (!banyakGd_()) return judul; var j = judul.concat(['Gudang']); kolomBaru_(ss, nama, j); return j; }
+function barisGd_(r, x) { return banyakGd_() ? r.concat([tulisGd_(x.gd)]) : r; }
+function izinGd_(k) { if (SESI_.gd && SESI_.gd.length && SESI_.gd.indexOf(kodeGd_(k)) < 0) throw new Error('Akun ini tidak boleh mencatat di ' + namaGd_(k) + '.'); }
+function pakaiGd_(k) { // gudang untuk transaksi baru. Kosong berarti gudang akun itu, atau gudang utama
+  if (!banyakGd_()) return undefined; if (!teks_(k)) k = SESI_.gd && SESI_.gd[0] || UTAMA;
+  var g = satuGd_(k); if (!g) throw new Error('Gudang tidak ditemukan. Muat ulang halaman.'); if (!g.aktif) throw new Error(g.nama + ' sudah nonaktif.'); izinGd_(k); return bacaGd_(k);
+}
+/** Sisa setiap lot di satu gudang. Sama dengan sisaGd di web (src/js/gudang.js). K: {masuk: [], keluar: {l}, retur: {l}, pindah: []} */
+function sisaGd_(K, gd) {
+  var m = {}, g = kodeGd_(gd), t = function (di, b, q) { if (kodeGd_(di) === g && q) { var k = b.por + '|' + b.kode; m[k] = tiga_((m[k] || 0) + q); } };
+  K.masuk.forEach(function (x) { if (x.status === 'Diterima') x.barang.forEach(function (b) { t(x.gd, { por: x.nomor, kode: b.kode }, b.qs); }); });
+  K.keluar.l.forEach(function (x) { if (x.status === 'Keluar') x.barang.forEach(function (b) { t(x.gd, b, -b.qty); }); });
+  K.retur.l.forEach(function (x) { if (x.status === 'Selesai') x.barang.forEach(function (b) { t(x.gd, b, x.jenis === 'Barang Masuk' ? -b.qty : b.qty); }); });
+  K.pindah.forEach(function (x) { if (x.status !== 'Batal') x.barang.forEach(function (b) { t(x.dari, b, -b.qty); t(x.ke, b, b.terima); }); });
+  return m;
+}
+/** Semua lot, dengan sg = yang bisa diambil di gudang gd. Harga perolehan tetap dihitung dari sisa seluruh gudang. */
+function lotGd_(K, gd) { var L = lot_(K.masuk, K.keluar.l, K.retur.l), m = banyakGd_() ? sisaGd_(K, gd) : null; Object.keys(L).forEach(function (k) { L[k].sg = m ? m[k] || 0 : L[k].sisa; }); return L; }
+function diGd_(k) { return banyakGd_() ? ' di ' + namaGd_(k) : ''; }
+function sheetPg_(ss, buat) {
+  var sh = ss.getSheetByName(PINDAH); if (sh) return sheetBerjudul_(ss, PINDAH, JUDUL_PG, 'Gudang'); if (!buat) return null;
+  sh = ss.insertSheet(PINDAH); sh.getRange(1, 1).setValue('Pindah Gudang'); sh.getRange(2, 1).setValue('Diisi dari ERP. Barang yang sudah dikirim tetapi belum diterima dihitung dalam perjalanan.');
+  sh.getRange(3, 1, 1, JUDUL_PG.length).setValues([JUDUL_PG]); sh.setFrozenRows(3); return sh;
+}
+function bacaPindah_(ss, buat) {
+  if (!sheetPg_(ss, buat)) return { l: [], sh: null, akhir: 0, tz: ss.getSpreadsheetTimeZone() };
+  return bacaBaris_(ss, PINDAH, JUDUL_PG, function (r, tz) { return {
+    x: { tanggal: tanggal_(r[1], tz), dari: kodeGd_(r[2]), ke: kodeGd_(r[3]), terima: tanggal_(r[11], tz), penerima: teks_(r[12]), catatan: teks_(r[13]), status: teks_(r[14]) || 'Dikirim', oleh: teks_(r[15]) },
+    b: { kode: teks_(r[4]), nama: teks_(r[5]), por: teks_(r[6]), qty: Number(r[7]) || 0, satuan: teks_(r[8]), nilai: Number(r[9]) || 0, terima: Number(r[10]) || 0 } }; });
+}
+function kirimPindah_(l) { return JSON.stringify({ pindah: polos_(l, ['nomor', 'tanggal', 'dari', 'ke', 'terima', 'penerima', 'catatan', 'status', 'oleh', 'barang']) }); }
+function muatPindah() { jaga_(); return kirimPindah_(bacaPindah_(fileLuar_('Warehouse')).l); }
+function semuaGd_(ss, buat) { return { masuk: bacaMasuk_(ss).l, keluar: bacaKeluar_(ss), retur: bacaRetur_(ss), pg: buat = bacaPindah_(ss, buat), pindah: buat.l }; }
+/** isi: {pindah: {k: {...}}}. buat: {tanggal, dari, ke, catatan, barang: [{kode, por, qty}]}; diterima: {tanggal, penerima, barang: [jumlah]}; sisa: 'terima' atau 'balik'; status: 'Batal'. */
+function simpanPindah(isi) { jaga_();
+  return terkunci_(function () {
+    var ubah = JSON.parse(isi).pindah || {}, K = semuaGd_(fileLuar_('Warehouse'), 1), d = K.pg, l = d.l, tulis = {}, ringkas = [], hari = function (t) { return t ? Utilities.parseDate(t, d.tz, 'yyyy-MM-dd') : ''; };
+    var tglOk = function (t, apa) { t = teks_(t); if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) throw new Error('Tanggal ' + apa + ' belum benar.'); cekHari_(t, d.tz, apa); return t; };
+    Object.keys(ubah).forEach(function (k) {
+      var u = ubah[k], x = l.filter(function (x) { return x.nomor === teks_(u.nomor); })[0], L;
+      if (u.buat) {
+        if (!banyakGd_()) throw new Error('Buat gudang kedua dulu di Master Data, Gudang.');
+        x = { tanggal: tglOk(u.tanggal, 'kirim'), dari: kodeGd_(pakaiGd_(u.dari)), ke: kodeGd_(u.ke), terima: '', penerima: '', catatan: teks_(u.catatan), status: 'Dikirim', oleh: SESI_.nama || SESI_.u, baris: [], barang: barangLot_(u.barang) };
+        var g = satuGd_(x.ke); if (!teks_(u.ke) || !g || !g.aktif) throw new Error('Pilih gudang tujuan.'); if (x.dari === x.ke) throw new Error('Gudang asal dan tujuan tidak boleh sama.'); if (x.catatan.length > 500) throw new Error('Catatan terlalu panjang.');
+        L = lotGd_(K, x.dari);
+        x.barang.forEach(function (b) { var o = L[b.por + '|' + b.kode]; if (!o) throw new Error(b.kode + ' tidak ada di ' + b.por + '. Muat ulang halaman.');
+          if (o.tanggal > x.tanggal) throw new Error(o.nama + ' di ' + b.por + ' baru masuk ' + balikTgl_(o.tanggal) + '.'); if (b.qty > o.sg) throw new Error('Stok ' + o.nama + ' dari ' + b.por + diGd_(x.dari) + ' hanya ' + o.sg + ' ' + o.satuan + '. Muat ulang halaman.');
+          b.nama = o.nama; b.satuan = o.satuan; b.nilai = ambilNilai_(o.nilai, o.sisa, b.qty); b.terima = 0; });
+        x.nomor = nomorUrut_('PG', x.tanggal, teks_(u.nomor), l); while (x.baris.length < x.barang.length) x.baris.push(++d.akhir); l.push(x);
+        ringkas.push('Kirim ' + x.nomor + ' dari ' + namaGd_(x.dari) + ' ke ' + namaGd_(x.ke) + ' (' + x.barang.length + ' baris)');
+      } else {
+        if (!x) throw new Error(u.nomor + ' tidak ditemukan. Muat ulang halaman.');
+        if (u.cek && x.status !== u.cek) throw new Error('Status ' + x.nomor + ' baru saja diubah orang lain menjadi ' + x.status + '. Muat ulang halaman.');
+        if (u.diterima) {
+          if (x.status !== 'Dikirim') throw new Error(x.nomor + ' tidak sedang dikirim.'); izinGd_(x.ke);
+          var q = u.diterima.barang || []; x.terima = tglOk(u.diterima.tanggal, 'terima'); if (x.terima < x.tanggal) throw new Error('Tanggal terima tidak boleh sebelum tanggal kirim.');
+          x.penerima = teks_(u.diterima.penerima); if (!x.penerima || x.penerima.length > 80) throw new Error('Isi nama penerima.');
+          x.barang.forEach(function (b, i) { var n = q[i]; if (typeof n !== 'number' || !isFinite(n) || n < 0 || tiga_(n) > b.qty) throw new Error('Jumlah ' + b.nama + ' yang diterima belum benar.'); b.terima = tiga_(n); });
+          x.status = x.barang.some(function (b) { return b.terima < b.qty; }) ? 'Selisih' : 'Diterima'; ringkas.push(x.nomor + ' diterima di ' + namaGd_(x.ke) + (x.status === 'Selisih' ? ', ada selisih' : ''));
+        } else if (u.sisa) {
+          if (x.status !== 'Selisih') throw new Error(x.nomor + ' tidak punya selisih.'); var ket = [];
+          x.barang.forEach(function (b) { var s = tiga_(b.qty - b.terima); if (!s) return; ket.push(b.nama + ' ' + s + ' ' + b.satuan); if (u.sisa === 'balik') { b.nilai = Math.round(b.nilai * b.terima / b.qty); b.qty = b.terima; } else b.terima = b.qty; });
+          izinGd_(u.sisa === 'balik' ? x.dari : x.ke); x.status = 'Diterima'; ket = ket.join(', ') + (u.sisa === 'balik' ? ' kembali ke ' + namaGd_(x.dari) : ' menyusul diterima'); x.catatan = ((x.catatan ? x.catatan + '. ' : '') + ket).slice(0, 500); ringkas.push(x.nomor + ': ' + ket);
+        } else if (u.status === 'Batal') {
+          if (x.status === 'Batal') return; if (SESI_.gd && SESI_.gd.length && SESI_.gd.indexOf(x.dari) < 0) izinGd_(x.ke);
+          L = lotGd_(K, x.ke); x.barang.forEach(function (b) { var o = L[b.por + '|' + b.kode]; if (b.terima && (!o || o.sg < b.terima)) throw new Error(b.nama + ' sudah keluar dari ' + namaGd_(x.ke) + ', jadi ' + x.nomor + ' tidak bisa dibatalkan.'); });
+          x.status = 'Batal'; ringkas.push(x.nomor + ' dibatalkan');
+        } else throw new Error('Perintah tidak lengkap. Muat ulang halaman.');
+      }
+      x.barang.forEach(function (b, i) { tulis[x.baris[i]] = [aman_(x.nomor), hari(x.tanggal), tulisGd_(x.dari), tulisGd_(x.ke), aman_(b.kode), aman_(b.nama), aman_(b.por), b.qty, aman_(b.satuan), b.nilai, x.terima ? b.terima : '', hari(x.terima), aman_(x.penerima), aman_(x.catatan), x.status, aman_(x.oleh)]; });
+    });
+    tulisPeta_(d.sh, tulis, JUDUL_PG.length); catat_('Pindah Gudang', ringkas); SpreadsheetApp.flush(); return kirimPindah_(l);
+  });
+}
+function muatGudang() { jaga_(); return JSON.stringify({ gudang: daftarGd_() }); }
+/** isi: {gudang: {kode: {buat, nama, alamat, pj, aktif, hapus}}} */
+function simpanGudang(isi) { jaga_();
+  return terkunci_(function () {
+    var ubah = JSON.parse(isi).gudang || {}, l = JSON.parse(JSON.stringify(daftarGd_())), ringkas = [], K = null;
+    var isiGd = function (k) { if (!K) K = semuaGd_(fileLuar_('Warehouse')); return K; };
+    Object.keys(ubah).forEach(function (k) {
+      var u = ubah[k], g = l.filter(function (g) { return g.k === k; })[0], n = teks_(u.nama);
+      if (!u.buat && !g) throw new Error('Gudang tidak ditemukan. Muat ulang halaman.');
+      if (u.hapus) {
+        if (k === UTAMA) throw new Error('Gudang utama tidak bisa dihapus.'); var A = isiGd(k), ada = function (x) { return kodeGd_(x.gd) === k; };
+        if (A.masuk.some(ada) || A.keluar.l.some(ada) || A.retur.l.some(ada) || A.pindah.some(function (x) { return x.dari === k || x.ke === k; })) throw new Error(g.nama + ' sudah punya transaksi, jadi tidak bisa dihapus. Nonaktifkan saja.');
+        l.splice(l.indexOf(g), 1); ringkas.push('Hapus ' + k + ' ' + g.nama); return;
+      }
+      if (!n || n.length > 60 || n.indexOf('|') >= 0 || teks_(u.alamat).length > 250 || teks_(u.pj).length > 80) throw new Error('Isi nama gudang, paling panjang 60 huruf.');
+      if (l.some(function (x) { return x !== g && x.nama.toLowerCase() === n.toLowerCase(); })) throw new Error('Nama gudang ' + n + ' sudah ada.');
+      if (u.buat) { if (l.length >= 50) throw new Error('Gudang paling banyak 50.'); var no = 1; l.forEach(function (x) { no = Math.max(no, Number(x.k.slice(2)) || 0); }); g = { k: 'GD' + ('0' + (no + 1)).slice(-2) }; l.push(g); }
+      if (!u.buat && g.aktif && !u.aktif) {
+        if (k === UTAMA) throw new Error('Gudang utama tidak bisa dinonaktifkan.'); var m = sisaGd_(isiGd(k), k); if (Object.keys(m).some(function (x) { return m[x]; }) || K.pindah.some(function (x) { return x.ke === k && (x.status === 'Dikirim' || x.status === 'Selisih'); })) throw new Error('Masih ada stok atau kiriman di ' + g.nama + '. Pindahkan dulu ke gudang lain.');
+      }
+      g.nama = n; g.alamat = teks_(u.alamat); g.pj = teks_(u.pj); g.aktif = u.aktif !== false; ringkas.push((u.buat ? 'Tambah ' : 'Ubah ') + g.k + ' ' + n + (g.aktif ? '' : ', nonaktif'));
+    });
+    GD_ = l; props_().setProperty('GUDANG', JSON.stringify(l));
+    if (banyakGd_()) { var ss = fileLuar_('Warehouse'); judulGd_(ss, 'IN', JUDUL_IN); judulGd_(ss, 'OUT', JUDUL_OUT); judulGd_(ss, 'RETUR', JUDUL_RET); }
+    catat_('Gudang', ringkas); return JSON.stringify({ gudang: l });
+  });
+}
+
 // ========== Gudang: Barang Masuk ==========
 // File 07. Gudang (Link Data baris "Warehouse"), sheet IN. Satu baris satu barang. Akun debit = akun masuk barang di Database Material dan PPN Masukan, akun kredit = Hutang Dagang.
 // Nilai = harga setelah diskon ditambah ongkos kirim, tanpa PPN; nilai dan PPN dibagi menurut qty yang diterima; penerimaan terakhir menghabiskan sisanya. Yang salah dibatalkan, tidak dihapus.
 var LEBAR_IN = 23, STATUS_IN = ['Diterima', 'Batal'];
 var JUDUL_IN = ['Nomor PO Receipt', 'Tanggal', 'Nomor PO', 'Kode Vendor', 'Nama Vendor', 'Surat Jalan', 'Penerima', 'Kode Material', 'Nama Material', 'Qty', 'Satuan', 'Harga Pokok / Unit', 'Total Nilai', 'PPN', 'Total', 'Jatuh Tempo', 'Catatan', 'Status', 'Akun Debit', 'Akun PPN', 'Akun Kredit', 'Qty Stok', 'Satuan Stok'];
 function bacaMasuk_(ss) {
-  var sh = sheetBerjudul_(ss, 'IN', JUDUL_IN, 'Gudang'), tz = ss.getSpreadsheetTimeZone(), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), peta = {}, l = [];
-  nilai_(sh, 'IN', n, LEBAR_IN).forEach(function (r, i) {
+  var J = judulGd_(ss, 'IN', JUDUL_IN), sh = sheetBerjudul_(ss, 'IN', J, 'Gudang'), tz = ss.getSpreadsheetTimeZone(), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), peta = {}, l = [];
+  nilai_(sh, 'IN', n, J.length).forEach(function (r, i) {
     var no = teks_(r[0]); if (!no) return;
-    if (!peta[no]) { peta[no] = { nomor: no, tanggal: tanggal_(r[1], tz), po: teks_(r[2]), vk: teks_(r[3]), vendor: teks_(r[4]), sj: teks_(r[5]), penerima: teks_(r[6]), tempo: tanggal_(r[15], tz), catatan: teks_(r[16]), status: teks_(r[17]) === 'Batal' ? 'Batal' : 'Diterima', barang: [], baris: [] }; l.push(peta[no]); }
+    if (!peta[no]) { peta[no] = { nomor: no, tanggal: tanggal_(r[1], tz), po: teks_(r[2]), vk: teks_(r[3]), vendor: teks_(r[4]), sj: teks_(r[5]), penerima: teks_(r[6]), tempo: tanggal_(r[15], tz), catatan: teks_(r[16]), status: teks_(r[17]) === 'Batal' ? 'Batal' : 'Diterima', gd: bacaGd_(r[LEBAR_IN]), barang: [], baris: [] }; l.push(peta[no]); }
     peta[no].barang.push({ kode: teks_(r[7]), nama: teks_(r[8]), qty: Number(r[9]) || 0, satuan: teks_(r[10]), nilai: Number(r[12]) || 0, ppn: Number(r[13]) || 0, akun: teks_(r[18]), qs: Number(r[21]) || Number(r[9]) || 0, us: teks_(r[22]) || teks_(r[10]) }); peta[no].baris.push(i + 1);
   });
   return { l: l, sh: sh, akhir: n, tz: tz };
 }
-function kirimMasuk_(l) { return JSON.stringify({ masuk: l.map(function (x) { return { nomor: x.nomor, tanggal: x.tanggal, po: x.po, vk: x.vk, vendor: x.vendor, sj: x.sj, penerima: x.penerima, tempo: x.tempo, catatan: x.catatan, status: x.status, barang: x.barang }; }) }); }
+function kirimMasuk_(l) { return JSON.stringify({ masuk: l.map(function (x) { return { nomor: x.nomor, tanggal: x.tanggal, po: x.po, vk: x.vk, vendor: x.vendor, sj: x.sj, penerima: x.penerima, tempo: x.tempo, catatan: x.catatan, status: x.status, gd: x.gd, barang: x.barang }; }) }); }
 function muatMasuk() { jaga_(); return kirimMasuk_(bacaMasuk_(fileLuar_('Warehouse')).l); }
 function tiga_(x) { return Math.round(x * 1000) / 1000; }
 function nilaiTerima_(o, q, total, sudah) { return Math.max(0, Math.round(total * Math.min(1, (o.sudah + q) / o.qty)) - sudah); } // sama dengan nilaiTerima di web (src/js/gudang.js)
@@ -1036,13 +1150,13 @@ function simpanMasuk(isi) { jaga_();
       var u = ubah[k], x = cari(teks_(u.nomor));
       if (!u.buat) {
         if (!x) throw new Error(u.nomor + ' tidak ditemukan. Muat ulang halaman.');
-        if (STATUS_IN.indexOf(u.status) < 0) throw new Error('Status belum benar.');
+        if (STATUS_IN.indexOf(u.status) < 0) throw new Error('Status belum benar.'); izinGd_(x.gd);
         if (u.cek && x.status !== u.cek) throw new Error('Status ' + u.nomor + ' baru saja diubah orang lain menjadi ' + x.status + '. Muat ulang halaman.');
         if (u.status === 'Batal' && x.status === 'Diterima') { var pk = pemakai_(ss, x.nomor); if (pk) throw new Error('Barang dari ' + x.nomor + ' sudah dipakai di ' + pk + '. Batalkan ' + pk + ' dulu.'); }
         if (u.status === 'Diterima' && x.status !== 'Diterima') terima(x);
         x.status = u.status; ringkas.push(x.nomor + ' menjadi ' + u.status);
       } else {
-        var c = { nomor: teks_(u.nomor), tanggal: teks_(u.tanggal), po: teks_(u.po), sj: teks_(u.sj), penerima: teks_(u.penerima), catatan: teks_(u.catatan), status: 'Diterima', baris: [], barang: (u.barang || []).map(function (b) { return { kode: teks_(b.kode), qty: b.qty }; }) }, ada = {};
+        var c = { nomor: teks_(u.nomor), tanggal: teks_(u.tanggal), po: teks_(u.po), sj: teks_(u.sj), penerima: teks_(u.penerima), catatan: teks_(u.catatan), status: 'Diterima', gd: pakaiGd_(u.gd), baris: [], barang: (u.barang || []).map(function (b) { return { kode: teks_(b.kode), qty: b.qty }; }) }, ada = {};
         if (!/^\d{4}-\d{2}-\d{2}$/.test(c.tanggal)) throw new Error('Tanggal diterima belum benar.'); cekHari_(c.tanggal, d.tz, 'diterima');
         if (!c.sj) throw new Error('Nomor surat jalan harus diisi.');
         if (!c.penerima || c.penerima.length > 80 || c.sj.length > 80 || c.catatan.length > 500) throw new Error('Nama penerima kosong atau isian terlalu panjang.');
@@ -1055,9 +1169,9 @@ function simpanMasuk(isi) { jaga_();
         l.push(c); x = c; ringkas.push('Tambah ' + c.nomor + ' (' + c.po + ', ' + c.vendor + ', ' + c.barang.length + ' barang)');
       }
       var jalan = x.status === 'Diterima';
-      x.barang.forEach(function (b, i) { tulis[x.baris[i]] = [aman_(x.nomor), hari(x.tanggal), aman_(x.po), aman_(x.vk), aman_(x.vendor), aman_(x.sj), aman_(x.penerima), aman_(b.kode), aman_(b.nama), b.qty, aman_(b.satuan), Math.round(b.nilai / b.qty * 100) / 100, b.nilai, b.ppn || '', b.nilai + b.ppn, x.tempo ? hari(x.tempo) : '', aman_(x.catatan), x.status, jalan ? aman_(b.akun) : '', jalan && b.ppn ? aman_(akunPt_('ppnm')) : '', jalan ? aman_(akunPt_('hutang')) : '', b.qs, aman_(b.us)]; if (!jalan) b.akun = ''; });
+      x.barang.forEach(function (b, i) { tulis[x.baris[i]] = barisGd_([aman_(x.nomor), hari(x.tanggal), aman_(x.po), aman_(x.vk), aman_(x.vendor), aman_(x.sj), aman_(x.penerima), aman_(b.kode), aman_(b.nama), b.qty, aman_(b.satuan), Math.round(b.nilai / b.qty * 100) / 100, b.nilai, b.ppn || '', b.nilai + b.ppn, x.tempo ? hari(x.tempo) : '', aman_(x.catatan), x.status, jalan ? aman_(b.akun) : '', jalan && b.ppn ? aman_(akunPt_('ppnm')) : '', jalan ? aman_(akunPt_('hutang')) : '', b.qs, aman_(b.us)], x); if (!jalan) b.akun = ''; });
     });
-    tulisPeta_(d.sh, tulis, LEBAR_IN);
+    tulisPeta_(d.sh, tulis, LEBAR_IN + (banyakGd_() ? 1 : 0));
     catat_('Barang Masuk', ringkas);
     SpreadsheetApp.flush();
     return kirimMasuk_(l);
@@ -1086,23 +1200,23 @@ function bacaBaris_(ss, nama, judul, jadi, file) { // baris bernomor sama digabu
   return { l: l, sh: sh, akhir: n, tz: tz };
 }
 function bacaKeluar_(ss) {
-  return bacaBaris_(ss, 'OUT', JUDUL_OUT, function (r, tz) { return {
-    x: { tanggal: tanggal_(r[1], tz), jenis: teks_(r[2]) === 'Produksi' ? 'Produksi' : 'Terjual', order: teks_(r[3]), tujuan: teks_(r[4]), catatan: teks_(r[12]), status: teks_(r[13]) === 'Batal' ? 'Batal' : 'Keluar' },
+  return bacaBaris_(ss, 'OUT', judulGd_(ss, 'OUT', JUDUL_OUT), function (r, tz) { return {
+    x: { tanggal: tanggal_(r[1], tz), jenis: teks_(r[2]) === 'Produksi' ? 'Produksi' : 'Terjual', order: teks_(r[3]), tujuan: teks_(r[4]), catatan: teks_(r[12]), status: teks_(r[13]) === 'Batal' ? 'Batal' : 'Keluar', gd: bacaGd_(r[JUDUL_OUT.length]) },
     b: { kode: teks_(r[5]), nama: teks_(r[6]), por: teks_(r[7]), qty: Number(r[8]) || 0, satuan: teks_(r[9]), nilai: Number(r[11]) || 0, debit: teks_(r[14]), kredit: teks_(r[15]), jb: Number(r[16]) || 0, jd: Number(r[17]) || 0, jp: Number(r[18]) || 0 } }; });
 }
 function bacaRetur_(ss) {
-  return bacaBaris_(ss, 'RETUR', JUDUL_RET, function (r, tz) { return {
-    x: { tanggal: tanggal_(r[1], tz), jenis: teks_(r[2]), asal: teks_(r[3]), order: teks_(r[4]), pihak: teks_(r[5]), alasan: teks_(r[15]), status: teks_(r[16]) === 'Batal' ? 'Batal' : 'Selesai' },
+  return bacaBaris_(ss, 'RETUR', judulGd_(ss, 'RETUR', JUDUL_RET), function (r, tz) { return {
+    x: { tanggal: tanggal_(r[1], tz), jenis: teks_(r[2]), asal: teks_(r[3]), order: teks_(r[4]), pihak: teks_(r[5]), alasan: teks_(r[15]), status: teks_(r[16]) === 'Batal' ? 'Batal' : 'Selesai', gd: bacaGd_(r[JUDUL_RET.length]) },
     b: { kode: teks_(r[6]), nama: teks_(r[7]), por: teks_(r[8]), qty: Number(r[9]) || 0, satuan: teks_(r[10]), nilai: Number(r[12]) || 0, ppn: Number(r[13]) || 0, debit: teks_(r[17]), kredit: teks_(r[18]), rj: Number(r[20]) || 0, rp: Number(r[21]) || 0 } }; });
 }
 function polos_(l, kolom) { return l.map(function (x) { var o = {}; kolom.forEach(function (k) { o[k] = x[k]; }); return o; }); }
-function kirimKeluar_(l) { return JSON.stringify({ keluar: polos_(l, ['nomor', 'tanggal', 'jenis', 'order', 'tujuan', 'catatan', 'status', 'barang']) }); }
-function kirimRetur_(l) { return JSON.stringify({ retur: polos_(l, ['nomor', 'tanggal', 'jenis', 'asal', 'order', 'pihak', 'alasan', 'status', 'barang']) }); }
+function kirimKeluar_(l) { return JSON.stringify({ keluar: polos_(l, ['nomor', 'tanggal', 'jenis', 'order', 'tujuan', 'catatan', 'status', 'gd', 'barang']) }); }
+function kirimRetur_(l) { return JSON.stringify({ retur: polos_(l, ['nomor', 'tanggal', 'jenis', 'asal', 'order', 'pihak', 'alasan', 'status', 'gd', 'barang']) }); }
 function muatKeluar() { jaga_(); return kirimKeluar_(bacaKeluar_(fileLuar_('Warehouse')).l); }
 function muatRetur() { jaga_(); return kirimRetur_(bacaRetur_(fileLuar_('Warehouse')).l); }
 function pemakai_(ss, por) { // nomor transaksi aktif yang memakai barang dari satu penerimaan
   var ada = function (aktif) { return function (x) { return x.status === aktif && x.barang.some(function (b) { return b.por === por; }); }; };
-  var x = bacaKeluar_(ss).l.filter(ada('Keluar'))[0] || bacaRetur_(ss).l.filter(ada('Selesai'))[0]; return x ? x.nomor : '';
+  var x = bacaKeluar_(ss).l.filter(ada('Keluar'))[0] || bacaRetur_(ss).l.filter(ada('Selesai'))[0] || bacaPindah_(ss).l.filter(function (x) { return x.status !== 'Batal' && x.barang.some(function (b) { return b.por === por; }); })[0]; return x ? x.nomor : '';
 }
 /** Sisa dan nilai setiap lot. Sama dengan lot di web (src/js/gudang.js). */
 function lot_(masuk, keluar, retur) {
@@ -1125,18 +1239,18 @@ function barangLot_(l) { // periksa jumlah dan pastikan satu lot hanya disebut s
 /** Kerangka simpan untuk OUT dan RETUR. A: {grup, menu, awal, aktif, judul, baca, kirim, baru(u), terap(x), batal(x), baris(x, b, hari)} */
 function simpanGudang_(isi, A) { jaga_();
   return terkunci_(function () {
-    var ubah = JSON.parse(isi)[A.grup] || {}, ss = fileLuar_('Warehouse'), K = { masuk: bacaMasuk_(ss).l, keluar: bacaKeluar_(ss), retur: bacaRetur_(ss) }, d = K[A.grup], l = d.l, ringkas = [], tulis = {}, hari = function (t) { return Utilities.parseDate(t, d.tz, 'yyyy-MM-dd'); };
-    K.lot = function () { return lot_(K.masuk, K.keluar.l, K.retur.l); };
+    var ubah = JSON.parse(isi)[A.grup] || {}, ss = fileLuar_('Warehouse'), K = { masuk: bacaMasuk_(ss).l, keluar: bacaKeluar_(ss), retur: bacaRetur_(ss), pindah: banyakGd_() ? bacaPindah_(ss).l : [] }, d = K[A.grup], l = d.l, ringkas = [], tulis = {}, hari = function (t) { return Utilities.parseDate(t, d.tz, 'yyyy-MM-dd'); };
+    K.lot = function (gd) { return lotGd_(K, gd); };
     Object.keys(ubah).forEach(function (k) {
       var u = ubah[k], x = l.filter(function (y) { return y.nomor === teks_(u.nomor); })[0];
       if (!u.buat) {
         if (!x) throw new Error(u.nomor + ' tidak ditemukan. Muat ulang halaman.');
-        if (u.status !== A.aktif && u.status !== 'Batal') throw new Error('Status belum benar.');
+        if (u.status !== A.aktif && u.status !== 'Batal') throw new Error('Status belum benar.'); izinGd_(x.gd);
         if (u.cek && x.status !== u.cek) throw new Error('Status ' + u.nomor + ' baru saja diubah orang lain menjadi ' + x.status + '. Muat ulang halaman.');
         if (u.status === 'Batal' && x.status !== 'Batal') A.batal(x, K); else if (u.status === A.aktif && x.status !== A.aktif) A.terap(x, K);
         x.status = u.status; ringkas.push(x.nomor + ' menjadi ' + u.status);
       } else {
-        var c = A.baru(u, K); c.tanggal = teks_(u.tanggal); c.status = A.aktif; c.baris = []; c.barang = barangLot_(c.barang || u.barang);
+        u.gd = pakaiGd_(u.gd); var c = A.baru(u, K); c.gd = u.gd; c.tanggal = teks_(u.tanggal); c.status = A.aktif; c.baris = []; c.barang = barangLot_(c.barang || u.barang);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(c.tanggal)) throw new Error('Tanggal belum benar.'); cekHari_(c.tanggal, d.tz, A.grup);
         A.terap(c, K); c.nomor = nomorUrut_(A.awal, c.tanggal, teks_(u.nomor), l);
         while (c.baris.length < c.barang.length) c.baris.push(++d.akhir);
@@ -1144,9 +1258,9 @@ function simpanGudang_(isi, A) { jaga_();
       }
       if (A.grup === 'keluar') izinKeluar_(x);
       if (x.status === 'Batal') x.barang.forEach(function (b) { b.debit = b.kredit = ''; });
-      x.barang.forEach(function (b, i) { tulis[x.baris[i]] = A.baris(x, b, hari); });
+      x.barang.forEach(function (b, i) { tulis[x.baris[i]] = barisGd_(A.baris(x, b, hari), x); });
     });
-    tulisPeta_(d.sh, tulis, A.judul.length);
+    tulisPeta_(d.sh, tulis, A.judul.length + (banyakGd_() ? 1 : 0));
     if (A.selesai) A.selesai();
     catat_(A.menu, ringkas);
     SpreadsheetApp.flush();
@@ -1208,16 +1322,16 @@ function simpanKeluar(isi) { jaga_();
         L1.forEach(function (y) { y.barang.forEach(function (b) { var o = c.pasar.g[b.kode]; if (o) { o.sudah = tiga_(o.sudah + b.qty); o.sb += b.jb; o.sd += b.jd; o.sp += b.jp; } }); });
       } else if (u.pasar) { // barangnya diambil dari pesanan, dari kode barang masuk yang terlama
         if (!mat) mat = petaMaterial_(); c.pasar = ambilPasar_(c.tujuan, u.pasar, mat, null, u.scan); if (c.order !== PASAR + c.tujuan) throw new Error('Channel belum benar.'); c.barang = [];
-        var L = K.lot(), semua = Object.keys(L).map(function (k) { return L[k]; }).filter(function (o) { return o.sisa > 0 && o.tanggal <= teks_(u.tanggal); }).sort(function (x, y) { return x.tanggal < y.tanggal ? -1 : x.tanggal > y.tanggal ? 1 : x.por < y.por ? -1 : 1; });
+        var L = K.lot(u.gd), semua = Object.keys(L).map(function (k) { return L[k]; }).filter(function (o) { return o.sg > 0 && o.tanggal <= teks_(u.tanggal); }).sort(function (x, y) { return x.tanggal < y.tanggal ? -1 : x.tanggal > y.tanggal ? 1 : x.por < y.por ? -1 : 1; });
         Object.keys(c.pasar.g).forEach(function (k) {
-          var q = c.pasar.g[k].qs; semua.forEach(function (o) { if (o.kode === k && q > 0) { var n = Math.min(q, o.sisa); c.barang.push({ kode: k, por: o.por, qty: n }); q = tiga_(q - n); } });
-          if (q > 0) throw new Error('Stok ' + c.pasar.g[k].nama + ' kurang ' + q + '. Muat ulang halaman.');
+          var q = c.pasar.g[k].qs; semua.forEach(function (o) { if (o.kode === k && q > 0) { var n = Math.min(q, o.sg); c.barang.push({ kode: k, por: o.por, qty: n }); q = tiga_(q - n); } });
+          if (q > 0) throw new Error('Stok ' + c.pasar.g[k].nama + diGd_(u.gd) + ' kurang ' + q + '. Muat ulang halaman.');
         });
       }
       return c;
     },
     terap: function (x, K) {
-      var L = K.lot(), g = null; if (!mat) mat = petaMaterial_();
+      var L = K.lot(x.gd), g = null; if (!mat) mat = petaMaterial_();
       if (x.jenis === 'Terjual') {
         if (x.pasar) { g = x.pasar.g; tanda.push(x); }
         else if (x.baris.length && pasar_(x.order)) throw new Error(x.nomor + ' tidak bisa diaktifkan lagi. Catat ulang barang keluarnya.');
@@ -1233,7 +1347,7 @@ function simpanKeluar(isi) { jaga_();
         var o = L[b.por + '|' + b.kode], m = mat[b.kode], a = m && (x.jenis === 'Produksi' ? m.akp || akunPt_('wip') : m.ak);
         if (!o) throw new Error(b.kode + ' tidak ada di ' + b.por + '. Muat ulang halaman.');
         if (o.tanggal > x.tanggal) throw new Error(o.nama + ' di ' + b.por + ' baru masuk ' + balikTgl_(o.tanggal) + ', jadi tidak bisa keluar tanggal ' + balikTgl_(x.tanggal) + '.');
-        if (b.qty > o.sisa) throw new Error('Sisa ' + o.nama + ' di ' + b.por + ' hanya ' + o.sisa + ' ' + o.satuan + '. Muat ulang halaman.');
+        if (b.qty > o.sg) throw new Error('Sisa ' + o.nama + ' dari ' + b.por + diGd_(x.gd) + ' hanya ' + o.sg + ' ' + o.satuan + '. Muat ulang halaman.');
         if (!a) throw new Error('Akun keluar ' + o.nama + ' belum dipilih. Isi dulu di Database Produk atau Database Material.');
         b.nama = o.nama; b.satuan = o.satuan; b.nilai = ambilNilai_(o.nilai, o.sisa, b.qty); b.debit = akun_(a, o.nama + ': '); b.kredit = o.akun; b.jb = b.jd = b.jp = 0;
         if (g) { var p = g[b.kode]; if (!p) throw new Error(o.nama + ' tidak ada di pesanan ' + x.order + '.'); if (tiga_(p.sudah + b.qty) > p.qs) throw new Error(o.nama + ' di pesanan ' + x.order + ' tinggal ' + tiga_(p.qs - p.sudah) + ' ' + o.satuan + '. Muat ulang halaman.'); bagiJual_(p, b); }
@@ -1261,13 +1375,13 @@ function simpanRetur(isi) { jaga_();
       return c;
     },
     terap: function (x, K) {
-      var L = K.lot(), asal, salah = new Error(x.asal + ' tidak ditemukan atau sudah dibatalkan. Muat ulang halaman.');
+      var L = K.lot(x.gd), asal, salah = new Error(x.asal + ' tidak ditemukan atau sudah dibatalkan. Muat ulang halaman.');
       if (x.jenis === 'Barang Masuk') {
         var M = {}; K.masuk.forEach(function (m) { if (m.po === x.asal && m.status === 'Diterima') { M[m.nomor] = 1; asal = m; } }); if (!asal) throw salah;
         x.order = ''; x.pihak = asal.vendor;
         x.barang.forEach(function (b) {
           var o = L[b.por + '|' + b.kode]; if (!M[b.por] || !o) throw new Error(b.kode + ' tidak ada di ' + x.asal + '.');
-          if (b.qty > o.sisa) throw new Error(o.nama + ' yang bisa diretur hanya ' + o.sisa + ' ' + o.satuan + '. Muat ulang halaman.');
+          if (b.qty > o.sg) throw new Error(o.nama + ' yang bisa diretur' + diGd_(x.gd) + ' hanya ' + o.sg + ' ' + o.satuan + '. Muat ulang halaman.');
           b.nama = o.nama; b.satuan = o.satuan; b.nilai = ambilNilai_(o.nilai, o.sisa, b.qty); b.ppn = Math.max(0, Math.round(o.ppn * (o.rq + b.qty) / o.qty) - o.rppn); b.debit = akunPt_('hutang'); b.kredit = o.akun; b.rj = b.rp = 0;
         });
         return;
@@ -1288,7 +1402,7 @@ function simpanRetur(isi) { jaga_();
         Object.keys(g).forEach(function (k) { if (g[k].sudah > g[k].qty) throw new Error(g[k].nama + ' pengganti sudah diterima di ' + x.asal + ', jadi ' + x.nomor + ' tidak bisa dibatalkan.'); });
         return;
       }
-      var L = K.lot(); x.barang.forEach(function (b) { var o = L[b.por + '|' + b.kode]; if (!o || o.sisa < b.qty) throw new Error(b.nama + ' dari retur ini sudah keluar lagi, jadi ' + x.nomor + ' tidak bisa dibatalkan.'); }); },
+      var L = K.lot(x.gd); x.barang.forEach(function (b) { var o = L[b.por + '|' + b.kode]; if (!o || o.sg < b.qty) throw new Error(b.nama + ' dari retur ini sudah keluar lagi, jadi ' + x.nomor + ' tidak bisa dibatalkan.'); }); },
     baris: function (x, b, hari) { return [aman_(x.nomor), hari(x.tanggal), x.jenis, aman_(x.asal), aman_(x.order), aman_(x.pihak), aman_(b.kode), aman_(b.nama), aman_(b.por), b.qty, aman_(b.satuan), unit_(b), b.nilai, b.ppn || '', b.nilai + b.ppn, aman_(x.alasan), x.status, aman_(b.debit), aman_(b.kredit), x.status !== 'Batal' && b.ppn ? aman_(akunPt_('ppnm')) : ''].concat(x.jenis !== 'Penjualan' ? ['', '', '', '', '', ''] : [b.rj, b.rp || '', b.rj + b.rp].concat(x.status === 'Batal' ? ['', '', ''] : [aman_(akunPt_('retur', x.pihak)), b.rp ? aman_(akunPt_('ppnk')) : '', aman_(akunPt_('piutang'))])); } });
 }
 
@@ -1978,7 +2092,8 @@ function riwayatPos_(l, keluar, kas, t, mode) {
     return { struk: s.struk, kasir: s.kasir, ganti: s.ganti, oleh: s.oleh, alasan: s.alasan, nomor: x.nomor, tanggal: x.tanggal, bayar: x.bayar, customer: x.customer, total: tot, barang: b, status: x.status === 'Batal' ? 'Batal' : lengkap ? 'Lunas' : 'Belum lengkap' };
   }).reverse();
 }
-function lotUrut_(L, tanggal) { return Object.keys(L).map(function (k) { return L[k]; }).filter(function (o) { return o.sisa > 0 && (!tanggal || o.tanggal <= tanggal); }).sort(function (x, y) { return x.tanggal < y.tanggal ? -1 : x.tanggal > y.tanggal ? 1 : x.por < y.por ? -1 : 1; }); }
+function lotPos_(ss, keluar, gd) { return lotGd_({ masuk: bacaMasuk_(ss).l, keluar: { l: keluar }, retur: bacaRetur_(ss), pindah: banyakGd_() ? bacaPindah_(ss).l : [] }, gd); } // kasir memakai gudang akunnya, atau gudang utama
+function lotUrut_(L, tanggal) { return Object.keys(L).map(function (k) { return L[k]; }).filter(function (o) { return o.sg > 0 && (!tanggal || o.tanggal <= tanggal); }).sort(function (x, y) { return x.tanggal < y.tanggal ? -1 : x.tanggal > y.tanggal ? 1 : x.por < y.por ? -1 : 1; }); }
 /** Yang dibutuhkan layar kasir saja: harga jual dan sisa stok, tanpa harga pokok dan vendor. */
 // bagian 'barang' (barang, stok, aturan) diminta lebih dulu supaya layar kasir cepat terbuka; 'lain' (penjualan hari ini, customer) menyusul
 function muatPos(bagian, hari) { jaga_();
@@ -1990,7 +2105,8 @@ function muatPos(bagian, hari) { jaga_();
   var keluar = bacaKeluar_(ss).l, o = { tanggal: t };
   if (bagian !== 'lain') {
     var mat = petaMaterial_(), stok = {}; o.atur = aturanPos_(bacaCoa_(sheet_())); if (!SESI_.semua) delete o.atur.akun;
-    lotUrut_(lot_(bacaMasuk_(ss).l, keluar, bacaRetur_(ss).l), t).forEach(function (x) { stok[x.kode] = tiga_((stok[x.kode] || 0) + x.sisa); });
+    var gd = pakaiGd_(); if (banyakGd_()) o.gd = namaGd_(gd);
+    lotUrut_(lotPos_(ss, keluar, gd), t).forEach(function (x) { stok[x.kode] = tiga_((stok[x.kode] || 0) + x.sg); });
     var PD = semuaProduk_(), kol = function (r) { var n = PD.mentah.js.filter(function (x) { return r.test(x); })[0]; return n ? idKolom_(n) : ''; }, kw = kol(/warna/i), ku = kol(/ukuran|size/i), kj = kol(/^jenis/i);
     if (PD.besar) o.besar = PD.produk.length; // hanya yang ada stoknya yang dikirim ke kasir
     o.barang = (PD.besar ? PD.produk.filter(function (p) { return stok[p.kode] > 0; }) : PD.produk).map(function (p) { var m = mat[p.kode] || {}; return { kode: p.kode, nama: p.nama, ni: p.ni, w: p.sub[kw] || '', u: p.sub[ku] || '', j: kj && p.sub[kj] || undefined, harga: p.jual, satuan: m.satuan || 'Pcs', stok: Math.floor(tiga_((stok[p.kode] || 0) / (m.kv || 1))) }; });
@@ -2012,7 +2128,7 @@ function simpanPos(isi) { jaga_();
     if (METODE_POS.indexOf(u.bayar) < 0) throw new Error('Metode pembayaran belum benar.');
     var x = so.l.filter(function (y) { var s = strukPos_(y); return s && s.struk === struk; })[0], mat = petaMaterial_(); POS_ = true;
     if (x && x.status === 'Batal') throw new Error('Struk ' + struk + ' sudah dibatalkan.');
-    var L = lotUrut_(lot_(bacaMasuk_(ss).l, bacaKeluar_(ss).l, bacaRetur_(ss).l)), kas = bacaKas_(fileLuar_('Buku Kas & Bank')).l;
+    var L = lotUrut_(lotPos_(ss, bacaKeluar_(ss).l, pakaiGd_())), kas = bacaKas_(fileLuar_('Buku Kas & Bank')).l;
     if (!P.kas[u.bayar]) throw new Error('Belum ada akun Kas & Bank di COA.');
     if (!x) {
       var t = teks_(u.tanggal), batas = Utilities.formatDate(new Date(Date.now() - 3 * 864e5), so.tz, 'yyyy-MM-dd'), cs = null, produk = {}, dua = {}, total = 0; if (!/^\d{4}-\d{2}-\d{2}$/.test(t) || t > hari || t < batas) t = hari;
@@ -2024,7 +2140,7 @@ function simpanPos(isi) { jaga_();
         if (!ok(c.qty) || !c.qty || tiga_(c.qty) !== c.qty || !ok(c.harga) || !c.harga || !ok(c.diskon) || c.diskon > c.harga) throw new Error('Qty, harga, atau diskon ' + p.nama + ' belum benar.');
         if (!SESI_.semua && !P.ubah && (c.diskon || (p.jual && c.harga !== p.jual))) throw new Error('Harga ' + p.nama + ' harus ' + p.jual + '. Muat ulang halaman POS.');
         var h = hitungPos_(c, P.ppn), butuh = tiga_(c.qty * (m.kv || 1)), sisa = 0; total += h.netto + h.ppn;
-        L.forEach(function (o) { if (o.kode === kode && o.tanggal <= t) sisa = tiga_(sisa + o.sisa); });
+        L.forEach(function (o) { if (o.kode === kode && o.tanggal <= t) sisa = tiga_(sisa + o.sg); });
         if (sisa < butuh) throw new Error('Stok ' + p.nama + ' tinggal ' + Math.floor(tiga_(sisa / (m.kv || 1))) + '.');
         if (!m.ak) throw new Error('Akun keluar ' + p.nama + ' belum dipilih. Isi dulu di Database Produk.');
         return { kode: kode, nama: p.nama, qty: c.qty, satuan: m.satuan || 'Pcs', harga: h.bruto / c.qty, diskon: h.diskon / c.qty, ppnp: P.ppn === 'tanpa' ? 0 : 11, ppn: h.ppn };
@@ -2035,7 +2151,7 @@ function simpanPos(isi) { jaga_();
     }
     if (!bacaKeluar_(ss).l.some(function (y) { return y.status === 'Keluar' && y.order === x.nomor; })) {
       var ambil = []; x.barang.forEach(function (b) {
-        var q = tiga_(b.qty * (mat[b.kode] && mat[b.kode].kv || 1)); L.forEach(function (o) { if (o.kode === b.kode && o.tanggal <= x.tanggal && q > 0) { var n = Math.min(q, o.sisa); ambil.push({ kode: b.kode, por: o.por, qty: n }); q = tiga_(q - n); } });
+        var q = tiga_(b.qty * (mat[b.kode] && mat[b.kode].kv || 1)); L.forEach(function (o) { if (o.kode === b.kode && o.tanggal <= x.tanggal && q > 0) { var n = Math.min(q, o.sg); ambil.push({ kode: b.kode, por: o.por, qty: n }); q = tiga_(q - n); } });
         if (q > 0) throw new Error('Stok ' + b.nama + ' kurang ' + q + '.');
       });
       simpanKeluar(JSON.stringify({ keluar: { p: { buat: true, tanggal: x.tanggal, jenis: 'Terjual', order: x.nomor, tujuan: x.customer || 'Umum', catatan: 'POS ' + struk, barang: ambil } } }));
@@ -2072,22 +2188,22 @@ function aturPos(isi) { jaga_();
 // ========== Username, password, dan akses menu ==========
 // Data akun disimpan di Script Properties, bukan di sheet. Password tidak pernah dikirim: browser mengolahnya dulu (PBKDF2, 600.000 putaran),
 // lalu di sini hasilnya diacak lagi dengan garam. Setiap permintaan data lewat panggil(), yang memeriksa sesi dan menunya.
-var SESI_ = null, SUPER = 'superadmin', UMUR_SESI = 12 * 3600 * 1000, STOK_ = ['masuk', 'keluar', 'retur', 'po', 'material', 'rekap'];
+var SESI_ = null, SUPER = 'superadmin', UMUR_SESI = 12 * 3600 * 1000, STOK_ = ['masuk', 'keluar', 'retur', 'po', 'material', 'rekap', 'gudang', 'pindah'];
 // data yang diperlukan setiap menu
 var BUTUH = {
   'dash-jual': STOK_.concat('so'), 'dash-keu': STOK_.concat('kas', 'settle', 'coa', 'manual', 'aset'), 'dash-gudang': STOK_, coa: ['coa', 'material'], proses: ['proses', 'produk', 'sub'], produk: ['produk', 'proses', 'sub', 'coa', 'material'],
   customer: ['customer', 'kodepos'], vendor: ['vendor', 'kodepos'], material: ['material', 'coa', 'produk', 'proses', 'sub', 'masuk'], pr: ['pr', 'po', 'material'], po: ['po', 'pr', 'vendor', 'material', 'masuk', 'retur'],
   marketplace: STOK_.concat('so', 'coa', 'produk', 'proses', 'sub'), siapkan: ['material'], packing: STOK_.concat('so', 'coa', 'produk', 'proses', 'sub'), so: STOK_.concat('so', 'customer', 'produk', 'proses', 'sub'), masuk: STOK_.concat('coa'), keluar: STOK_.concat('so', 'coa', 'customer', 'produk', 'proses', 'sub'),
   rekap: STOK_.concat('produk'), 'keluar-produksi': STOK_.concat('proses', 'coa'), retur: STOK_.concat('so', 'coa'), stok: STOK_, kas: ['kas', 'settle', 'coa', 'customer', 'vendor'], settle: STOK_.concat('so', 'kas', 'settle', 'coa', 'manual', 'aset'), jurnal: STOK_.concat('kas', 'settle', 'coa', 'manual', 'aset'),
-  'buku-besar': STOK_.concat('kas', 'settle', 'coa', 'manual', 'aset'), manual: ['manual', 'coa', 'aset'], aset: ['aset', 'manual', 'coa', 'vendor'], pos: ['pos'], 'laba-rugi': STOK_.concat('kas', 'settle', 'coa', 'manual', 'aset'), neraca: STOK_.concat('kas', 'settle', 'coa', 'manual', 'aset'), 'uang-muka': STOK_.concat('so', 'kas', 'settle', 'coa', 'manual', 'aset', 'customer', 'vendor'), piutang: STOK_.concat('so', 'kas', 'settle', 'coa', 'manual', 'aset', 'customer'), hutang: STOK_.concat('kas', 'settle', 'coa', 'manual', 'aset', 'vendor'), 'analisa-keu': STOK_.concat('kas', 'settle', 'coa', 'manual', 'aset'), 'arus-kas': ['kas', 'settle', 'coa']
+  'buku-besar': STOK_.concat('kas', 'settle', 'coa', 'manual', 'aset'), manual: ['manual', 'coa', 'aset'], aset: ['aset', 'manual', 'coa', 'vendor'], pos: ['pos'], gudang: STOK_, pindah: STOK_, 'laba-rugi': STOK_.concat('kas', 'settle', 'coa', 'manual', 'aset'), neraca: STOK_.concat('kas', 'settle', 'coa', 'manual', 'aset'), 'uang-muka': STOK_.concat('so', 'kas', 'settle', 'coa', 'manual', 'aset', 'customer', 'vendor'), piutang: STOK_.concat('so', 'kas', 'settle', 'coa', 'manual', 'aset', 'customer'), hutang: STOK_.concat('kas', 'settle', 'coa', 'manual', 'aset', 'vendor'), 'analisa-keu': STOK_.concat('kas', 'settle', 'coa', 'manual', 'aset'), 'arus-kas': ['kas', 'settle', 'coa']
 };
 // menu yang boleh menjalankan setiap perintah selain memuat data
 var PERINTAH = {
   simpanCoa: ['coa'], simpanProses: ['proses'], simpanSub: ['produk'], simpanProduk: ['produk'], simpanCustomer: ['customer'], simpanVendor: ['vendor'], simpanMaterial: ['material'], simpanPr: ['pr'], simpanPo: ['po'], simpanMasuk: ['masuk'],
-  simpanKeluar: ['keluar', 'keluar-produksi', 'marketplace', 'packing'], muatAlur: ['marketplace', 'so', 'siapkan', 'packing'], simpanAlur: ['marketplace', 'so', 'siapkan', 'packing'], simpanRetur: ['retur'], simpanSo: ['so', 'piutang'], muatPasar: ['marketplace', 'settle'], muatTungguPasar: ['marketplace', 'keluar', 'packing'], simpanPasar: ['marketplace'], simpanPetaSku: ['marketplace'], simpanKas: ['kas', 'uang-muka'], muatSettleRinci: ['settle'], simpanSettle: ['settle'], alihkanSettle: ['settle'], simpanManual: ['manual'], simpanAset: ['aset'], muatWilayah: ['dash-jual'], pindaiKomputer: ['keluar', 'marketplace', 'packing', 'pos', 'so'], simpanPos: ['pos'], batalPos: ['pos'], aturPos: ['pos']
+  simpanKeluar: ['keluar', 'keluar-produksi', 'marketplace', 'packing'], muatAlur: ['marketplace', 'so', 'siapkan', 'packing'], simpanAlur: ['marketplace', 'so', 'siapkan', 'packing'], simpanRetur: ['retur'], simpanSo: ['so', 'piutang'], muatPasar: ['marketplace', 'settle'], muatTungguPasar: ['marketplace', 'keluar', 'packing'], simpanPasar: ['marketplace'], simpanPetaSku: ['marketplace'], simpanKas: ['kas', 'uang-muka'], muatSettleRinci: ['settle'], simpanSettle: ['settle'], alihkanSettle: ['settle'], simpanManual: ['manual'], simpanAset: ['aset'], simpanGudang: ['gudang'], simpanPindah: ['pindah'], muatWilayah: ['dash-jual'], pindaiKomputer: ['keluar', 'marketplace', 'packing', 'pos', 'so'], simpanPos: ['pos'], batalPos: ['pos'], aturPos: ['pos']
 };
 function perintah_() {
-  return { muatCoa: muatCoa, muatProses: muatProses, muatSub: muatSub, muatProduk: muatProduk, muatCustomer: muatCustomer, muatVendor: muatVendor, muatMaterial: muatMaterial, muatPr: muatPr, muatPo: muatPo, muatMasuk: muatMasuk, muatKeluar: muatKeluar, muatRetur: muatRetur, muatSo: muatSo, muatKas: muatKas, muatRekap: muatRekap, muatSettle: muatSettle, muatSettleRinci: muatSettleRinci, simpanSettle: simpanSettle, alihkanSettle: alihkanSettle, muatManual: muatManual, simpanManual: simpanManual, muatAset: muatAset, simpanAset: simpanAset, muatKodepos: muatKodepos,
+  return { muatCoa: muatCoa, muatProses: muatProses, muatSub: muatSub, muatProduk: muatProduk, muatCustomer: muatCustomer, muatVendor: muatVendor, muatMaterial: muatMaterial, muatPr: muatPr, muatPo: muatPo, muatMasuk: muatMasuk, muatKeluar: muatKeluar, muatRetur: muatRetur, muatSo: muatSo, muatKas: muatKas, muatRekap: muatRekap, muatSettle: muatSettle, muatSettleRinci: muatSettleRinci, simpanSettle: simpanSettle, alihkanSettle: alihkanSettle, muatManual: muatManual, simpanManual: simpanManual, muatAset: muatAset, simpanAset: simpanAset, muatGudang: muatGudang, simpanGudang: simpanGudang, muatPindah: muatPindah, simpanPindah: simpanPindah, muatKodepos: muatKodepos,
     muatPasar: muatPasar, muatTungguPasar: muatTungguPasar, muatWilayah: muatWilayah, muatAlur: muatAlur, simpanAlur: simpanAlur, simpanCoa: simpanCoa, simpanProses: simpanProses, simpanSub: simpanSub, simpanProduk: simpanProduk, simpanCustomer: simpanCustomer, simpanVendor: simpanVendor, simpanMaterial: simpanMaterial, simpanPr: simpanPr, simpanPo: simpanPo, simpanMasuk: simpanMasuk, simpanKeluar: simpanKeluar, simpanRetur: simpanRetur, simpanSo: simpanSo, simpanPasar: simpanPasar, simpanPetaSku: simpanPetaSku, simpanKas: simpanKas, pindaiKomputer: pindaiKomputer, muatPos: muatPos, simpanPos: simpanPos, batalPos: batalPos, aturPos: aturPos };
 }
 function jaga_() { if (!DIKUNCI_) NILAI_ = {}; if (!SESI_) throw new Error('Muat ulang halaman, lalu masuk dengan username dan password.'); }
@@ -2100,7 +2216,7 @@ function rahasia_() { var p = props_(), r = p.getProperty('RAHASIA'); if (!r) { 
 function tanda_(u, habis, v) { return heks_(Utilities.computeHmacSha256Signature(u + '|' + habis + '|' + v, rahasia_())); }
 function profil_(a) {
   var data = {}, semua = a.u === SUPER; if (!semua) a.menu.forEach(function (m) { (BUTUH[m] || []).forEach(function (d) { data[d] = 1; }); });
-  return { u: a.u, nama: a.nama, kunci: heks_(Utilities.computeHmacSha256Signature('simpanan|' + a.u + '|' + a.v, rahasia_())), semua: semua, menu: semua ? null : a.menu.filter(function (m) { return BUTUH[m]; }), data: semua ? null : Object.keys(data) };
+  return { u: a.u, nama: a.nama, kunci: heks_(Utilities.computeHmacSha256Signature('simpanan|' + a.u + '|' + a.v, rahasia_())), semua: semua, menu: semua ? null : a.menu.filter(function (m) { return BUTUH[m]; }), data: semua ? null : Object.keys(data), gd: semua || !a.gd || !a.gd.length ? null : a.gd };
 }
 function buatSesi_(a) { var habis = Date.now() + UMUR_SESI; return JSON.stringify({ token: a.u + '|' + habis + '|' + tanda_(a.u, habis, a.v), akun: profil_(a), perangkat: perangkat_(a) }); }
 function bacaSesi_(token) {
@@ -2113,7 +2229,7 @@ function izinKeluar_(x) { if (!POS_ && SESI_.menu && !(x.jenis === 'Produksi' ? 
  * Data yang barisnya banyak dikirim per potongan 1.000 transaksi, masing-masing dengan sidiknya. Browser menyebut sidik potongan yang sudah dipunyai,
  * jadi yang dikirim hanya potongan yang berubah. Data lain dianggap satu potongan. Hasil: {potong: {k, h: [sidik], isi: [potongan, atau null kalau sudah dipunyai]}}
  */
-var POTONG = { kas: 1, manual: 1, masuk: 1, keluar: 1, retur: 1, so: 1, po: 1, pr: 1, rekap: 1, settle: 1, aset: 1 }, ISI_POTONG = 1000, MAKS_KIRIM = 8e6; // Google menolak jawaban di atas 50 MB, jadi sisanya diminta lagi oleh browser (ditandai 0)
+var POTONG = { kas: 1, manual: 1, masuk: 1, keluar: 1, retur: 1, so: 1, po: 1, pr: 1, rekap: 1, settle: 1, aset: 1, pindah: 1 }, ISI_POTONG = 1000, MAKS_KIRIM = 8e6; // Google menolak jawaban di atas 50 MB, jadi sisanya diminta lagi oleh browser (ditandai 0)
 function potong_(k, s, punya) {
   var siap = k === 'produk' ? SIAP_ : null, l = siap || [s], h = [], isi = [], ada = {}, kirim = 0; [].concat(punya || []).forEach(function (x) { ada[x] = 1; });
   if (POTONG[k]) { var a = JSON.parse(s)[k]; l = []; for (var i = 0; i < a.length; i += ISI_POTONG) l.push(JSON.stringify(a.slice(i, i + ISI_POTONG))); }
@@ -2177,7 +2293,7 @@ function gantiPassword_(lama, baru, dev) {
   return terkunci_(function () { var a = cobaPassword_(SESI_.u, lama, dev); if (!a) throw new Error('Password lama salah.'); pasang_(a, baru); props_().setProperty('AKUN_' + a.u, JSON.stringify(a)); catat_('Pengguna', ['Ganti password ' + a.u]); return buatSesi_(a); });
 }
 function muatPengguna_() {
-  var p = props_().getProperties(), l = Object.keys(p).filter(function (k) { return k.indexOf('AKUN_') === 0; }).map(function (k) { var a = JSON.parse(p[k]); return { u: a.u, nama: a.nama, menu: a.menu, aktif: a.aktif, semua: a.u === SUPER }; });
+  var p = props_().getProperties(), l = Object.keys(p).filter(function (k) { return k.indexOf('AKUN_') === 0; }).map(function (k) { var a = JSON.parse(p[k]); return { u: a.u, nama: a.nama, menu: a.menu, gd: a.gd || [], aktif: a.aktif, semua: a.u === SUPER }; });
   return JSON.stringify({ pengguna: l.sort(function (a, b) { return a.semua ? -1 : b.semua ? 1 : a.u < b.u ? -1 : 1; }) });
 }
 function simpanPengguna_(x) {
@@ -2185,7 +2301,7 @@ function simpanPengguna_(x) {
     var u = teks_(x.u).toLowerCase(), a = ambilAkun_(u), menu = (x.menu || []).filter(function (m) { return BUTUH[m]; }), nama = teks_(x.nama).slice(0, 80);
     if (!/^[a-z0-9._-]{3,30}$/.test(u)) throw new Error('Username 3 sampai 30 huruf kecil atau angka, tanpa spasi.'); if (u === SUPER) throw new Error('Superadmin tidak diubah dari sini.');
     if (x.buat && a) throw new Error('Username ' + u + ' sudah dipakai.'); if (!x.buat && !a) throw new Error('Pengguna tidak ditemukan. Muat ulang halaman.'); if (!nama) throw new Error('Isi nama atau departemen.'); if (!menu.length) throw new Error('Pilih minimal satu menu.'); if (x.buat && !x.kunci) throw new Error('Isi password.');
-    var baru = a || { u: u }; baru.nama = nama; baru.menu = menu; if (baru.aktif && !x.aktif) baru.v = acakan_().slice(0, 12); baru.aktif = !!x.aktif; if (x.kunci) pasang_(baru, x.kunci); if (!baru.h) throw new Error('Isi password.');
+    var baru = a || { u: u }; baru.nama = nama; baru.menu = menu; if (x.gd) baru.gd = [].concat(x.gd).map(kodeGd_).filter(satuGd_); if (baru.aktif && !x.aktif) baru.v = acakan_().slice(0, 12); baru.aktif = !!x.aktif; if (x.kunci) pasang_(baru, x.kunci); if (!baru.h) throw new Error('Isi password.');
     props_().setProperty('AKUN_' + u, JSON.stringify(baru)); if (x.kunci) CacheService.getScriptCache().remove('gagal_' + sidik_('', u)); catat_('Pengguna', [(x.buat ? 'Tambah ' : 'Ubah ') + u + ' (' + nama + '), menu: ' + menu.join(', ') + (x.aktif ? '' : ', nonaktif') + (x.kunci && !x.buat ? ', password diganti' : '')]);
     return muatPengguna_();
   });

@@ -78,6 +78,10 @@ const JENIS={
     isi:n=>{const b=ERP.bukuBesar.cetak(n);return{judul:'BUKU BESAR',nomor:b.o.kode,kiri:{judul:'Akun',nama:b.o.nama,baris:[b.o.kode]},info:[['Periode',b.periode],['Saldo awal',b.awal],...(b.cari?[['Pencarian',b.cari]]:[])],
       kolom:[{l:'Tanggal',x:18,w:18},{l:'Transaksi',x:38,w:72},{l:'Debit',x:111,w:25,al:'r'},{l:'Kredit',x:138,w:25,al:'r'},{l:'Saldo',x:165,w:27,al:'r'}],baris:b.B.map(q=>{const[t,nm,j,k,d,kr,s]=b.baris(q);return[t,{s:j,b:1,k:[nm,k]},d,kr,s]}),
       jumlah:[['Saldo awal',b.awal],['Total debit',b.d],['Total kredit',b.k],['Saldo akhir',b.akhir]],catatan:b.lebih>0?[['Catatan',`Hanya 2.000 baris pertama yang dicetak. Pilih Ringkas per hari atau per bulan supaya semuanya masuk.`]]:[]}}},
+  pindah:{nama:'Surat Jalan',berkas:'Surat Jalan',kembali:'pg-lihat',cari:n=>halaman.pindah.cari(n),
+    isi(x,F,kop){const G=k=>ERP.gd.daftar().find(g=>g.k===k)||{nama:k},a=G(x.dari),b=G(x.ke),m=new Map();for(const q of x.barang){const o=m.get(q.kode)||{...q,qty:0};o.qty=Math.round((o.qty+q.qty)*1000)/1000;m.set(q.kode,o)}
+      return{judul:'SURAT JALAN',nomor:x.nomor,tanda:x.status==='Batal'?'DIBATALKAN':'',kiri:{judul:'Kirim ke',nama:b.nama,baris:[b.alamat,b.pj&&'Penanggung jawab: '+b.pj].filter(Boolean)},info:[['Tanggal',tgl(x.tanggal)],['Keperluan','Pindah gudang'],['Dari',a.nama]],
+        kolom:[{l:'No',x:18,w:8},{l:'Nama barang',x:27,w:88},{l:'Qty',x:117,w:20,al:'r'},{l:'Satuan',x:141,w:16},{l:'Diterima',x:159,w:33}],baris:[...m.values()].map((q,i)=>[i+1,{s:q.nama,b:1,k:[q.kode]},nq.format(q.qty),q.satuan,'']),jumlah:[],catatan:[['Catatan',x.catatan]],ttd:[{judul:'Disiapkan oleh '+a.nama,nama:x.oleh},{judul:'Pengirim',nama:''},{judul:'Diterima oleh '+b.nama,nama:x.penerima||''}]}}},
   // dua dokumen serah terima satu kode penyiapan: penjualan ke gudang, lalu gudang ke packing sekaligus bukti barang keluar terjual
   ambil:{nama:'Pesanan Penjualan',berkas:'Pesanan Penjualan',kembali:'al-buka',cari:n=>ERP.alur.rinci(n),
     isi(x){const G=ERP.alur.grup(x.l).filter(o=>o.tahap!=='Batal');let n=0;
