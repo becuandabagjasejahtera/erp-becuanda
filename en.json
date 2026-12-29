@@ -3184,5 +3184,13 @@
 "Sudah cair, biaya aslinya tercatat": "Released, actual fees recorded",
 "Penjualan yang belum cair": "Unreleased sales",
 "Estimasi biaya": "Estimated fees",
-"Estimasi sebelumnya": "Previous estimate"
+"Estimasi sebelumnya": "Previous estimate",
+"Tanggal Kirim": "Ship Date",
+"Sesuai tanggal kirim di marketplace": "Follow the marketplace ship date",
+"Satu tanggal untuk semua": "One date for all",
+"Dicatat tanggal": "Recorded on",
+"Untuk ¤ pesanan tanpa tanggal kirim": "For ¤ orders without a ship date",
+"¤ sampai ¤, ¤ nomor keluar": "¤ to ¤, ¤ goods-out numbers",
+"¤ pesanan barangnya baru tercatat masuk sesudah tanggal kirimnya, jadi dicatat keluar di tanggal barangnya masuk.": "¤ orders have goods that were only recorded in after their ship date, so they are recorded out on the date the goods came in.",
+"Tanggal kirim terisi dari file pesanan. Import lagi file pesanannya kalau ingin mengisinya.": "The ship date comes from the order file. Import the order file again to fill it in."
 }

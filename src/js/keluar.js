@@ -25,7 +25,7 @@ const returHitung=()=>daftarR().filter(x=>x.status!=='Batal');   // termasuk yan
 const kembali=n=>{const m=new Map();for(const x of returHitung())if(x.asal===n)for(const b of x.barang){const k=b.por+'|'+b.kode,o=m.get(k)||{qty:0,nilai:0,rj:0,rp:0};o.qty=b3(o.qty+b.qty);o.nilai+=b.nilai;o.rj+=b.rj||0;o.rp+=b.rp||0;m.set(k,o)}return m};
 const pasar=x=>x.jenis==='Terjual'&&!/^SO\d{16}$/.test(x.order);
 // menyimpan dan menunggu jawaban server, untuk barang keluar marketplace yang ikut mengubah sheet pesanan
-const tungguK=isi=>{const o=st.db.doc(DK),x={keluar:{[kunciK(isi.nomor)]:isi}};return st.doc[DK]?.ada?o.update(x):o.set(x)};
+const tungguK=isi=>{const o=st.db.doc(DK),x={keluar:Object.fromEntries([].concat(isi).map(i=>[kunciK(i.nomor),i]))};return st.doc[DK]?.ada?o.update(x):o.set(x)};
 ERP.keluar={daftar:()=>daftarK(),PASAR,tungguK,jurnalKeluar,barisKeluar,barisRetur,barangRetur,nomor:t=>nmr('SP',t,daftarK())};
 for(const[J,C]of Object.entries(JENIS)){const ui={cari:'',st:'',hlm:0,...ERP.rentang.awal()};
   halaman[C.id]={judul:C.judul,dok:DK,siap:()=>!!AK,...(J==='Terjual'?{daftar:daftarK,async muat(){const r=await fetch('data/keluar.json');if(!r.ok)throw 0;AK=await r.json()}}:{get gagal(){return halaman.keluar.gagal}}),
