@@ -3100,5 +3100,22 @@
 "Scan pindah gudang": "Scan warehouse transfer",
 "Arahkan kamera ke barcode barang.": "Point the camera at the item barcode.",
 "Buka lagi Pindah Gudang di komputer": "Reopen Warehouse Transfer on the computer",
-"Selesai. Halaman ini boleh ditutup. Simpan kirimannya di komputer.": "Done. You can close this page. Save the transfer on the computer."
+"Selesai. Halaman ini boleh ditutup. Simpan kirimannya di komputer.": "Done. You can close this page. Save the transfer on the computer.",
+"¤ resi yang sudah discan ketemu pesanannya": "¤ scanned tracking numbers now match an order",
+"¤ resi yang sudah discan menunggu pesanannya": "¤ scanned tracking numbers waiting for their order",
+"Import file pesanan terbaru supaya resinya tersambung. Stok belum berkurang.": "Import the latest order file to link them. Stock has not been reduced yet.",
+"Periksa, lalu catat keluar. Tanggalnya memakai tanggal scan.": "Review, then record the goods issue. The scan date is used.",
+"Periksa dan catat keluar": "Review and record issue",
+"Lihat daftarnya": "View the list",
+"Resi yang sudah discan": "Scanned tracking numbers",
+"Siap dicatat keluar": "Ready to record",
+"Perlu diperiksa": "Needs review",
+"Menunggu pesanan": "Waiting for order",
+"Mencocokkan dengan pesanan…": "Matching with orders…",
+"Tidak ada resi yang menunggu.": "No tracking numbers waiting.",
+"Didata": "Recorded",
+"Tersimpan otomatis. Stok berubah setelah pesanannya diimport lalu dicatat keluar.": "Saved automatically. Stock changes after the order is imported and the issue recorded.",
+"¤ resi didata, menunggu pesanannya": "¤ tracking numbers recorded, waiting for their order",
+"Tidak ada pesanan yang menunggu dikirim. Resi tetap bisa discan untuk didata dulu.": "No orders are waiting to ship. Tracking numbers can still be scanned and recorded.",
+"Resi ini discan sebelum pesanannya diimport. Yang sudah ketemu pesanannya bisa dicatat keluar tanpa discan ulang, dengan tanggal scan.": "These were scanned before their order was imported. Matched ones can be recorded without rescanning, using the scan date."
 }
