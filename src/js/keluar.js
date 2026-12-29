@@ -25,7 +25,7 @@ const kembali=n=>{const m=new Map();for(const x of returAktif())if(x.asal===n)fo
 const pasar=x=>x.jenis==='Terjual'&&!/^SO\d{16}$/.test(x.order);
 // menyimpan dan menunggu jawaban server, untuk barang keluar marketplace yang ikut mengubah sheet pesanan
 const tungguK=isi=>{const o=st.db.doc(DK),x={keluar:{[kunciK(isi.nomor)]:isi}};return st.doc[DK]?.ada?o.update(x):o.set(x)};
-ERP.keluar={PASAR,tungguK,jurnalKeluar,barisKeluar,barisRetur,nomor:t=>nmr('SP',t,daftarK())};
+ERP.keluar={daftar:()=>daftarK(),PASAR,tungguK,jurnalKeluar,barisKeluar,barisRetur,nomor:t=>nmr('SP',t,daftarK())};
 for(const[J,C]of Object.entries(JENIS)){const ui={cari:'',st:'',hlm:0,a:'',z:''};
   halaman[C.id]={judul:C.judul,dok:DK,siap:()=>!!AK,...(J==='Terjual'?{daftar:daftarK,async muat(){const r=await fetch('data/keluar.json');if(!r.ok)throw 0;AK=await r.json()}}:{get gagal(){return halaman.keluar.gagal}}),
     tampil(){const S=daftarK().filter(x=>x.jenis===J),jm=S.length,alat=`<div class="aksi">${btn('bk-tambah',plus('Barang Keluar'),'u',`data-k="${J}"`)}${J==='Terjual'?btn('mp-scan',ik('scan')+'Scan resi'):''}${ERP.gd.bar()}${jm?`<input id="q-bk" type="search" placeholder="Cari nomor, kode order, barang, atau kode barang masuk" aria-label="Cari barang keluar" value="${esc(ui.cari)}">${ERP.rentang.pilih(C.id,ui)}`:''}${st.dl&&jm?btn('bk-csv',ik('unduh')+'Unduh CSV','',`data-k="${J}"`):''}</div>${J==='Terjual'?(ERP.pasar?.infoTitip()||'')+tungguSo():''}`;
@@ -118,6 +118,7 @@ const asalBtn=x=>!/^(SP|PO|RT)/.test(x.asal)?`<b>${esc(x.asal)}</b>`:nomorBtn(x.
 const bisaRetur=(j,n)=>{if(j==='Barang Masuk'){const M=halaman.masuk.daftar().filter(x=>x.po===n&&x.status==='Diterima').sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||a.nomor.localeCompare(b.nomor));if(!M.length)return null;const L=lot();return{x:M[0],order:'',pihak:M[0].vendor,br:M.flatMap(m=>m.barang.map(b=>L.get(m.nomor+'|'+b.kode))).map(o=>({kode:o.kode,nama:o.nama,por:o.por,satuan:o.satuan,awal:o.qty,bisa:o.sisa,nilai:o.sisaNilai,lot:o,debit:KREDIT,kredit:o.akun}))}}
   const x=cariK(n);if(!x||x.status!=='Keluar'||(x.jenis==='Terjual')!==(j==='Penjualan'))return null;const K=kembali(n);return{x,order:x.order,pihak:x.tujuan,br:x.barang.map(b=>{const k=K.get(b.por+'|'+b.kode)||{qty:0,nilai:0,rj:0,rp:0};return{rj:(b.jb||0)-(b.jd||0)-k.rj,rp:(b.jp||0)-k.rp,kode:b.kode,nama:b.nama,por:b.por,satuan:b.satuan,awal:b.qty,bisa:b3(b.qty-k.qty),nilai:b.nilai-k.nilai,debit:b.kredit,kredit:b.debit}})}};
 const nilaiRetur=(b,q)=>({nilai:ambilNilai(b.nilai,b.bisa,q),rj:ambilNilai(b.rj||0,b.bisa,q),rp:ambilNilai(b.rp||0,b.bisa,q),ppn:b.lot?Math.max(0,Math.round(b.lot.ppn*(b.lot.rq+q)/b.lot.qty)-b.lot.rppn):0});
+ERP.retur={daftar:()=>daftarR(),bisa:bisaRetur,nilai:nilaiRetur,nomor:t=>nmr('RT',t,daftarR()),tulis:tulisR,jurnal:(j,l,p)=>jurnalRetur(j,l,p)};
 halaman.retur={daftar:daftarR,judul:'Retur Barang',dok:DR,siap:()=>!!AR,
   async muat(){const r=await fetch('data/retur.json');if(!r.ok)throw 0;AR=await r.json()},
   tampil(){const S=daftarR(),jm=S.length,alat=`<div class="aksi">${btn('rt-tambah',plus('Retur'),'u')}${jm?`<input id="q-rt" type="search" placeholder="Cari nomor retur, nomor asal, kode order, atau barang" aria-label="Cari retur" value="${esc(ur.cari)}">${ERP.rentang.pilih('rt',ur)}`:''}${st.dl&&jm?btn('rt-csv',ik('unduh')+'Unduh CSV'):''}</div>`;
