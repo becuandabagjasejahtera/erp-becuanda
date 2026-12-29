@@ -6,7 +6,7 @@
 const{$,esc,N,nk,ik,btn,pill,halaman,aksi,form,st,render,bukaForm,csv}=ERP;
 const KOL=['kode','tanggal','channel','n','q','qr','b','d','r','h','hr','kom','ong','ikl','lay','pph','ket','jual','ret'], TJ='Tanpa jurnal', PSR='Marketplace ', PER=60;
 const BIAYA=[['kom','komisi','Komisi platform'],['ong','ongkir','Ongkos kirim'],['ikl','iklan','Iklan'],['pph','pph','PPh 22 dipungut'],['lay','layanan','Layanan platform lain']];
-let A=null, ui={ch:'',cari:'',hlm:0,mode:'bulan',a:'',z:''};
+let A=null, ui={ch:'',cari:'',hlm:0,mode:'bulan',...ERP.rentang.awal()};
 const G=()=>ERP.gudang, rp=n=>G().rp(Math.round(n)), tgl=s=>G().tgl(s), jml=(l,f)=>l.reduce((a,x)=>a+f(x),0), biaya=x=>x.kom+x.ong+x.ikl+x.lay+x.pph, est=x=>x.kode.startsWith('EST-');
 const urai=s=>String(s||'').split('; ').filter(Boolean).map(t=>{const i=t.lastIndexOf('='),a=t.slice(i+1).split(',').map(Number);return[t.slice(0,i),...a]});
 const nama=ERP.ingatDari(()=>[halaman.produk?.barang?.()],()=>new Map((halaman.produk?.barang?.()||[]).map(p=>[p.kode,p.nama])));

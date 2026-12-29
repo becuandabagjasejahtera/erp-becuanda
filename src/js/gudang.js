@@ -4,7 +4,7 @@
 {
 const{$,esc,N,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,csv}=ERP;
 const DOK='gudang/masuk', PER=60, STATUS={Diterima:'hijau',Batal:'abu'}, TJ='Tanpa jurnal', KREDIT=ERP.AKUN.hutang, PPN=ERP.AKUN.ppnm;
-let A=null, S, ui={cari:'',st:'',hlm:0,a:'',z:''}, us={cari:'',cek:'',hlm:0,a:'',z:''};
+let A=null, S, ui={cari:'',st:'',hlm:0,...ERP.rentang.awal()}, us={cari:'',cek:'',hlm:0,...ERP.rentang.awal()};
 const rapi=s=>String(s??'').replace(/\s+/g,' ').trim(), v=i=>rapi($(i).value), salah=t=>{$('salah').textContent=t}, kunci=n=>'m'+n, f3=new Intl.NumberFormat('id-ID',{maximumFractionDigits:3}), Q=x=>f3.format(x), b3=x=>Math.round(x*1000)/1000, rp=x=>(x<0?'-':'')+'Rp'+N(Math.abs(x)), dua=n=>String(n).padStart(2,'0');
 const tgl=s=>s?s.split('-').reverse().join('/'):'', kini=()=>{const d=new Date();return`${d.getFullYear()}-${dua(d.getMonth()+1)}-${dua(d.getDate())}`};
 const lewat=t=>t>kini();   // barang masuk, keluar, dan retur tidak mungkin bertanggal setelah hari ini

@@ -3,7 +3,7 @@
 const{$,esc,nk,ik,btn,pill,halaman,aksi,st,render,csv}=ERP;
 const{tgl,kini,hlm,KREDIT,PPN,TJ}=ERP.gudang, {N,rp,r2}=ERP.kas;
 const PER=40, JENIS={'Barang masuk':'hijau',Penjualan:'biru',Produksi:'ungu','Retur ke vendor':'kuning','Retur penjualan':'merah','Retur produksi':'abu','Kas masuk':'hijau','Kas keluar':'merah','Pindah buku':'biru','Jurnal manual':'ungu','Uang muka':'biru',Marketplace:'kuning','Penerimaan aset':'hijau',Penyusutan:'kuning'};
-let ui={...ERP.rentang.bulanIni(),cari:'',jenis:'',akun:'',hlm:0}, hasil=[];
+let ui={...ERP.rentang.awal(),cari:'',jenis:'',akun:'',hlm:0}, hasil=[];
 const sumber=['masuk','keluar','retur','kas','manual','rekap'];
 // akun yang sama di sisi yang sama dijumlahkan, debit ditulis lebih dulu
 const padat=B=>{const m=new Map();for(const[a,db,kr]of B)for(const[s,n]of[['d',db],['k',kr]])if(n){const o=m.get(s+a)||{akun:a,d:0,k:0};o[s]+=n;m.set(s+a,o)}return[...m.values()].sort((a,b)=>!a.d-!b.d)};

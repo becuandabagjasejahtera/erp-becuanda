@@ -4,7 +4,7 @@
 const{$,esc,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,csv}=ERP;
 const{rapi,tgl,kini,lewat,hlm,kepala,f,d}=ERP.gudang,{N,rp,r2,ks}=ERP.kas;
 const DOK='keuangan/manual', PER=60, kunci=n=>'j'+n, kd=s=>String(s||'').split('|')[0].trim(), salah=t=>{$('salah').textContent=t};
-let A=null, S, ui={...ERP.rentang.bulanIni(),cari:'',batal:false,hlm:0}, hasil=[];
+let A=null, S, ui={...ERP.rentang.awal(),cari:'',batal:false,hlm:0}, hasil=[];
 const akunKini=s=>{const k=kd(s),a=halaman.coa?.akunSub?.().find(a=>a.kode===k);return a?`${a.kode} | ${a.nama}`:s||''}, nm=s=>s.split('|').slice(1).join('|').trim()||s;
 const cap=x=>[x.tanggal,x.ket,x.status,...x.barang.map(b=>[b.akun,b.d,b.k,b.cat].join('^'))].join('~');   // sama dengan capManual_ di Code.gs
 const data=()=>{const m=new Map(A.manual.map(x=>[kunci(x.nomor),x]));for(const[k,x]of Object.entries(st.doc[DOK]?.isi?.manual||{}))m.set(k,{oleh:st.saya||'',...(m.get(k)||{}),...x});const l=[...m.values()].filter(x=>x.nomor&&x.barang?.length).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||b.nomor.localeCompare(a.nomor));return{l,P:new Map(l.map(x=>[x.nomor,x]))}};

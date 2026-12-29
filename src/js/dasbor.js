@@ -3,7 +3,7 @@
 const{$,esc,ikm,btn,pill,halaman,aksi,render}=ERP;
 const{tgl,kini,Q,b3}=ERP.gudang,{N,rp,r2}=ERP.kas;
 const PSR=ERP.keluar.PASAR;
-const R=ERP.rentang, ui=R.bulanIni();   // dari dan sampai tanggal, sama untuk ketiga dashboard
+const R=ERP.rentang, ui=R.awal();   // dari dan sampai tanggal, sama untuk ketiga dashboard
 const nmP=u=>R.nama(u), sebelum=()=>R.sebelum(ui), di=(l,u=ui)=>u?l.filter(R.dalam(u)):[], jml=(l,f)=>r2(l.reduce((a,x)=>a+f(x),0)), kd=s=>String(s||'').split('|')[0].trim(), nm=s=>String(s||'').split('|').slice(1).join('|').trim()||s;
 const singkat=n=>{const a=Math.abs(n),t=(x,s)=>`${n<0?'-':''}${new Intl.NumberFormat('id-ID',{maximumFractionDigits:1}).format(x)}${s}`;return a>=1e9?t(a/1e9,' M'):a>=1e6?t(a/1e6,' jt'):a>=1e3?t(a/1e3,' rb'):t(a,'')};
 const P=x=>N(Math.round(x*100));

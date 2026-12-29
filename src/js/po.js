@@ -4,7 +4,7 @@
 {
 const{$,esc,N,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,csv}=ERP;
 const DOK='beli/po', PER=60, STATUS={Menunggu:'kuning',Disetujui:'hijau',Ditolak:'merah',Batal:'abu'};
-let A=null, S, ui={cari:'',st:'',hlm:0,a:'',z:''};
+let A=null, S, ui={cari:'',st:'',hlm:0,...ERP.rentang.awal()};
 const rapi=s=>String(s??'').replace(/\s+/g,' ').trim(), v=i=>rapi($(i).value), salah=t=>{$('salah').textContent=t}, kunci=n=>'p'+n, idn=(d=0)=>new Intl.NumberFormat('id-ID',{maximumFractionDigits:d});
 const f3=idn(3), f2=idn(2), Q=x=>f3.format(x), U=x=>f2.format(x), rp=x=>(x<0?'-':'')+'Rp'+U(Math.abs(x)), dua=n=>String(n).padStart(2,'0');
 const tgl=s=>s?s.split('-').reverse().join('/'):'', iso=d=>`${d.getFullYear()}-${dua(d.getMonth()+1)}-${dua(d.getDate())}`, kini=()=>iso(new Date());

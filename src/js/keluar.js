@@ -26,7 +26,7 @@ const pasar=x=>x.jenis==='Terjual'&&!/^SO\d{16}$/.test(x.order);
 // menyimpan dan menunggu jawaban server, untuk barang keluar marketplace yang ikut mengubah sheet pesanan
 const tungguK=isi=>{const o=st.db.doc(DK),x={keluar:{[kunciK(isi.nomor)]:isi}};return st.doc[DK]?.ada?o.update(x):o.set(x)};
 ERP.keluar={daftar:()=>daftarK(),PASAR,tungguK,jurnalKeluar,barisKeluar,barisRetur,nomor:t=>nmr('SP',t,daftarK())};
-for(const[J,C]of Object.entries(JENIS)){const ui={cari:'',st:'',hlm:0,a:'',z:''};
+for(const[J,C]of Object.entries(JENIS)){const ui={cari:'',st:'',hlm:0,...ERP.rentang.awal()};
   halaman[C.id]={judul:C.judul,dok:DK,siap:()=>!!AK,...(J==='Terjual'?{daftar:daftarK,async muat(){const r=await fetch('data/keluar.json');if(!r.ok)throw 0;AK=await r.json()}}:{get gagal(){return halaman.keluar.gagal}}),
     tampil(){const S=daftarK().filter(x=>x.jenis===J),jm=S.length,alat=`<div class="aksi">${btn('bk-tambah',plus('Barang Keluar'),'u',`data-k="${J}"`)}${J==='Terjual'?btn('mp-scan',ik('scan')+'Scan resi'):''}${ERP.gd.bar()}${jm?`<input id="q-bk" type="search" placeholder="Cari nomor, kode order, barang, atau kode barang masuk" aria-label="Cari barang keluar" value="${esc(ui.cari)}">${ERP.rentang.pilih(C.id,ui)}`:''}${st.dl&&jm?btn('bk-csv',ik('unduh')+'Unduh CSV','',`data-k="${J}"`):''}</div>${J==='Terjual'?(ERP.pasar?.infoTitip()||'')+tungguSo():''}`;
       if(!jm)return alat+`<section class="awal"><h2>Belum ada barang keluar</h2><p class="mut">${C.kosong} Setiap transaksi mencantumkan kode order dan kode barang masuk asalnya.</p></section>`;
@@ -111,7 +111,7 @@ document.addEventListener('keydown',e=>{const F=st.F,t=e.target;if(e.key!=='Ente
 
 // ========== Retur ==========
 const DR='gudang/retur', RJ={'Barang Masuk':'Retur barang masuk, ke vendor',Penjualan:'Retur barang keluar, dari penjualan',Produksi:'Retur barang keluar, dari produksi'};
-let AR=null, ur={cari:'',st:'',hlm:0,a:'',z:''}; const daftarR=ERP.ingat(()=>AR?susun(AR,DR,'retur').concat(ERP.rekap.retur()):[]), cariR=n=>daftarR().find(x=>x.nomor===n);
+let AR=null, ur={cari:'',st:'',hlm:0,...ERP.rentang.awal()}; const daftarR=ERP.ingat(()=>AR?susun(AR,DR,'retur').concat(ERP.rekap.retur()):[]), cariR=n=>daftarR().find(x=>x.nomor===n);
 const tulisR=(x,ok,undo)=>simpan(DR,{retur:{['x'+x.nomor]:x}},ok,undo), warnaJ={'Barang Masuk':'kuning',Penjualan:'biru',Produksi:'ungu'}, namaJ={'Barang Masuk':'Ke vendor',Penjualan:'Dari penjualan',Produksi:'Dari produksi'};
 // barang yang masih bisa diretur: ke vendor menurut nomor PO (semua penerimaannya), dari penjualan atau produksi menurut nomor barang keluar
 const asalBtn=x=>!/^(SP|PO|RT)/.test(x.asal)?`<b>${esc(x.asal)}</b>`:nomorBtn(x.jenis!=='Barang Masuk'?'bk-lihat':/^POR/.test(x.asal)?'bm-lihat':'po-lihat',x.asal);

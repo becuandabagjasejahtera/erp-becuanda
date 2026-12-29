@@ -4,7 +4,7 @@
 const{$,esc,N,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,csv}=ERP;
 const{rapi,Q,b3,rp,tgl,kini,angka,ks,kepala,d,f,hlm,barangDaftar,stok,hargaU}=ERP.gudang;
 const DOK='jual/so', PER=60, STATUS={Baru:'kuning','Sebagian keluar':'biru','Sudah keluar':'hijau',Batal:'abu'}, TEMPO=[7,14,30,45,60],hariF=(F,x)=>x.hari??(F.nomor?30:ERP.umum.pt.tempo),BAYAR=['Cash','QRIS','Transfer','Debit','Tempo'], CHN=['End Customer','Reseller/Agen','Reseller Lama','Reseller Baru','Dropshipper'];
-let A=null, S, ui={cari:'',st:'',hlm:0,a:'',z:''};
+let A=null, S, ui={cari:'',st:'',hlm:0,...ERP.rentang.awal()};
 // ---- pesanan dan barang keluarnya. Sama dengan isiSo_ dan bagiJual_ di Code.gs ----
 const keluarSo=n=>(halaman.keluar?.daftar?.()||[]).filter(x=>x.status==='Keluar'&&x.jenis==='Terjual'&&(!n||x.order===n));
 const petaKeluar=l=>{const m=new Map();for(const x of l)for(const b of x.barang){const k=x.order+'|'+b.kode,o=m.get(k)||{q:0,sb:0,sd:0,sp:0};o.q=b3(o.q+b.qty);o.sb+=b.jb||0;o.sd+=b.jd||0;o.sp+=b.jp||0;m.set(k,o)}return m};

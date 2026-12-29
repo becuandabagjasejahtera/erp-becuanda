@@ -5,7 +5,7 @@ const{$,esc,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bu
 const{rapi,tgl,kini,lewat,hlm,kepala,f,d}=ERP.gudang;
 const DOK='keuangan/kas', PER=100, AWAL={'Kas masuk':'KM','Kas keluar':'KK','Pindah buku':'PB','Saldo awal':'SA'}, WARNA={'Kas masuk':'hijau','Kas keluar':'merah','Pindah buku':'biru','Saldo awal':'abu'}, BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const TAB=[['buku','Buku kas & bank'],['bulan','Saldo per bulan'],['hari','Saldo per hari']], NAMA=['piutang','hutang'].map(ERP.kodeA);
-let A=null, S, ui={tab:'buku',akun:'',...ERP.rentang.bulanIni(),cari:'',batal:false,hlm:null}, hasil=[];
+let A=null, S, ui={tab:'buku',akun:'',...ERP.rentang.awal(),cari:'',batal:false,hlm:null}, hasil=[];
 const r2=x=>Math.round(x*100)/100||0, f2=new Intl.NumberFormat('id-ID',{maximumFractionDigits:2}), N=x=>f2.format(r2(x)), rp=x=>(r2(x)<0?'-':'')+'Rp'+N(Math.abs(x)), ks=x=>x?String(r2(x)).replace('.',','):'', kd=s=>String(s||'').split('|')[0].trim(), v=i=>rapi($(i).value), salah=t=>{$('salah').textContent=t};
 const kurung=x=>r2(x)<0?`<span class="neg">(${N(-x)})</span>`:N(x);
 // 1.250.000 dan 59.263,42 terbaca; selain itu dianggap belum benar

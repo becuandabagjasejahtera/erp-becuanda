@@ -3143,5 +3143,6 @@
 "Tutup pesanan": "Close order",
 "Pilih keterangan": "Choose a reason",
 "¤ pesanan batal ditunggu": "¤ cancelled orders pending",
-"Pesanan batal yang barangnya masih di luar gudang": "Cancelled orders whose goods are still outside the warehouse"
+"Pesanan batal yang barangnya masih di luar gudang": "Cancelled orders whose goods are still outside the warehouse",
+"Pesanan terbaru sudah tampil. Pesanan yang lebih lama masih dimuat, jadi angka di atas belum lengkap.": "The newest orders are shown. Older orders are still loading, so the figures above are not complete yet."
 }

@@ -3,7 +3,7 @@
 {
 const{$,esc,N,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,csv}=ERP;
 const DOK='beli/pr', PER=60, STATUS={Menunggu:'kuning',Disetujui:'hijau',Ditolak:'merah'};
-let A=null, S, ui={cari:'',st:'',hlm:0,a:'',z:''};
+let A=null, S, ui={cari:'',st:'',hlm:0,...ERP.rentang.awal()};
 const rapi=s=>String(s??'').replace(/\s+/g,' ').trim(), v=i=>rapi($(i).value), salah=t=>{$('salah').textContent=t}, kunci=n=>'r'+n;
 const tgl=s=>s?s.split('-').reverse().join('/'):'', kini=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const nq=new Intl.NumberFormat('id-ID',{maximumFractionDigits:3}), Q=x=>nq.format(x);

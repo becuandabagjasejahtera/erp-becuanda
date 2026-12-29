@@ -5,7 +5,7 @@
 const{$,esc,N,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,pesan,bisa,simpan,bukaForm,tutup,csv}=ERP,R=ERP.rentang;
 const{rapi,Q,b3,rp,tgl,kini,lewat,angka,ks,hlm,kepala,f,d,ambilNilai,barangDaftar}=ERP.gudang,UTAMA='GD01',DOK='gudang/pindah',DG='master/gudang',PER=60,STATUS={Dikirim:'biru',Diterima:'hijau',Selisih:'merah',Batal:'abu'};
 const v=i=>rapi($(i).value),salah=t=>{$('salah').textContent=t},norm=k=>k||UTAMA,SIMPAN='erp-gudang'+(globalThis.PT?'-'+PT.kode:'');
-let A=null,P=null,belum=false,hasil=[],ui={cari:'',st:'',hlm:0,a:'',z:''},pilihan='';try{pilihan=localStorage.getItem(SIMPAN)||''}catch{}
+let A=null,P=null,belum=false,hasil=[],ui={cari:'',st:'',hlm:0,...ERP.rentang.awal()},pilihan='';try{pilihan=localStorage.getItem(SIMPAN)||''}catch{}
 const tdkKenal=e=>/tidak dikenal/.test(e?.pesan||'');
 // ---- daftar gudang ----
 const daftar=ERP.ingat(()=>{const m=new Map((A?.gudang||[]).map(g=>[g.k,g]));for(const[k,x]of Object.entries(st.doc[DG]?.isi?.gudang||{}))x.hapus?m.delete(k):m.set(k,{...(m.get(k)||{k}),...x});if(!m.size)m.set(UTAMA,{k:UTAMA,nama:'Gudang Utama',alamat:'',pj:'',aktif:true});return[...m.values()]});

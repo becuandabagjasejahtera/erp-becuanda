@@ -2308,9 +2308,24 @@ function izinKeluar_(x) { if (!POS_ && SESI_.menu && !(x.jenis === 'Produksi' ? 
  * jadi yang dikirim hanya potongan yang berubah. Data lain dianggap satu potongan. Hasil: {potong: {k, h: [sidik], isi: [potongan, atau null kalau sudah dipunyai]}}
  */
 var POTONG = { kas: 1, manual: 1, masuk: 1, keluar: 1, retur: 1, so: 1, po: 1, pr: 1, rekap: 1, settle: 1, aset: 1, pindah: 1 }, ISI_POTONG = 1000, MAKS_KIRIM = 8e6; // Google menolak jawaban di atas 50 MB, jadi sisanya diminta lagi oleh browser (ditandai 0)
+// Kiriman padat: 1.000 transaksi ditulis per kolom, dan tulisan yang berulang hanya dikirim sekali di kamus. Besarnya kira-kira seperlima. Dibuka lagi oleh web (bukaPadat di src/js/gsheet.js).
+// Web lama yang belum dimuat ulang tidak menyebut "_" di punya, jadi tetap menerima bentuk biasa.
+var PADAT_ = false;
+function padat_(l) {
+  var kamus = [], no = new Map(), adalah = function (x) { return x !== null && typeof x === 'object'; }, tabel = function (l) {
+    var larik = l.length > 0 && Array.isArray(l[0]), nama = [], ada = {}; l.forEach(function (o) { if (larik) { for (var i = nama.length; i < o.length; i++) nama.push(i); } else for (var k in o) if (!ada[k]) { ada[k] = 1; nama.push(k); } });
+    return { n: l.length, a: larik ? 1 : 0, k: nama, v: nama.map(function (k) {
+      var v = l.map(function (o) { return o[k]; });
+      if (v.every(function (x) { return x === undefined || typeof x === 'string'; })) return { t: 1, v: v.map(function (x) { if (x === undefined) return -1; var i = no.get(x); if (i === undefined) { i = kamus.length; kamus.push(x); no.set(x, i); } return i; }) };
+      if (v.every(function (x) { return Array.isArray(x) && x.every(function (y) { return adalah(y) && !Array.isArray(y); }); })) return { t: 2, n: v.map(function (x) { return x.length; }), v: tabel([].concat.apply([], v)) };
+      var u = []; v.forEach(function (x, i) { if (x === undefined) u.push(i); }); return { t: 0, v: v.map(function (x) { return x === undefined ? 0 : x; }), u: u };
+    }) };
+  };
+  var t = tabel(l); return JSON.stringify({ padat: 1, s: kamus, t: t });
+}
 function potong_(k, s, punya) {
   var siap = k === 'produk' ? SIAP_ : null, l = siap || [s], h = [], isi = [], ada = {}, kirim = 0; [].concat(punya || []).forEach(function (x) { ada[x] = 1; });
-  if (POTONG[k]) { var a = JSON.parse(s)[k]; l = []; for (var i = 0; i < a.length; i += ISI_POTONG) l.push(JSON.stringify(a.slice(i, i + ISI_POTONG))); }
+  if (POTONG[k]) { var a = JSON.parse(s)[k]; l = []; for (var i = 0; i < a.length; i += ISI_POTONG) l.push(PADAT_ ? padat_(a.slice(i, i + ISI_POTONG)) : JSON.stringify(a.slice(i, i + ISI_POTONG))); }
   l.forEach(function (t) { var d = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, t, Utilities.Charset.UTF_8)).slice(0, 22); h.push(d); if (ada[d]) isi.push('null'); else if (kirim && kirim + t.length > MAKS_KIRIM) isi.push('0'); else { isi.push(t); kirim += t.length; } });
   if (siap) SIAP_ = null;
   return '{"potong":{"k":' + JSON.stringify(POTONG[k] || siap ? k : '') + ',"h":' + JSON.stringify(h) + ',"isi":[' + isi.join(',') + ']}}';
@@ -2318,7 +2333,7 @@ function potong_(k, s, punya) {
 function dataDari_(nama) { return String(nama).replace(/^(muat|simpan)/, '').toLowerCase(); }
 /** Satu-satunya pintu ke data. args: daftar isian dalam JSON. punya: {data: [sidik]} yang sudah ada di browser; kosong berarti minta data utuh. */
 function panggil(token, nama, args, punya) {
-  SESI_ = bacaSesi_(token); args = JSON.parse(args || '[]');
+  SESI_ = bacaSesi_(token); args = JSON.parse(args || '[]'); PADAT_ = !!(punya && punya._);
   if (nama === 'saya') return JSON.stringify(SESI_);
   if (nama === 'gantiPassword') return gantiPassword_(args[0], args[1], args[2]);
   if (nama === 'muatPengguna' || nama === 'simpanPengguna' || nama === 'hapusPengguna') { if (!SESI_.semua) throw new Error('Hanya Superadmin yang bisa mengatur pengguna.'); return nama === 'muatPengguna' ? muatPengguna_() : nama === 'simpanPengguna' ? simpanPengguna_(args[0]) : hapusPengguna_(args[0]); }
