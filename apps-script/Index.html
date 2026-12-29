@@ -1738,7 +1738,7 @@ const poDaftar=()=>halaman.po?.daftar?.()||[], poSiap=(m=terima())=>poDaftar().f
 const barangDaftar=()=>halaman.material?.daftar?.()||[];
 const konversi=(kode,satuan)=>{const b=barangDaftar().find(x=>x.kode===kode);if(!b)return null;if(nk(b.satuan)===nk(satuan))return{uk:b.uk,kv:b.kv};const k=ERP.konv(satuan);return nk(k.uk)===nk(b.uk)?k:null};
 const keluarAktif=ERP.ingat(()=>(halaman.keluar?.daftar?.()||[]).filter(x=>x.status==='Keluar')), returAktif=ERP.ingat(()=>(halaman.retur?.daftar?.()||[]).filter(x=>x.status==='Selesai'));
-const lot=ERP.ingat(()=>{const m=new Map();if(A)for(const x of data().l)if(x.status==='Diterima'&&!x.rekap)for(const b of x.barang)m.set(x.nomor+'|'+b.kode,{por:x.nomor,kode:b.kode,nama:b.nama,satuan:b.us,tanggal:x.tanggal,po:x.po,vendor:x.vendor,akun:b.akun,qty:b.qs,nilai:b.nilai,ppn:b.ppn||0,sisa:b.qs,sisaNilai:b.nilai,rq:0,rppn:0});
+const lot=ERP.ingat(()=>{const m=new Map();if(A)for(const x of data().l)if(x.status==='Diterima'&&!x.rekap)for(const b of x.barang)m.set(x.nomor+'|'+b.kode,{por:x.nomor,kode:b.kode,nama:b.nama,satuan:b.us,tanggal:x.tanggal,po:x.po,vendor:x.vendor,akun:b.ak||b.akun,qty:b.qs,nilai:b.nilai,ppn:b.ppn||0,sisa:b.qs,sisaNilai:b.nilai,rq:0,rppn:0});
   for(const x of keluarAktif())for(const b of x.barang){const o=m.get(b.por+'|'+b.kode);if(o){o.sisa=b3(o.sisa-b.qty);o.sisaNilai-=b.nilai}}
   for(const x of returAktif())for(const b of x.barang){const o=m.get(b.por+'|'+b.kode),s=x.jenis==='Barang Masuk'?-1:1;if(o){o.sisa=b3(o.sisa+s*b.qty);o.sisaNilai+=s*b.nilai;if(s<0){o.rq=b3(o.rq+b.qty);o.rppn+=b.ppn||0}}}return m});
 const pindahAktif=ERP.ingat(()=>(halaman.pindah?.daftar?.()||[]).filter(x=>x.status!=='Batal'));
