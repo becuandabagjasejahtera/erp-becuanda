@@ -3605,5 +3605,12 @@
 "di jalan": "on the way",
 "diterima": "received",
 "pesanan produksi": "production orders",
-"Belum ada pesanan yang diproduksi. Setelah ada, barangnya terlihat bergerak dari satu proses ke proses berikutnya.": "No orders are in production. Once there are, you can see the goods move from one process to the next."
+"Belum ada pesanan yang diproduksi. Setelah ada, barangnya terlihat bergerak dari satu proses ke proses berikutnya.": "No orders are in production. Once there are, you can see the goods move from one process to the next.",
+"Barang yang sedang dikerjakan": "Goods being worked on",
+"Sedang di": "Now at",
+"Selesai di sini": "Finished here",
+"Semua barang sudah diterima gudang.": "All goods have been received by the warehouse.",
+"Belum ada barang yang dikerjakan. Daftarnya terisi setelah ada pesanan di Pesanan Produksi.": "No goods are being worked on. The list fills in once there are orders in Production Orders.",
+"Belum ada barang di sini.": "No goods here yet.",
+"Tampilkan semua, ¤ baris": "Show all, ¤ rows"
 }

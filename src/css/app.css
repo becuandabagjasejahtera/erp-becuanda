@@ -497,3 +497,4 @@ label.tgz{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14p
 @media(prefers-color-scheme:dark){html:not([data-theme]) .pn-g{filter:brightness(.8)}}
 .pnl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12.5px;color:var(--mut)}.pnl i{width:10px;height:10px;border-radius:50%;margin-left:8px}.pno article{padding:12px 0;border-top:1px solid var(--line)}.pno article:first-child{border-top:0}.pno h3{margin:0;font-size:15px}.pno .bt small{display:inline}.pno .bt .btg{width:min(320px,60%)}.pno .jjk{margin:8px 0 0}
 @media(prefers-reduced-motion:reduce){.pn-r *{animation:none!important}}
+#pn-list .chips{margin:12px 0 6px}
