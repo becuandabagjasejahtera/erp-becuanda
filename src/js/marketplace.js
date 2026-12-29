@@ -125,7 +125,7 @@ let KM=[], KJ=false;   // hasil scan mode kemas {o,s:'tunggu'|'ok'|'gg',t}
 async function antarKemas(){if(KJ)return;KJ=true;try{for(;;){const l=KM.filter(x=>x.s==='tunggu').slice(0,200);if(!l.length)break;let x;try{x=await panggil('simpanAlur',JSON.stringify({aksi:'kemas',nomor:l.map(k=>k.o.nomor)}))}catch(e){for(const k of l){k.s='gg';k.t='Belum tersimpan. '+(e?.pesan||'Periksa koneksi.')}bunyi(false);break}
   const ok=new Set(x.ok);for(const k of l)if(ok.has(k.o.nomor)){k.s='ok';k.o.alur=[k.o.alur?.[0]||'','Dikemas']}else{k.s='gg';k.t=x.gagal[k.o.nomor]||'Tidak tersimpan.';bunyi(false)}ERP.alur.basi();gambarK()}}finally{KJ=false;gambarK()}}
 const gambarK=()=>{if(st.F?.k==='mpscan'&&st.F.m==='kemas')form.mpscan.gambar()};
-ERP.pasar={kelompok,KOL,isi:x=>isi(x),WCH,infoTitip:()=>infoTitip(),kemas(){if(bisa()){KM=KM.filter(x=>x.s==='tunggu');bukaForm('mpscan',{muat:true,m:'kemas'})}},
+ERP.pasar={basi(){D=null;kotori()},kelompok,KOL,isi:x=>isi(x),WCH,infoTitip:()=>infoTitip(),kemas(){if(bisa()){KM=KM.filter(x=>x.s==='tunggu');bukaForm('mpscan',{muat:true,m:'kemas'})}},
   keluarkan(kode){if(!bisa())return;if(!halaman.masuk?.siap()||!halaman.keluar?.siap()||!halaman.retur?.siap())return pesan('Data gudang belum termuat. Tunggu sebentar.');bukaForm('mpscan',{muat:true,dikemas:kode||'*'})}};
 aksi['mp-kmulang']=()=>{for(const k of KM)if(k.s==='gg'&&/^Belum tersimpan/.test(k.t)){k.s='tunggu';k.t=''}gambarK();antarKemas()};
 addEventListener('beforeunload',e=>{if(KM.some(x=>x.s==='tunggu')||TB.some(x=>x.s==='tunggu')){e.preventDefault();e.returnValue=''}});

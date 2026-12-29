@@ -402,7 +402,8 @@
 "Bulan lalu": "Last month",
 "Cair": "Released",
 "Cair kurang": "Released short",
-"Cair kurang berarti nilai barang yang dibayar marketplace lebih kecil dari nilai pesanan, biasanya karena retur atau voucher. Kalau lebih besar, selisihnya diskon yang ditanggung marketplace. Terlambat cair berarti sudah lewat perkiraan pencairan di Aturan Perusahaan ditambah 7 hari.": "Released short means the marketplace paid less than the order value, usually because of a return or voucher. If it paid more, the difference is a discount covered by the marketplace. Late release means it is past the payout estimate in Company Rules plus 7 days.",
+"Dibayar Rp0": "Paid Rp0",
+"Cair kurang berarti nilai barang yang dibayar marketplace lebih kecil dari nilai pesanan, biasanya karena retur atau voucher. Dibayar Rp0 berarti uangnya tidak cair, kemungkinan retur atau batal, jadi periksa barangnya sudah kembali atau belum. Kalau lebih besar, selisihnya diskon yang ditanggung marketplace. Terlambat cair berarti sudah lewat perkiraan pencairan di Aturan Perusahaan ditambah 7 hari.": "Released short means the marketplace paid less than the order value, usually because of a return or voucher. Paid Rp0 means no money was released, possibly a return or cancellation, so check whether the goods have come back. If it paid more, the difference is a discount covered by the marketplace. Late release means it is past the payout estimate in Company Rules plus 7 days.",
 "Cair sesuai": "Released as expected",
 "Cara baca": "How to read this",
 "Cari": "Search",
@@ -1748,7 +1749,7 @@
 "Pesanan penjualan": "Sales orders",
 "Pesanan yang cair": "Released orders",
 "Pesanan yang dipilih menjadi satu kode. Hanya pesanan yang belum keluar dan belum punya kode yang muncul.": "The selected orders become one code. Only orders not yet shipped and without a code are listed.",
-"Pesanan yang sudah pernah diimport tidak menjadi dobel, hanya diperbarui kalau nilainya berubah.": "Orders that were already imported are not duplicated, only updated if their value changed.",
+"Pesanan yang sudah pernah diimport tidak menjadi dobel, hanya diperbarui kalau nilainya berubah. Pesanan yang uangnya cair otomatis menjadi Selesai.": "Orders that were already imported are not duplicated, only updated if their value changed. Orders whose money has been released are set to Completed automatically.",
 "Pesanan ¤ belum benar.": "Order ¤ is not correct.",
 "Pesanan ¤ dibuka.": "Order ¤ opened.",
 "Pesanan ¤ dicatat keluar. Stok sudah berkurang.": "Order ¤ recorded as out. Stock has been deducted.",
@@ -3144,5 +3145,7 @@
 "Pilih keterangan": "Choose a reason",
 "¤ pesanan batal ditunggu": "¤ cancelled orders pending",
 "Pesanan batal yang barangnya masih di luar gudang": "Cancelled orders whose goods are still outside the warehouse",
-"Pesanan terbaru sudah tampil. Pesanan yang lebih lama masih dimuat, jadi angka di atas belum lengkap.": "The newest orders are shown. Older orders are still loading, so the figures above are not complete yet."
+"Pesanan terbaru sudah tampil. Pesanan yang lebih lama masih dimuat, jadi angka di atas belum lengkap.": "The newest orders are shown. Older orders are still loading, so the figures above are not complete yet.",
+" ¤ pesanan dibayar Rp0, lihat di Cek pesanan.": " ¤ orders were paid Rp0, see Check orders.",
+" ¤ pesanan menjadi Selesai.": " ¤ orders set to Completed."
 }

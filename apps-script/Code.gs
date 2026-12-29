@@ -1956,10 +1956,18 @@ function muatSettleRinci(dari, sampai) { jaga_();
   var k = sh.getRange(AWAL, 1, n, 2).getValues(), kena = k.map(function (r, i) { var t = teks_(r[0]) && tanggal_(r[1], tz), ok = t && t >= dari && t <= sampai; if (ok) { a = a || i + 1; z = i + 1; } return ok; });
   return JSON.stringify({ rinci: (a ? sh.getRange(AWAL + a - 1, JUDUL_ST.length + 1, z - a + 1, RINCI_ST).getValues() : []).map(function (r, i) { return [teks_(k[a - 1 + i][0]), r.map(teks_).join('')]; }).filter(function (r, i) { return kena[a - 1 + i]; }) });
 }
+/** Pesanan yang uangnya sudah cair menjadi Selesai. Yang dibayar Rp0 tidak diubah, hanya dihitung, karena bisa retur atau batal. Batal tidak disentuh. cair: {nomor pesanan: nilai} */
+function selesaiCair_(ss, cair, hasil) {
+  hasil.selesai = 0; hasil.nol = 0; var sh = sheetMp_(ss), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), S = URUT_MP.indexOf('Selesai'), a = 0, z = 0, sudah = {}; if (!n) return;
+  var no = sh.getRange(AWAL, 1, n, 1).getValues(), st = sh.getRange(AWAL, 4, n, 1).getValues();
+  no.forEach(function (r, i) { var k = teks_(r[0]), v = cair[k], u = URUT_MP.indexOf(teks_(st[i][0])); if (!k || v === undefined || u < 0 || u >= S) return;
+    if (!sudah[k]) { sudah[k] = 1; if (v > 0) hasil.selesai++; else hasil.nol++; } if (v > 0) { st[i][0] = 'Selesai'; a = a || i + 1; z = i + 1; } });
+  if (a) sh.getRange(AWAL + a - 1, 4, z - a + 1, 1).setValues(st.slice(a - 1, z));
+}
 /** isi: {channel, file, biaya: 'Rekap' atau 'Settlement', hari: {'yyyy-mm-dd': teks rincian}} */
 function simpanSettle(isi) { jaga_();
   return terkunci_(function () {
-    var u = JSON.parse(isi), ch = teks_(u.channel), H = u.hari || {}, T = Object.keys(H).sort(), ss = fileLuar_('Sales Order'), tz = ss.getSpreadsheetTimeZone(), ada = {}, hasil = { baru: 0, ubah: 0, sama: 0 }, POLA = /^[A-Za-z0-9_~-]{3,60}:-?\d{1,12}(,-?\d{1,12}){0,6}$/;
+    var cair = {}, u = JSON.parse(isi), ch = teks_(u.channel), H = u.hari || {}, T = Object.keys(H).sort(), ss = fileLuar_('Sales Order'), tz = ss.getSpreadsheetTimeZone(), ada = {}, hasil = { baru: 0, ubah: 0, sama: 0 }, POLA = /^[A-Za-z0-9_~-]{3,60}:-?\d{1,12}(,-?\d{1,12}){0,6}$/;
     if (['Shopee', 'TikTok Shop'].indexOf(ch) < 0) throw new Error('Channel belum dikenal.'); if (['Rekap', 'Settlement'].indexOf(u.biaya) < 0) throw new Error('Pilih dari mana biaya platform dicatat.'); if (!T.length || T.length > 400) throw new Error('Tidak ada pencairan yang disimpan.');
     T.forEach(function (t) { if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) throw new Error('Tanggal pencairan belum benar.'); cekHari_(t, tz, 'pencairan'); });
     var sh = sheetSt_(ss, true), n = banyakSt_(sh), tulis = {}, jam = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm'), oleh = SESI_.nama || SESI_.u, kd = ch === 'Shopee' ? 'SH' : 'TI';
@@ -1968,11 +1976,11 @@ function simpanSettle(isi) { jaga_();
       var no = 'ST-' + kd + '-' + t, b = ada[no], m = {}, urut = [], baca = function (s, baru) { teks_(s).split(';').forEach(function (x) { if (!x) return; if (baru && !POLA.test(x)) throw new Error('Rincian pencairan ' + balikTgl_(t) + ' belum benar: ' + x.slice(0, 60)); var i = x.indexOf(':'), k = 'k' + x.slice(0, i); if (m[k] === undefined) urut.push(k); if (baru) { if (m[k] === undefined) hasil.baru++; else if (m[k] === x.slice(i + 1)) hasil.sama++; else hasil.ubah++; } m[k] = x.slice(i + 1); }); };
       var lama = b ? sh.getRange(AWAL + b - 1, 1, 1, LEBAR_ST).getValues()[0] : null; if (lama) baca(lama.slice(JUDUL_ST.length).map(teks_).join(''));
       baca(H[t], 1);
-      var j = [0, 0, 0, 0, 0, 0, 0], pesanan = 0, s = urut.map(function (k) { m[k].split(',').forEach(function (x, i) { j[i] += Number(x) || 0; }); if (k.indexOf('~') < 0) pesanan++; return k.slice(1) + ':' + m[k]; }).join(';'), p = [];
+      var j = [0, 0, 0, 0, 0, 0, 0], pesanan = 0, s = urut.map(function (k) { m[k].split(',').forEach(function (x, i) { j[i] += Number(x) || 0; }); if (k.indexOf('~') < 0) { pesanan++; cair[k.slice(1)] = (cair[k.slice(1)] || 0) + (Number(m[k].split(',')[0]) || 0); } return k.slice(1) + ':' + m[k]; }).join(';'), p = [];
       for (var i = 0; i < s.length; i += ISI_ST) p.push("'" + s.substr(i, ISI_ST)); if (p.length > RINCI_ST) throw new Error('Pesanan yang cair ' + balikTgl_(t) + ' terlalu banyak untuk satu hari.'); while (p.length < RINCI_ST) p.push('');
       tulis[b || ++n] = [no, Utilities.parseDate(t, tz, 'yyyy-MM-dd'), ch, pesanan].concat(j, [j[0] - j[1] - j[2] - j[3] - j[4] - j[5] + j[6], u.biaya, aman_(teks_(u.file).slice(0, 150)), aman_(jam), aman_(oleh)], p);
     });
-    tulisPeta_(sh, tulis, LEBAR_ST); catat_(SETTLE, [ch + ' ' + balikTgl_(T[0]) + ' sampai ' + balikTgl_(T[T.length - 1]) + ': ' + hasil.baru + ' baru, ' + hasil.ubah + ' diperbarui']); SpreadsheetApp.flush();
+    tulisPeta_(sh, tulis, LEBAR_ST); selesaiCair_(ss, cair, hasil); catat_(SETTLE, [ch + ' ' + balikTgl_(T[0]) + ' sampai ' + balikTgl_(T[T.length - 1]) + ': ' + hasil.baru + ' baru, ' + hasil.ubah + ' diperbarui' + (hasil.selesai ? ', ' + hasil.selesai + ' pesanan menjadi Selesai' : '')]); SpreadsheetApp.flush();
     return JSON.stringify(hasil);
   });
 }
