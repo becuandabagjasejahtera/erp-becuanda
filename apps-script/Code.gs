@@ -2050,8 +2050,8 @@ function kunciPindai_(kode, sisi) { if (!/^[a-z0-9]{16}$/.test(kode)) throw new 
 function pindaiKomputer(kode, jawab, tahap) { jaga_(); tahap = teks_(tahap);
   var c = CacheService.getScriptCache(), k = kunciPindai_(kode, '_pc'), h = kunciPindai_(kode, '_hp');
   if (tahap === 'putus') { c.remove(k); c.remove(h); return '{}'; }
-  // tujuan scan: kasir (pos), pesanan non marketplace (so), atau resi marketplace (mp). HP hanya menerima daftar sesuai tujuan ini
-  var m = (/(pos|so)$/.exec(tahap) || ['', 'mp'])[1]; if (SESI_.menu && !(m === 'mp' ? ['keluar', 'marketplace'] : [m]).some(function (x) { return SESI_.menu.indexOf(x) >= 0; })) throw new Error('Akun ini tidak punya akses ke menu itu.');
+  // tujuan scan: kasir (pos), pesanan non marketplace (so), pindah gudang (pindah), atau resi marketplace (mp). HP hanya menerima daftar sesuai tujuan ini
+  var m = (/(pos|so|pindah)$/.exec(tahap) || ['', 'mp'])[1]; if (SESI_.menu && !(m === 'mp' ? ['keluar', 'marketplace'] : [m]).some(function (x) { return SESI_.menu.indexOf(x) >= 0; })) throw new Error('Akun ini tidak punya akses ke menu itu.');
   if (/^buka/.test(tahap)) induk_();
   c.put(k, JSON.stringify({ j: JSON.parse(jawab || '{}'), t: Date.now(), m: m }), UMUR_PINDAI);
   var x = JSON.parse(c.get(h) || 'null'); return JSON.stringify({ l: x ? x.l : [], umur: x ? Date.now() - x.t : null });
@@ -2064,6 +2064,7 @@ function pindaiHp(kode, hp, l, gabung) {
   s = JSON.parse(s); if (gabung) { SESI_ = SESI_ || { u: 'hp' }; } // sambungannya dibuat komputer yang sudah masuk
   if (gabung && s.m === 'pos') { if (besar_(sheetProduk_())) bacaMasuk_(fileLuar_('Warehouse')).l.forEach(function (x) { x.barang.forEach(function (b) { o[b.kode] = b.nama; }); }); else semuaProduk_().produk.forEach(function (p) { o[p.kode] = p.nama; });
     nomorSo_(function (y, s) { if (s) o[s.struk] = 'Struk ' + s.struk; }); }
+  else if (gabung && s.m === 'pindah') { if (besar_(sheetProduk_())) bacaMasuk_(fileLuar_('Warehouse')).l.forEach(function (x) { x.barang.forEach(function (b) { o[b.kode] = b.nama; }); }); else semuaProduk_().produk.forEach(function (p) { o[p.kode] = p.nama; }); bacaMaterial_(sheetMaterial_()).forEach(function (x) { if (x.nama && x.kode) o[x.kode] = teks_(x.nama + ' ' + x.warna); }); }
   else if (gabung && s.m === 'so') { semuaProduk_().produk.forEach(function (p) { o[p.kode] = p.nama; }); bacaMaterial_(sheetMaterial_()).forEach(function (x) { if (x.nama && x.kode) o[x.kode] = teks_(x.nama + ' ' + x.warna); }); nomorSo_(function (y) { o[y.nomor] = 'Pesanan ' + y.nomor; }); }
   else if (gabung) JSON.parse(muatTungguPasar()).baris.forEach(function (r) { o[r[0]] = r[JUDUL_MP.indexOf('No Resi') - 1]; }); // kolom Total Netto tidak ikut dikirim
   else { var x = JSON.parse(c.get(h) || 'null'); if (x && x.hp !== teks_(hp)) throw new Error('Sambungan ini sedang dipakai HP lain.'); }

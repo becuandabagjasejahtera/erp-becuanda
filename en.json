@@ -3094,5 +3094,11 @@
 "¤ kiriman di jalan": "¤ transfers in transit",
 "Tidak ada kiriman di jalan": "No transfers in transit",
 "¤ kiriman ada selisih, perlu diselesaikan": "¤ transfers have a difference to resolve",
-"Dikirim gudang asal, dihitung lagi di gudang tujuan": "Sent by the source, counted again at the destination"
+"Dikirim gudang asal, dihitung lagi di gudang tujuan": "Sent by the source, counted again at the destination",
+"Scan barcode barang untuk menghitung": "Scan item barcodes to count",
+"Scan barcode barang": "Scan item barcode",
+"Scan pindah gudang": "Scan warehouse transfer",
+"Arahkan kamera ke barcode barang.": "Point the camera at the item barcode.",
+"Buka lagi Pindah Gudang di komputer": "Reopen Warehouse Transfer on the computer",
+"Selesai. Halaman ini boleh ditutup. Simpan kirimannya di komputer.": "Done. You can close this page. Save the transfer on the computer."
 }

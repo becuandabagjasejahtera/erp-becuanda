@@ -1,8 +1,8 @@
 // Alat scan yang bisa dipasang di form mana pun: kamera perangkat ini, atau HP yang disambungkan (pindai.js).
-// Pemakai: pasang html() di form, panggil gambar() saat formnya hidup, dan daftarkan tujuan(nama,{hash,siap,terima}).
+// Pemakai: pasang html(nama) di form, panggil gambar() saat formnya hidup, dan daftarkan tujuan(nama,{hash,siap,terima}).
 {
-const{$,esc,ik,btn,pill,aksi,st}=ERP;let U=null,kode='',kapan=0,asing='',sejak=0;   // U: tujuan yang sedang dipakai {n,hash,siap,terima}
-const html=()=>`<div class="alsc"><div class="aksi sca">${btn('as-kamera',ik('kamera')+'Pakai kamera','','id="as-kam"')}<label class="tbl">${ik('kamera')}Foto barcode<input type="file" id="as-foto" accept="image/*" hidden></label>${ERP.pindai?.ada?.()||globalThis.panggilServer?btn('as-hp',ik('hp')+'Scan dari HP','','id="as-hpb"'):''}</div><p id="as-ket" class="scket" role="status" aria-live="assertive" hidden></p><div class="pvd" id="as-vid" hidden><video id="as-v" playsinline muted></video><i></i></div><div id="as-hp" hidden></div></div>`;
+const{$,esc,ik,btn,pill,aksi,st}=ERP;let U=null,D={},kode='',kapan=0,asing='',sejak=0;   // D: semua tujuan. U: tujuan yang sedang dipakai {n,hash,siap,terima}
+const html=(n='so')=>{U=D[n];return `<div class="alsc"><div class="aksi sca">${btn('as-kamera',ik('kamera')+'Pakai kamera','','id="as-kam"')}<label class="tbl">${ik('kamera')}Foto barcode<input type="file" id="as-foto" accept="image/*" hidden></label>${ERP.pindai?.ada?.()||globalThis.panggilServer?btn('as-hp',ik('hp')+'Scan dari HP','','id="as-hpb"'):''}</div><p id="as-ket" class="scket" role="status" aria-live="assertive" hidden></p><div class="pvd" id="as-vid" hidden><video id="as-v" playsinline muted></video><i></i></div><div id="as-hp" hidden></div></div>`};
 const ket=(t,k='')=>{const w=$('as-ket');if(w){w.hidden=!t;w.textContent=t;w.className='scket '+k}};
 const hasil=s=>{const h=U.terima(s);ERP.bunyi?.(h[0]==='ok');if($('as-ket'))ket(h[1],h[0]);else ERP.pesan(h[1]);return h};
 // kode yang sama dibaca lagi setelah lepas dari kamera; yang tidak dikenal baru ditegur kalau terus terlihat
@@ -16,5 +16,5 @@ function gambar(){const w=$('as-hp'),b=$('as-hpb');if(!w||!U)return;const P=ERP.
   w.innerHTML=s==='ya'?`<p class="hpst">${pill('HP tersambung','hijau')}<span>Hasil scan di HP langsung masuk ke sini.</span>${pt}</p>`:s==='jauh'?`<p class="hpst">${pill('HP tidak aktif','kuning')}<span>Buka lagi halaman scan di HP. Kalau sudah tertutup, putuskan lalu sambungkan ulang.</span>${pt}</p>`
   :`<div class="hpqr"><div class="hpk">${P.qr||'<span class="mut">Membuat QR…</span>'}</div><div><b>Hubungkan HP</b><ol><li>Buka kamera HP, arahkan ke QR ini, lalu buka alamatnya.</li><li>Tekan Mulai scan di HP.</li></ol>${P.galat?`<p class="neg">${esc(P.galat)}</p>`:''}${btn('hp-putus','Batal','l')}</div></div>`}
 aksi['as-hp']=()=>ERP.pindai.hubung(U.n);
-ERP.alatScan={html,ket,gambar,tujuan(n,x){U={n,kenal:()=>true,...x};},daftar(){if(U)ERP.pindai.tujuan(U.n,{hidup:()=>location.hash===U.hash,siap:U.siap,terima:hasil,gambar})}};   // daftar dipanggil pindai.js, yang dimuat belakangan
+ERP.alatScan={html,ket,gambar,tujuan(n,x){D[n]={n,kenal:()=>true,...x}},daftar(){for(const u of Object.values(D))ERP.pindai.tujuan(u.n,{hidup:()=>location.hash===u.hash,siap:u.siap,terima:s=>{U=u;return hasil(s)},gambar})}};   // daftar dipanggil pindai.js, yang dimuat belakangan
 }
