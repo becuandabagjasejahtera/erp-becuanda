@@ -16,5 +16,6 @@ function gambar(){const w=$('as-hp'),b=$('as-hpb');if(!w||!U)return;const P=ERP.
   w.innerHTML=s==='ya'?`<p class="hpst">${pill('HP tersambung','hijau')}<span>Hasil scan di HP langsung masuk ke sini.</span>${pt}</p>`:s==='jauh'?`<p class="hpst">${pill('HP tidak aktif','kuning')}<span>Buka lagi halaman scan di HP. Kalau sudah tertutup, putuskan lalu sambungkan ulang.</span>${pt}</p>`
   :`<div class="hpqr"><div class="hpk">${P.qr||'<span class="mut">Membuat QR…</span>'}</div><div><b>Hubungkan HP</b><ol><li>Buka kamera HP, arahkan ke QR ini, lalu buka alamatnya.</li><li>Tekan Mulai scan di HP.</li></ol>${P.galat?`<p class="neg">${esc(P.galat)}</p>`:''}${btn('hp-putus','Batal','l')}</div></div>`}
 aksi['as-hp']=()=>ERP.pindai.hubung(U.n);
-ERP.alatScan={html,ket,gambar,tujuan(n,x){D[n]={n,kenal:()=>true,...x}},daftar(){for(const u of Object.values(D))ERP.pindai.tujuan(u.n,{hidup:()=>location.hash===u.hash,siap:u.siap,terima:s=>{U=u;return hasil(s)},gambar})}};   // daftar dipanggil pindai.js, yang dimuat belakangan
+const pasang=u=>ERP.pindai.tujuan(u.n,{hidup:u.hidup||(()=>location.hash===u.hash),siap:u.siap,terima:s=>{U=u;return hasil(s)},gambar});
+ERP.alatScan={html,ket,gambar,tujuan(n,x){D[n]={n,kenal:()=>true,...x};if(ERP.pindai)pasang(D[n])},daftar(){Object.values(D).forEach(pasang)}};   // daftar dipanggil pindai.js; tujuan yang dimuat setelahnya langsung dipasang
 }

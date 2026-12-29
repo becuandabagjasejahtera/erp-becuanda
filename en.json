@@ -3450,5 +3450,22 @@
 "¤ sudah ada di laporan produksi, jadi tidak bisa dihapus. Nonaktifkan saja.": "¤ already appears in production reports, so it cannot be deleted. Deactivate it instead.",
 "¤ sudah punya laporan ¤ di tanggal ini.": "¤ already has report ¤ on this date.",
 "¤ terdaftar sebagai Karyawan.": "¤ is registered as an employee.",
-"¤ terdaftar sebagai Makloon.": "¤ is registered as a subcontractor."
+"¤ terdaftar sebagai Makloon.": "¤ is registered as a subcontractor.",
+"Satu baris satu SO di satu proses. No SO bisa discan atau diketik": "One row per SO per process. The SO number can be scanned or typed",
+"Jam mulai belum benar. Tulis dalam format 24 jam, misalnya 08:00 atau 17:30.": "The start time is not valid. Use the 24-hour format, for example 08:00 or 17:30.",
+"Jam selesai belum benar. Tulis dalam format 24 jam, misalnya 08:00 atau 17:30.": "The end time is not valid. Use the 24-hour format, for example 08:00 or 17:30.",
+"¤ bukan nomor SO yang tercatat.": "¤ is not a recorded SO number.",
+"¤ sudah ada di baris ¤.": "¤ is already in row ¤.",
+"¤, ¤ masuk ke baris ¤.": "¤, ¤ added to row ¤.",
+"¤, ¤ masuk ke baris ¤. SO ini berisi ¤ produk. Pilih produknya, atau scan lagi untuk produk berikutnya.": "¤, ¤ added to row ¤. This SO has ¤ products. Choose the product, or scan again for the next one.",
+"Kartu produksi": "Production card",
+"Kartu Produksi": "Production Card",
+"Kartu Produksi ¤": "Production Card ¤",
+"Scan No SO": "Scan SO number",
+"Arahkan kamera ke barcode No SO.": "Point the camera at the SO number barcode.",
+"Buka lagi isian Laporan Produksi di komputer": "Reopen the Production Report form on the computer",
+"Lanjut ke SO berikutnya.": "Continue to the next SO.",
+"Nomor SO itu belum tercatat.": "That SO number is not recorded.",
+"Belum ada nomor SO yang tercatat.": "No SO numbers recorded yet.",
+"Selesai. Halaman ini boleh ditutup. Simpan laporannya di komputer.": "Done. You can close this page. Save the report on the computer."
 }
