@@ -2590,21 +2590,21 @@ function pindaiKomputer(kode, jawab, tahap) { jaga_(); tahap = teks_(tahap);
 }
 /** 300 pesanan non marketplace terakhir, supaya nomor pesanan dan nomor struk juga dikenal saat discan. */
 function nomorSo_(f) { bacaSo_(fileLuar_('Sales Order')).l.slice(-300).forEach(function (y) { f(y, strukPos_(y)); }); }
-/** Dipanggil HP. l: [[id, kode]] yang belum dijawab komputer. Saat bergabung, ikut dikirim daftar yang dikenal: nomor dan resi yang menunggu dikirim, atau kode dan nama barang untuk kasir. */
+/** Dipanggil HP. besar: barangnya terlalu banyak untuk dikirim ke HP, jadi kode yang tidak ada di daftar tetap dikirim dan komputer yang memeriksanya ke Database Produk lengkap. l: [[id, kode]] yang belum dijawab komputer. Saat bergabung, ikut dikirim daftar yang dikenal: nomor dan resi yang menunggu dikirim, atau kode dan nama barang untuk kasir. */
 function pindaiHp(kode, hp, l, gabung) {
-  var c = CacheService.getScriptCache(), h = kunciPindai_(kode, '_hp'), s = c.get(kunciPindai_(kode, '_pc')), o = {}; if (!s) throw new Error('Sambungan sudah berakhir. Scan QR yang baru di komputer.');
-  s = JSON.parse(s); if (gabung) { SESI_ = SESI_ || { u: 'hp' }; } // sambungannya dibuat komputer yang sudah masuk
-  if (gabung && s.m === 'pos') { if (besar_(sheetProduk_())) bacaMasuk_(fileLuar_('Warehouse')).l.forEach(function (x) { x.barang.forEach(function (b) { o[b.kode] = b.nama; }); }); else semuaProduk_().produk.forEach(function (p) { o[p.kode] = p.nama; });
+  var c = CacheService.getScriptCache(), h = kunciPindai_(kode, '_hp'), s = c.get(kunciPindai_(kode, '_pc')), o = {}, bs = false; if (!s) throw new Error('Sambungan sudah berakhir. Scan QR yang baru di komputer.');
+  s = JSON.parse(s); if (gabung) { SESI_ = SESI_ || { u: 'hp' }; bs = ['pos', 'pindah', 'opname', 'so'].indexOf(s.m) >= 0 && besar_(sheetProduk_()); } // sambungannya dibuat komputer yang sudah masuk
+  if (gabung && s.m === 'pos') { if (bs) bacaMasuk_(fileLuar_('Warehouse')).l.forEach(function (x) { x.barang.forEach(function (b) { o[b.kode] = b.nama; }); }); else semuaProduk_().produk.forEach(function (p) { o[p.kode] = p.nama; });
     nomorSo_(function (y, s) { if (s) o[s.struk] = 'Struk ' + s.struk; }); }
-  else if (gabung && (s.m === 'pindah' || s.m === 'opname')) { if (besar_(sheetProduk_())) bacaMasuk_(fileLuar_('Warehouse')).l.forEach(function (x) { x.barang.forEach(function (b) { o[b.kode] = b.nama; }); }); else semuaProduk_().produk.forEach(function (p) { o[p.kode] = p.nama; }); bacaMaterial_(sheetMaterial_()).forEach(function (x) { if (x.nama && x.kode) o[x.kode] = teks_(x.nama + ' ' + x.warna); }); }
-  else if (gabung && s.m === 'so') { semuaProduk_().produk.forEach(function (p) { o[p.kode] = p.nama; }); bacaMaterial_(sheetMaterial_()).forEach(function (x) { if (x.nama && x.kode) o[x.kode] = teks_(x.nama + ' ' + x.warna); }); nomorSo_(function (y) { o[y.nomor] = 'Pesanan ' + y.nomor; }); }
+  else if (gabung && (s.m === 'pindah' || s.m === 'opname')) { if (bs) bacaMasuk_(fileLuar_('Warehouse')).l.forEach(function (x) { x.barang.forEach(function (b) { o[b.kode] = b.nama; }); }); else semuaProduk_().produk.forEach(function (p) { o[p.kode] = p.nama; }); bacaMaterial_(sheetMaterial_()).forEach(function (x) { if (x.nama && x.kode) o[x.kode] = teks_(x.nama + ' ' + x.warna); }); }
+  else if (gabung && s.m === 'so') { if (!bs) semuaProduk_().produk.forEach(function (p) { o[p.kode] = p.nama; }); bacaMaterial_(sheetMaterial_()).forEach(function (x) { if (x.nama && x.kode) o[x.kode] = teks_(x.nama + ' ' + x.warna); }); nomorSo_(function (y) { o[y.nomor] = 'Pesanan ' + y.nomor; }); }
   else if (gabung && (s.m === 'produksi' || s.m === 'kirim')) { bacaSo_(fileLuar_('Sales Order')).l.forEach(function (y) { if (y.status === 'Baru' && diproduksi_(y)) o[y.nomor] = y.nomor; }); }
   else if (gabung && s.m === 'cari') { } // kotak cari menerima kode apa pun
   else if (gabung) JSON.parse(muatTungguPasar()).baris.forEach(function (r) { o[r[0]] = r[JUDUL_MP.indexOf('No Resi') - 1]; }); // kolom Total Netto tidak ikut dikirim
   else { var x = JSON.parse(c.get(h) || 'null'); if (x && x.hp !== teks_(hp)) throw new Error('Sambungan ini sedang dipakai HP lain.'); }
   l = JSON.parse(l || '[]').slice(0, 300).map(function (x) { return [teks_(x[0]).slice(0, 20), teks_(x[1]).slice(0, 80)]; });
   c.put(h, JSON.stringify({ hp: teks_(hp).slice(0, 20), l: l, t: Date.now() }), UMUR_PINDAI);
-  return JSON.stringify({ jawab: s.j, umur: Date.now() - s.t, m: s.m || 'mp', kenal: gabung ? Object.keys(o).map(function (n) { return [n, o[n]]; }) : null });
+  return JSON.stringify({ jawab: s.j, umur: Date.now() - s.t, m: s.m || 'mp', besar: bs, kenal: gabung ? Object.keys(o).map(function (n) { return [n, o[n]]; }) : null });
 }
 
 // ========== POS ==========
