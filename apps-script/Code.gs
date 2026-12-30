@@ -1083,7 +1083,7 @@ function simpanPindah(isi) { jaga_();
 // Selisih = hasil hitung dikurangi stok sistem saat barang itu dihitung, jadi barang yang keluar masuk setelahnya tetap benar.
 // Beberapa PIC boleh menghitung di satu nomor. Hitungan setiap PIC disimpan sendiri di Rincian PIC: [[nama, qty, stok sistem saat dihitung, keterangan]], dan Hasil Hitung adalah jumlahnya, jadi barang yang ada di dua rak boleh dihitung dua orang.
 // Status PIC: [[nama, 1 kalau bagiannya sudah selesai, username]], sama di setiap baris nomor itu. Satu nomor adalah satu grup: anggotanya dipilih dari akun ERP, dan setiap anggota menghitung dari akunnya sendiri.
-// Jurnal (disusun di web): kurang = debit akun selisih, kredit persediaan; lebih = kebalikannya. Lot "Tanpa jurnal" tetap tanpa jurnal.
+// Jurnal (disusun di web): kurang = debit Kerugian/Keuntungan Persediaan, kredit persediaan; lebih = kebalikannya. Lot "Tanpa jurnal" tetap tanpa jurnal.
 var OPNAME = 'Stock Opname', JUDUL_OP = ['Nomor Opname', 'Tanggal', 'Gudang', 'Kode Material', 'Nama Material', 'Satuan', 'Stok Sistem', 'Hasil Hitung', 'Selisih', 'Nilai Selisih', 'Keterangan', 'Petugas', 'Catatan', 'Status', 'Akun Selisih', 'Dibuat Oleh', 'Diselesaikan Oleh', 'Rincian Lot', 'Harga Pokok', 'Rincian PIC', 'Status PIC', 'Nama Grup'], STATUS_OP = ['Dihitung', 'Selesai', 'Batal'];
 function sheetOp_(ss, buat) {
   var sh = ss.getSheetByName(OPNAME); if (sh) { if (!teks_(sh.getRange(3, JUDUL_OP.length).getValue())) for (var i = 20; i <= JUDUL_OP.length; i++) kolomBaru_(ss, OPNAME, JUDUL_OP.slice(0, i)); return sheetBerjudul_(ss, OPNAME, JUDUL_OP, 'Gudang'); } if (!buat) return null;
@@ -1109,7 +1109,7 @@ function gerakOp_() {
   var m = []; bacaOpname_(fileLuar_('Warehouse')).l.forEach(function (x) { if (x.status === 'Selesai') x.barang.forEach(function (b) { b.lot.forEach(function (o) { m.push({ nomor: x.nomor, tanggal: x.tanggal, gd: x.gd, kode: b.kode, nama: b.nama, satuan: b.satuan, por: o[0], q: o[1], n: o[2], akun: o[3] }); }); }); }); return m;
 }
 /**
- * isi: {opname: {k: {...}}}. Grup: {buat atau grup: true dengan cek, nama, tanggal, gd, catatan, anggota: [username]}. Menghitung: {cek: 'Dihitung', siap, auto: true kalau disimpan otomatis, baris}. Menyelesaikan: {cek, selesai: true, akun, hpp: {kode: harga}, lihat: [jumlah barang, jumlah hitungan, jumlah stok sistem]}. Membatalkan: {status: 'Batal'}.
+ * isi: {opname: {k: {...}}}. Grup: {buat atau grup: true dengan cek, nama, tanggal, gd, catatan, anggota: [username]}. Menghitung: {cek: 'Dihitung', siap, auto: true kalau disimpan otomatis, baris}. Menyelesaikan: {cek, selesai: true, hpp: {kode: harga}, lihat: [jumlah barang, jumlah hitungan, jumlah stok sistem]}. Membatalkan: {status: 'Batal'}.
  * baris hanya yang diubah anggota itu: [[kode, stok sistem saat dihitung, hasil hitung atau null kalau dihapus, keterangan]], jadi hitungan anggota lain tidak tertimpa.
  */
 function simpanOpname(isi) { jaga_();
@@ -1153,7 +1153,7 @@ function simpanOpname(isi) { jaga_();
         if (u.selesai && !x.barang.length) throw new Error('Belum ada barang yang dihitung.'); x.petugas = x.tim.map(function (o) { return o[0]; }).join(', ');
         if (u.buat) { x.nomor = nomorUrut_('OP', x.tanggal, teks_(u.nomor), l); l.push(x); }
         if (u.selesai) {
-          x.akun = akun_(u.akun, 'Akun selisih: '); if (!x.akun) throw new Error('Pilih akun selisihnya.');
+          x.akun = akunPt_('selisih');
           // yang menyelesaikan harus sudah melihat hitungan terakhir semua PIC
           var T = [0, 0, 0]; x.barang.forEach(function (b) { T[0]++; T[1] = tiga_(T[1] + b.hit); T[2] = tiga_(T[2] + b.sis); if (u.hpp && Number(u.hpp[b.kode]) > 0) b.hpp = Number(u.hpp[b.kode]); }); if (!u.lihat || T.some(function (n, i) { return Math.abs(n - u.lihat[i]) > 0.0005; })) throw new Error('Ada hitungan baru dari anggota lain. Tutup, lalu periksa lagi sebelum diselesaikan.');
           var L = stok(x.gd), per = {}; Object.keys(L).forEach(function (i) { var o = L[i]; (per[o.kode] = per[o.kode] || []).push(o); });
@@ -1292,7 +1292,7 @@ function simpanMasuk(isi) { jaga_();
 // Keluar terjual: debit Akun Keluar Terjual. Keluar produksi: debit Akun Keluar Produksi. Kreditnya akun persediaan lot itu. Retur membalik jurnal asalnya.
 var JUDUL_OUT = ['Nomor Keluar', 'Tanggal', 'Jenis', 'Kode Order', 'Customer / Proses', 'Kode Material', 'Nama Material', 'Nomor PO Receipt', 'Qty', 'Satuan', 'Harga Pokok / Unit', 'Total Nilai', 'Catatan', 'Status', 'Akun Debit', 'Akun Kredit', 'Penjualan Bruto', 'Diskon Penjualan', 'PPN Keluaran', 'Piutang', 'Akun Piutang', 'Akun Penjualan', 'Akun Diskon', 'Akun PPN Keluaran'];
 /** Akun yang dipakai jurnal otomatis. PT yang COA-nya berbeda menuliskan akunnya di pt.json (AKUN_BEDA di Mode.gs). Daftarnya sama dengan AKUN di src/js/inti.js. */
-var AKUN_PT = { piutang: '1.1-3-1 | Piutang Dagang', jual: '4.1-1-7 | Penjualan barang dagang', diskon: '4.1-2-2 | diskon penjualan', retur: '4.1-2-1 | retur penjualan', ppnk: '2.1-1-11 | PPN Keluaran', ppnm: '1.1-6-7 | PPN Masukan', hutang: '2.1-1-1 | Hutang Dagang', wip: '1.1-4-12 | Work in Proccess (WIP)', umj: '2.1-1-6 | Pendapatan Diterima Dimuka', umb: '1.1-6-5 | Pembayaran Uang Muka' };
+var AKUN_PT = { piutang: '1.1-3-1 | Piutang Dagang', jual: '4.1-1-7 | Penjualan barang dagang', diskon: '4.1-2-2 | diskon penjualan', retur: '4.1-2-1 | retur penjualan', ppnk: '2.1-1-11 | PPN Keluaran', ppnm: '1.1-6-7 | PPN Masukan', hutang: '2.1-1-1 | Hutang Dagang', wip: '1.1-4-12 | Work in Proccess (WIP)', umj: '2.1-1-6 | Pendapatan Diterima Dimuka', umb: '1.1-6-5 | Pembayaran Uang Muka', selisih: '5.5-1-7 | Kerugian/Keuntungan Persediaan' };
 function akunPt_(k, tujuan) { var c = AKUN_BEDA[k + 'Ch']; return c && c[tujuan] || AKUN_BEDA[k] || AKUN_PT[k]; }
 var PASAR = 'Marketplace '; // barang keluar marketplace: satu nomor untuk banyak pesanan, kode ordernya "Marketplace Shopee"
 var JUDUL_RET = ['Nomor Retur', 'Tanggal', 'Jenis Retur', 'Nomor Asal', 'Kode Order', 'Vendor / Tujuan', 'Kode Material', 'Nama Material', 'Nomor PO Receipt', 'Qty', 'Satuan', 'Harga Pokok / Unit', 'Total Nilai', 'PPN', 'Total', 'Alasan', 'Status', 'Akun Debit', 'Akun Kredit', 'Akun PPN', 'Retur Penjualan', 'PPN Keluaran', 'Piutang', 'Akun Retur Penjualan', 'Akun PPN Keluaran', 'Akun Piutang'];

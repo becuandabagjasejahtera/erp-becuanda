@@ -3830,5 +3830,8 @@
 "Ada jumlah yang belum benar": "Some quantities are not valid",
 "Tersimpan otomatis pukul ¤": "Saved automatically at ¤",
 "Belum tersimpan. ¤": "Not saved yet. ¤",
-"¤ pesanan, ¤ pcs": "¤ orders, ¤ pcs"
+"¤ pesanan, ¤ pcs": "¤ orders, ¤ pcs",
+"Jurnal yang akan dibuat": "Journal to be created",
+"Barang lebih": "Surplus",
+"Barang yang masuknya dulu tanpa jurnal hanya berubah stoknya, tanpa jurnal.": "Items originally received without a journal only change in stock, with no journal."
 }
