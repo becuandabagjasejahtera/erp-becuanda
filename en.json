@@ -3823,5 +3823,11 @@
 "¤, hasil gabungan ¤ anggota": "¤, combined from ¤ members",
 "¤ anggota belum selesai menghitung": "¤ members have not finished counting",
 "¤ barang dihitung lebih dari satu anggota": "¤ items counted by more than one member",
-"Isi jumlah yang benar-benar ada di gudang. Kalau barangnya habis, isi 0. Yang dikosongkan dianggap tidak dihitung dan stoknya tidak berubah. Kalau satu barang ada di beberapa rak, setiap anggota mengisi jumlah di bagiannya saja, nanti dijumlahkan.": "Enter the quantity actually in the warehouse. If there is none, enter 0. Blank means not counted and stock does not change. If an item is on several shelves, each member enters only their own part and the parts are added up."
+"Isi jumlah yang benar-benar ada di gudang. Kalau barangnya habis, isi 0. Yang dikosongkan dianggap tidak dihitung dan stoknya tidak berubah. Kalau satu barang ada di beberapa rak, setiap anggota mengisi jumlah di bagiannya saja, nanti dijumlahkan.": "Enter the quantity actually in the warehouse. If there is none, enter 0. Blank means not counted and stock does not change. If an item is on several shelves, each member enters only their own part and the parts are added up.",
+"Tersimpan otomatis saat mengetik": "Saves automatically as you type",
+"Simpan dan tutup": "Save and close",
+"Mengetik…": "Typing…",
+"Ada jumlah yang belum benar": "Some quantities are not valid",
+"Tersimpan otomatis pukul ¤": "Saved automatically at ¤",
+"Belum tersimpan. ¤": "Not saved yet. ¤"
 }

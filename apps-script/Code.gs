@@ -1109,7 +1109,7 @@ function gerakOp_() {
   var m = []; bacaOpname_(fileLuar_('Warehouse')).l.forEach(function (x) { if (x.status === 'Selesai') x.barang.forEach(function (b) { b.lot.forEach(function (o) { m.push({ nomor: x.nomor, tanggal: x.tanggal, gd: x.gd, kode: b.kode, nama: b.nama, satuan: b.satuan, por: o[0], q: o[1], n: o[2], akun: o[3] }); }); }); }); return m;
 }
 /**
- * isi: {opname: {k: {...}}}. Grup: {buat atau grup: true dengan cek, nama, tanggal, gd, catatan, anggota: [username]}. Menghitung: {cek: 'Dihitung', siap, baris}. Menyelesaikan: {cek, selesai: true, akun, hpp: {kode: harga}, lihat: [jumlah barang, jumlah hitungan, jumlah stok sistem]}. Membatalkan: {status: 'Batal'}.
+ * isi: {opname: {k: {...}}}. Grup: {buat atau grup: true dengan cek, nama, tanggal, gd, catatan, anggota: [username]}. Menghitung: {cek: 'Dihitung', siap, auto: true kalau disimpan otomatis, baris}. Menyelesaikan: {cek, selesai: true, akun, hpp: {kode: harga}, lihat: [jumlah barang, jumlah hitungan, jumlah stok sistem]}. Membatalkan: {status: 'Batal'}.
  * baris hanya yang diubah anggota itu: [[kode, stok sistem saat dihitung, hasil hitung atau null kalau dihapus, keterangan]], jadi hitungan anggota lain tidak tertimpa.
  */
 function simpanOpname(isi) { jaga_();
@@ -1117,7 +1117,7 @@ function simpanOpname(isi) { jaga_();
     var ubah = JSON.parse(isi).opname || {}, ss = fileLuar_('Warehouse'), d = bacaOpname_(ss, 1), l = d.l, tulis = {}, ringkas = [], K = null, mat = null, W = JUDUL_OP.length;
     var stok = function (gd) { if (!K) K = semuaGd_(ss); return lotGd_(K, gd); }, jumlah = function (n, apa) { if (typeof n !== 'number' || !isFinite(n) || n < 0 || n > 1e12) throw new Error('Jumlah ' + apa + ' belum benar.'); return tiga_(n); };
     Object.keys(ubah).forEach(function (k) {
-      var u = ubah[k], x = u.nomor && l.filter(function (x) { return x.nomor === teks_(u.nomor); })[0];
+      var hanya = null, u = ubah[k], x = u.nomor && l.filter(function (x) { return x.nomor === teks_(u.nomor); })[0];
       if (u.buat) { x = { status: 'Dihitung', gd: pakaiGd_(u.gd), barang: [], baris: [], oleh: SESI_.nama || SESI_.u, oleh2: '', akun: '', tim: [], nama: '' }; }
       else { if (!x) throw new Error(u.nomor + ' tidak ditemukan. Muat ulang halaman.'); izinGd_(x.gd); if (u.cek && x.status !== u.cek) throw new Error('Status ' + x.nomor + ' baru saja diubah orang lain menjadi ' + x.status + '. Muat ulang halaman.'); }
       if (u.status === 'Batal') {
@@ -1140,13 +1140,15 @@ function simpanOpname(isi) { jaga_();
           x.tim = x.tim.filter(function (o) { if (mau[o[2]]) return true; if (nihil(o[0])) return false; if (!o[2]) return true; throw new Error(o[0] + ' sudah mengisi hitungan, jadi tidak bisa dikeluarkan dari grup.'); });
         } else if (!u.selesai) {
           var saya = x.tim.filter(function (o) { return o[2] === SESI_.u || !o[2] && rapat_(o[0]) === rapat_(aku); })[0]; if (!saya && !SESI_.semua) throw new Error('Akun ini belum menjadi anggota grup ini. Minta ' + x.oleh + ' menambahkannya.');
-          saya = masukkan(SESI_.u, aku); saya[1] = u.siap ? 1 : 0; var ada = {}, isi1 = u.baris || []; x.barang.forEach(function (b) { ada[b.kode] = b; });
+          var dulu = x.barang.slice(), timL = JSON.stringify(x.tim), sentuh = {}; saya = masukkan(SESI_.u, aku); saya[1] = u.siap ? 1 : 0; var ada = {}, isi1 = u.baris || []; x.barang.forEach(function (b) { ada[b.kode] = b; });
           isi1.forEach(function (r) {
-            var kode = teks_(r[0]), b = ada[kode], hapus = r[2] === null; if (!b) { if (hapus) return; if (!mat) mat = petaMaterial_(); var m = mat[kode]; if (!m) throw new Error(kode + ' tidak ada di Database Produk atau Database Material.'); b = ada[kode] = { kode: kode, nama: teks_(m.nama + ' ' + (m.warna || '')), satuan: m.uk || konv_(m.satuan).uk, hpp: 0, pic: [] }; }
+            var kode = teks_(r[0]), b = ada[kode], hapus = r[2] === null; sentuh[kode] = 1; if (!b) { if (hapus) return; if (!mat) mat = petaMaterial_(); var m = mat[kode]; if (!m) throw new Error(kode + ' tidak ada di Database Produk atau Database Material.'); b = ada[kode] = { kode: kode, nama: teks_(m.nama + ' ' + (m.warna || '')), satuan: m.uk || konv_(m.satuan).uk, hpp: 0, pic: [] }; }
             b.pic = b.pic.filter(function (o) { return rapat_(o[0]) !== rapat_(saya[0]); }); if (!hapus) b.pic.push([saya[0], jumlah(r[2], b.nama), jumlah(r[1], b.nama), teks_(r[3]).slice(0, 200)]); if (!b.pic.length) { delete ada[kode]; return; }
             b.hit = tiga_(b.pic.reduce(function (a, o) { return a + o[1]; }, 0)); b.sis = b.pic[b.pic.length - 1][2]; b.ket = b.pic.map(function (o) { return o[3]; }).filter(Boolean).join('; ').slice(0, 500); b.nilai = 0; b.lot = [];
           });
           x.barang = Object.keys(ada).map(function (k) { return ada[k]; }); if (x.barang.length > 20000) throw new Error('Satu opname paling banyak 20.000 barang. Bagi per jenis barang.');
+          // disimpan otomatis setiap beberapa detik, jadi yang ditulis hanya baris yang berubah, asal urutan baris lamanya tetap
+          if (JSON.stringify(x.tim) === timL && dulu.length && dulu.every(function (b, i) { return x.barang[i] === b; })) hanya = function (b, i) { return i >= dulu.length || sentuh[b.kode]; };
         }
         if (u.selesai && !x.barang.length) throw new Error('Belum ada barang yang dihitung.'); x.petugas = x.tim.map(function (o) { return o[0]; }).join(', ');
         if (u.buat) { x.nomor = nomorUrut_('OP', x.tanggal, teks_(u.nomor), l); l.push(x); }
@@ -1164,10 +1166,10 @@ function simpanOpname(isi) { jaga_();
           });
           x.status = 'Selesai'; x.oleh2 = SESI_.nama || SESI_.u;
         }
-        ringkas.push((u.buat ? 'Tambah ' : u.selesai ? 'Selesai ' : 'Ubah ') + x.nomor + ' (' + x.barang.length + ' barang' + (u.selesai ? ', selisih ' + x.barang.filter(function (b) { return b.lot.length; }).length + ' barang' : '') + ')');
+        if (!u.auto) ringkas.push((u.buat ? 'Tambah ' : u.selesai ? 'Selesai ' : 'Ubah ') + x.nomor + ' (' + x.barang.length + ' barang' + (u.selesai ? ', selisih ' + x.barang.filter(function (b) { return b.lot.length; }).length + ' barang' : '') + ')');
       }
       var B = x.barang.length ? x.barang : [{ kode: '', nama: '', satuan: '', sis: 0, hit: 0, ket: '', lot: [], pic: [] }];
-      B.forEach(function (b, i) { if (x.baris.length <= i) x.baris.push(++d.akhir); var r = b.lot.length ? JSON.stringify(b.lot) : ''; if (r.length > 49000) throw new Error('Selisih ' + b.nama + ' diambil dari terlalu banyak kode barang masuk. Bagi menjadi dua opname.');
+      B.forEach(function (b, i) { if (x.baris.length <= i) x.baris.push(++d.akhir); if (hanya && !hanya(b, i)) return; var r = b.lot.length ? JSON.stringify(b.lot) : ''; if (r.length > 49000) throw new Error('Selisih ' + b.nama + ' diambil dari terlalu banyak kode barang masuk. Bagi menjadi dua opname.');
         tulis[x.baris[i]] = [aman_(x.nomor), Utilities.parseDate(x.tanggal, d.tz, 'yyyy-MM-dd'), tulisGd_(x.gd), aman_(b.kode), aman_(b.nama), aman_(b.satuan), b.sis, b.hit, tiga_(b.hit - b.sis), b.nilai || '', aman_(b.ket), aman_(x.petugas), aman_(x.catatan), x.status, aman_(x.akun), aman_(x.oleh), aman_(x.oleh2), r, b.hpp || '', JSON.stringify(b.pic), JSON.stringify(x.tim), aman_(x.nama)]; });
       x.baris.splice(B.length).forEach(function (n) { tulis[n] = null; });
     });
