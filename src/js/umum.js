@@ -2,7 +2,7 @@
 // Pengaturan > Aturan Perusahaan hanya untuk Superadmin, tersimpan di server dan berlaku untuk semua akun PT ini.
 {
 const{$,esc,N,ikm,btn,halaman,aksi,st,render,pesan,panggil,menu:MENU,boleh}=ERP,{baca,tulis}=ERP.bahasa;
-const AWAL={bahasa:'id',siap:{mp:1,so:1},pasar:{Shopee:14,'TikTok Shop':14,Tokopedia:14,Lazada:14,Lainnya:14},ppn:11,tempo:30,tipis:14,lama:90,patok:{bersih:5,kotor:30,lancar:1.5,hutang:1,siklus:60}};
+const AWAL={bahasa:'id',siap:{mp:1,so:1},pasar:{Shopee:14,'TikTok Shop':14,Tokopedia:14,Lazada:14,Website:3,Lainnya:14},ppn:11,tempo:30,tipis:14,lama:90,patok:{bersih:5,kotor:30,lancar:1.5,hutang:1,siklus:60}};
 const lengkap=x=>({...AWAL,...x,siap:{...AWAL.siap,...x?.siap},pasar:{...AWAL.pasar,...x?.pasar},patok:{...AWAL.patok,...x?.patok}});
 let pt=lengkap(),F=null,ubah=false,sibuk=false,galat='',hapus=false;
 const terima=s=>{pt=lengkap(JSON.parse(s));F=null;ubah=false;galat='';ERP.bahasa.perusahaan(pt.bahasa)};

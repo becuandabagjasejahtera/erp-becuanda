@@ -877,7 +877,7 @@ function muatKop() { jaga_(); var p = props_().getProperties(), x = JSON.parse(p
 function merek() { var p = props_().getProperties(), x = JSON.parse(p.KOP || '{}'), g = ''; for (var i = 0; p['LOGO_' + i]; i++) g += p['LOGO_' + i]; bawaan_(x, g); return JSON.stringify({ bahasa: umum_().bahasa || '', nama: x.nama || '', logo: x.logo, lw: x.lw || 0, lh: x.lh || 0 }); }
 function bawaan_(x, g) { var l = g ? null : /^(\d+)x(\d+)\|(.+)$/.exec(LOGO_PT); x.logo = g || (l ? l[3] : ''); if (l) { x.lw = Number(l[1]); x.lh = Number(l[2]); } x.nama = x.nama || NAMA_PT; }
 /** Pengaturan Umum: aturan perusahaan. Boleh dibaca semua akun, hanya Superadmin yang mengubah. */
-var ATUR_UMUM = { siap: { mp: [0, 1, 1], so: [0, 1, 1] }, ppn: [0, 100], tempo: [1, 365, 1], tipis: [1, 365, 1], lama: [7, 1000, 1], pasar: { Shopee: [0, 120, 1], 'TikTok Shop': [0, 120, 1], Tokopedia: [0, 120, 1], Lazada: [0, 120, 1], Lainnya: [0, 120, 1] }, patok: { bersih: [0, 100], kotor: [0, 100], lancar: [0, 20], hutang: [0, 20], siklus: [1, 1000, 1] } };
+var ATUR_UMUM = { siap: { mp: [0, 1, 1], so: [0, 1, 1] }, ppn: [0, 100], tempo: [1, 365, 1], tipis: [1, 365, 1], lama: [7, 1000, 1], pasar: { Shopee: [0, 120, 1], 'TikTok Shop': [0, 120, 1], Tokopedia: [0, 120, 1], Lazada: [0, 120, 1], Website: [0, 120, 1], Lainnya: [0, 120, 1] }, patok: { bersih: [0, 100], kotor: [0, 100], lancar: [0, 20], hutang: [0, 20], siklus: [1, 1000, 1] } };
 function umum_() { return JSON.parse(props_().getProperty('UMUM') || '{}'); }
 /** Pesanan jenis ini (mp atau so) lewat Penyiapan Pesanan dan Packing. Bawaannya ya; diatur di Aturan Perusahaan. */
 function lewatSiap_(j) { var s = umum_().siap; return !s || s[j] !== 0; }
@@ -2173,19 +2173,22 @@ function muatSettleRinci(dari, sampai) { jaga_();
   return JSON.stringify({ rinci: (a ? sh.getRange(AWAL + a - 1, JUDUL_ST.length + 1, z - a + 1, RINCI_ST).getValues() : []).map(function (r, i) { return [teks_(k[a - 1 + i][0]), r.map(teks_).join('')]; }).filter(function (r, i) { return kena[a - 1 + i]; }) });
 }
 /** Pesanan yang uangnya sudah cair menjadi Selesai. Yang dibayar Rp0 tidak diubah, hanya dihitung, karena bisa retur atau batal. Batal tidak disentuh. cair: {nomor pesanan: nilai} */
-function selesaiCair_(ss, cair, hasil) {
+// Pesanan website dicari lewat referensi pembayaran Xendit di Metode Bayar. Website dibayar sebelum dikirim, jadi yang belum dikirim tidak menjadi Selesai.
+function kunciCair_(no, ch, metode) { var m = teks_(ch) === 'Website' && /^Xendit (\w{25})/.exec(teks_(metode)); return m ? m[1] : no; }
+function belumKirim_(ch, st) { return teks_(ch) === 'Website' && ['Dikirim', 'Diterima'].indexOf(teks_(st)) < 0; }
+function selesaiCair_(ss, cair, hasil, web) {
   hasil.selesai = 0; hasil.nol = 0; var sh = sheetMp_(ss), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), S = URUT_MP.indexOf('Selesai'), a = 0, z = 0, sudah = {}; if (!n) return;
-  var no = sh.getRange(AWAL, 1, n, 1).getValues(), st = sh.getRange(AWAL, 4, n, 1).getValues();
-  no.forEach(function (r, i) { var k = teks_(r[0]), v = cair[k], u = URUT_MP.indexOf(teks_(st[i][0])); if (!k || v === undefined || u < 0 || u >= S) return;
+  var no = sh.getRange(AWAL, 1, n, 1).getValues(), st = sh.getRange(AWAL, 4, n, 1).getValues(), ch = web ? sh.getRange(AWAL, 3, n, 1).getValues() : null, mt = web ? sh.getRange(AWAL, 19, n, 1).getValues() : null;
+  no.forEach(function (r, i) { if (web && belumKirim_(ch[i][0], st[i][0])) return; var k = web ? kunciCair_(teks_(r[0]), ch[i][0], mt[i][0]) : teks_(r[0]), v = cair[k], u = URUT_MP.indexOf(teks_(st[i][0])); if (!k || v === undefined || u < 0 || u >= S) return;
     if (!sudah[k]) { sudah[k] = 1; if (v > 0) hasil.selesai++; else hasil.nol++; } if (v > 0) { st[i][0] = 'Selesai'; a = a || i + 1; z = i + 1; } });
   if (a) sh.getRange(AWAL + a - 1, 4, z - a + 1, 1).setValues(st.slice(a - 1, z));
 }
 /** Kebalikannya: settlement diimport lebih dulu, pesanannya menyusul. Pesanan di order yang uangnya sudah pernah cair langsung menjadi Selesai. */
 function sudahCair_(ss, order, urut, tz) {
   var U = URUT_MP.indexOf('Selesai'), mau = {}, dari = '', cair = {}, sh = sheetSt_(ss), n = banyakSt_(sh), a = 0, z = 0; if (!n) return;
-  urut.forEach(function (no) { var r = order[no][0]; if (URUT_MP.indexOf(r[3]) < U) { mau[no] = 1; if (!dari || r[1] < dari) dari = r[1]; } }); if (!dari) return;
+  urut.forEach(function (no) { var r = order[no][0]; if (URUT_MP.indexOf(r[3]) < U && !belumKirim_(r[2], r[3])) { mau[kunciCair_(no, r[2], r[18])] = no; if (!dari || r[1] < dari) dari = r[1]; } }); if (!dari) return;
   var k = sh.getRange(AWAL, 1, n, 2).getValues().map(function (r, i) { var t = teks_(r[0]) && tanggal_(r[1], tz), ok = !!t && t >= dari; if (ok) { a = a || i + 1; z = i + 1; } return ok; }); if (!a) return;
-  sh.getRange(AWAL + a - 1, JUDUL_ST.length + 1, z - a + 1, RINCI_ST).getValues().forEach(function (r, i) { if (k[a - 1 + i]) r.map(teks_).join('').split(';').forEach(function (x) { var j = x.indexOf(':'), no = x.slice(0, j); if (j > 0 && mau[no]) cair[no] = (cair[no] || 0) + (parseFloat(x.slice(j + 1)) || 0); }); });
+  sh.getRange(AWAL + a - 1, JUDUL_ST.length + 1, z - a + 1, RINCI_ST).getValues().forEach(function (r, i) { if (k[a - 1 + i]) r.map(teks_).join('').split(';').forEach(function (x) { var j = x.indexOf(':'), no = x.slice(0, j); if (j > 0 && mau[no]) cair[mau[no]] = (cair[mau[no]] || 0) + (parseFloat(x.slice(j + 1)) || 0); }); });
   Object.keys(cair).forEach(function (no) { if (cair[no] > 0) order[no].forEach(function (r) { r[3] = 'Selesai'; }); });
 }
 /** isi: {channel, file, biaya: 'Rekap' atau 'Settlement', hari: {'yyyy-mm-dd': teks rincian}} */
@@ -2204,7 +2207,7 @@ function simpanSettle(isi) { jaga_();
       for (var i = 0; i < s.length; i += ISI_ST) p.push("'" + s.substr(i, ISI_ST)); if (p.length > RINCI_ST) throw new Error('Pesanan yang cair ' + balikTgl_(t) + ' terlalu banyak untuk satu hari.'); while (p.length < RINCI_ST) p.push('');
       tulis[b || ++n] = [no, Utilities.parseDate(t, tz, 'yyyy-MM-dd'), ch, pesanan].concat(j, [j[0] - j[1] - j[2] - j[3] - j[4] - j[5] + j[6], u.biaya, aman_(teks_(u.file).slice(0, 150)), aman_(jam), aman_(oleh)], p);
     });
-    tulisPeta_(sh, tulis, LEBAR_ST); selesaiCair_(ss, cair, hasil); catat_(SETTLE, [ch + ' ' + balikTgl_(T[0]) + ' sampai ' + balikTgl_(T[T.length - 1]) + ': ' + hasil.baru + ' baru, ' + hasil.ubah + ' diperbarui' + (hasil.selesai ? ', ' + hasil.selesai + ' pesanan menjadi Selesai' : '')]); SpreadsheetApp.flush();
+    tulisPeta_(sh, tulis, LEBAR_ST); selesaiCair_(ss, cair, hasil, ch === 'Website'); catat_(SETTLE, [ch + ' ' + balikTgl_(T[0]) + ' sampai ' + balikTgl_(T[T.length - 1]) + ': ' + hasil.baru + ' baru, ' + hasil.ubah + ' diperbarui' + (hasil.selesai ? ', ' + hasil.selesai + ' pesanan menjadi Selesai' : '')]); SpreadsheetApp.flush();
     return JSON.stringify(hasil);
   });
 }
