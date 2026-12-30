@@ -2,11 +2,12 @@
 // Pengaturan > Aturan Perusahaan hanya untuk Superadmin, tersimpan di server dan berlaku untuk semua akun PT ini.
 {
 const{$,esc,N,ikm,btn,halaman,aksi,st,render,pesan,panggil,menu:MENU,boleh}=ERP,{baca,tulis}=ERP.bahasa;
-const AWAL={bahasa:'id',pasar:{Shopee:14,'TikTok Shop':14,Tokopedia:14,Lazada:14,Lainnya:14},ppn:11,tempo:30,tipis:14,lama:90,patok:{bersih:5,kotor:30,lancar:1.5,hutang:1,siklus:60}};
-const lengkap=x=>({...AWAL,...x,pasar:{...AWAL.pasar,...x?.pasar},patok:{...AWAL.patok,...x?.patok}});
+const AWAL={bahasa:'id',siap:{mp:1,so:1},pasar:{Shopee:14,'TikTok Shop':14,Tokopedia:14,Lazada:14,Lainnya:14},ppn:11,tempo:30,tipis:14,lama:90,patok:{bersih:5,kotor:30,lancar:1.5,hutang:1,siklus:60}};
+const lengkap=x=>({...AWAL,...x,siap:{...AWAL.siap,...x?.siap},pasar:{...AWAL.pasar,...x?.pasar},patok:{...AWAL.patok,...x?.patok}});
 let pt=lengkap(),F=null,ubah=false,sibuk=false,galat='',hapus=false;
 const terima=s=>{pt=lengkap(JSON.parse(s));F=null;ubah=false;galat='';ERP.bahasa.perusahaan(pt.bahasa)};
-ERP.umum={get pt(){return pt},awal:()=>baca('awal')};
+// siapkan(j): pesanan jenis ini (mp atau so) harus lewat Penyiapan Pesanan dan Packing sebelum keluar. Tanpa j: salah satunya
+ERP.umum={get pt(){return pt},siapkan:j=>j?!!pt.siap[j]:!!(pt.siap.mp||pt.siap.so),awal:()=>baca('awal')};
 // isian: kunci, tulisan, satuan, batas bawah, batas atas, boleh koma
 const KOLOM=[
  ['Penjualan',[['ppn','PPN bawaan','%',0,100,1],['tempo','Tempo bawaan','hari',1,365]],'Terisi otomatis di Pesanan Non Marketplace yang baru, dan masih bisa diubah per pesanan. Pesanan lama tidak berubah.'],
@@ -30,16 +31,17 @@ halaman.umum={judul:'Pengaturan Umum',siap:()=>true,async muat(){if(panggil&&!st
 // ---- Pengaturan > Aturan Perusahaan, hanya Superadmin ----
 if(panggil)halaman.aturan={judul:'Aturan Perusahaan',siap:()=>true,tampil(){return `<section>
     <div class="grid">${pilih('um-bpt','Bahasa untuk akun yang belum memilih',[['id','Indonesia'],['en','English']].map(([k,t])=>[k,t,k===(F?.bahasa??pt.bahasa)]))}</div>
+    <h3 class="umj">Pengeluaran barang terjual</h3><div class="grid">${[['mp','Pesanan Marketplace'],['so','Pesanan Non Marketplace']].map(([k,t])=>pilih('um-sp-'+k,t,[['1','Lewat penyiapan dan packing'],['0','Langsung di Barang Keluar']].map(([v,n])=>[v,n,v===String(F?.['siap.'+k]??pt.siap[k])]))).join('')}</div><p class="mut umk">Kalau langsung, pesanan yang masuk bisa dicatat di Barang Keluar (Terjual) tanpa kode penyiapan. Menu Penyiapan Pesanan dan Packing disembunyikan kalau keduanya langsung.</p>
     ${KOLOM.map(([j,l,k])=>`<h3 class="umj">${j}</h3><div class="grid umg">${l.map(([k,t,s])=>`<div class="f"><label for="um-${k}">${t}</label><span class="gab"><input id="um-${k}" data-um="${k}" inputmode="decimal" maxlength="6" autocomplete="off" value="${esc(F?.[k]??teks(ambil(k)))}"><span>${s}</span></span></div>`).join('')}</div><p class="mut umk">${k}</p>`).join('')}
     <div class="dkk"><p class="salah" id="um-s" role="alert">${esc(galat)}</p><span class="mut" id="um-ub">${ubah?'Ada perubahan yang belum disimpan.':''}</span>${btn('um-asal','Kembalikan ke bawaan')}${btn('um-simpan',sibuk?'Menyimpan…':'Simpan','u',sibuk?'disabled':'')}</div></section>`},
-  input(t){const k=t.dataset.um||(t.id==='um-bpt'?'bahasa':'');if(!k)return;(F??={})[k]=t.value;ubah=true;$('um-ub').textContent='Ada perubahan yang belum disimpan.'}};
+  input(t){const k=t.dataset.um||(t.id==='um-bpt'?'bahasa':t.id.startsWith('um-sp-')?'siap.'+t.id.slice(6):'');if(!k)return;(F??={})[k]=t.value;ubah=true;$('um-ub').textContent='Ada perubahan yang belum disimpan.'}};
 aksi['um-bahasa']=b=>{if(b.dataset.k===ERP.bahasa.kini())return;if(st.sibuk)return pesan('Tunggu sebentar, perubahan terakhir masih disimpan.');if(ubah)return pesan('Simpan dulu perubahan di Aturan Perusahaan.');ERP.bahasa.pasang(b.dataset.k)};
 aksi['um-tema']=b=>{tulis('tema',b.dataset.k);ERP.bahasa.tema(b.dataset.k);render()};
 aksi['um-adegan']=b=>{tulis('adegan',b.dataset.k==='0'?'0':'1');render()};
-aksi['um-asal']=()=>{F={bahasa:AWAL.bahasa};for(const[,l]of KOLOM)for(const[k]of l)F[k]=teks(k.split('.').reduce((o,x)=>o[x],AWAL));ubah=true;galat='';render()};
+aksi['um-asal']=()=>{F={bahasa:AWAL.bahasa,'siap.mp':'1','siap.so':'1'};for(const[,l]of KOLOM)for(const[k]of l)F[k]=teks(k.split('.').reduce((o,x)=>o[x],AWAL));ubah=true;galat='';render()};
 aksi['um-tanya']=()=>{hapus=true;render()};aksi['um-batal']=()=>{hapus=false;render()};
 aksi['um-hapus']=async()=>{if(st.sibuk)return pesan('Tunggu sebentar, perubahan terakhir masih disimpan.');try{await hapusSimpanan();location.reload()}catch{pesan('Salinan data tidak bisa dihapus. Coba lagi.')}};
-aksi['um-simpan']=async()=>{if(sibuk)return;const x=structuredClone(pt);if(F?.bahasa)x.bahasa=F.bahasa;galat='';
+aksi['um-simpan']=async()=>{if(sibuk)return;const x=structuredClone(pt);if(F?.bahasa)x.bahasa=F.bahasa;for(const k of['mp','so'])if(F?.['siap.'+k]!==undefined)x.siap[k]=+F['siap.'+k];galat='';
   for(const[,l]of KOLOM)for(const[k,t,,a,z,koma]of l){if(F?.[k]===undefined)continue;const s=F[k].trim(),n=(koma?/^\d+([.,]\d{1,2})?$/:/^\d+$/).test(s)?+s.replace(',','.'):NaN;if(!(n>=a&&n<=z)){galat=`${t} harus angka ${a} sampai ${N(z)}.`;render();$('um-'+k).focus();return}const p=k.split('.');p[1]?x[p[0]][p[1]]=n:x[k]=n}
   sibuk=true;render();try{terima(await panggil('simpanUmum',JSON.stringify(x)));st.versi++;pesan('Aturan perusahaan tersimpan.')}catch(e){galat=e?.pesan||'Tidak tersimpan. Periksa koneksi.'}finally{sibuk=false;render()}};
 // keluar otomatis; waktunya dihitung dari sentuhan atau ketikan terakhir, termasuk setelah komputer tidur

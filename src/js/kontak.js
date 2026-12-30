@@ -12,7 +12,7 @@ const tgl=s=>s?s.split('-').reverse().join('/'):'', kini=()=>{const d=new Date()
 function data(){const m=new Map(A[D.id].map(x=>['c'+x.no,x]));for(const[k,x]of Object.entries(st.doc[DOK]?.isi?.[D.id]||{}))x.hapus?m.delete(k):m.set(k,{...(m.get(k)||{}),...x});
   const l=[...m.values()].filter(x=>x.nama).sort((a,b)=>a.no-b.no),ch=new Map();for(const x of l)ch.set(x.channel||'',(ch.get(x.channel||'')||0)+1);return{l,ch,nama:new Map(l.map(x=>[nk(x.nama),x])),akhir:l.at(-1)?.no||0}}
 const ambil=no=>S.l.find(x=>x.no===+no), salin=x=>Object.fromEntries(KOL.map(k=>[k,x[k]??'']));
-function hasil(){const s=nk(ui.cari),l=S.l.filter(x=>(ui.ch===null||(x.channel||'')===ui.ch)&&(!s||nk([x.kode,x.nama,x.telp,x.alamat,x.kota,x.prov,x.pos].join(' ')).includes(s)));
+function hasil(){const s=nk(ui.cari),l=S.l.filter(x=>(ui.ch===null||(x.channel||'')===ui.ch)&&(!s||ERP.adaKata([x.kode,x.nama,x.telp,x.alamat,x.kota,x.prov,x.pos].join(' '),ui.cari)));
   if(ui.urut)l.sort((a,b)=>String(a[ui.urut]||'').localeCompare(String(b[ui.urut]||''))*(ui.turun?-1:1));return l}
 const th=(k,t)=>`<th ${ui.urut===k?`aria-sort="${ui.turun?'descending':'ascending'}"`:''}><button type="button" class="ur" id="u${D.a}-${k}" data-a="${D.a}-urut" data-k="${k}">${t}<i aria-hidden="true">${ui.urut===k?(ui.turun?'↓':'↑'):''}</i></button></th>`;
 halaman[D.id]={daftar:()=>A?data().l:[],judul:'Database '+D.Nama,dok:DOK,siap:()=>!!A,

@@ -3665,5 +3665,11 @@
 "Perkiraan biaya bahan": "Estimated material cost",
 "Perkiraan bahan menurut struktur ¤ per pcs": "Estimated materials from the structure ¤ per pcs",
 "Dikerjakan karyawan atau makloon ditentukan nanti di Laporan Produksi": "Whether employees or subcontractors do it is decided later in the Production Report",
-"Untuk melihat perkiraan bahan dan biayanya sebelum pesanannya dibuat. Yang bisa dipilih hanya produk yang sudah punya struktur.": "To see the estimated materials and their cost before the order is created. Only products that already have a structure can be chosen."
+"Untuk melihat perkiraan bahan dan biayanya sebelum pesanannya dibuat. Yang bisa dipilih hanya produk yang sudah punya struktur.": "To see the estimated materials and their cost before the order is created. Only products that already have a structure can be chosen.",
+"Pengeluaran barang terjual": "Goods out for sales",
+"Lewat penyiapan dan packing": "Through preparation and packing",
+"Langsung di Barang Keluar": "Directly in Goods Out",
+"Kalau langsung, pesanan yang masuk bisa dicatat di Barang Keluar (Terjual) tanpa kode penyiapan. Menu Penyiapan Pesanan dan Packing disembunyikan kalau keduanya langsung.": "If direct, incoming orders can be recorded in Goods Out (Sold) without a preparation code. The Order Preparation and Packing menus are hidden if both are direct.",
+"¤ pesanan perlu dikirim. Setelah import, scan resinya atau catat langsung di Barang Keluar (Terjual).": "¤ orders need to be shipped. After importing, scan the tracking numbers or record them directly in Goods Out (Sold).",
+"Penyiapan pesanan dimatikan di Aturan Perusahaan. Catat langsung di Barang Keluar.": "Order preparation is turned off in Company Rules. Record it directly in Goods Out."
 }

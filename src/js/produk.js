@@ -103,7 +103,7 @@ const isiDari=g=>{const p=g.l[0];$('i-jual').value=p.jual?N(p.jual):'';$('i-hpp'
 aksi['pd-contoh']=b=>{const g=induk(b.dataset.k);isiDari(g);if(!st.F.sendiri){$('i-kode').value=kodeBaru(depan(g.kode));st.F.sendiri=true}st.F.lihat='';st.F.info=`Harga, proses, dan pilihan sub produk disalin dari ${g.kode}. Nama tidak ikut disalin.`;form.produk.gambarSub();form.produk.hidup();$('i-nama').focus()};
 // dropdown pilihan: F.dd = kolom yang terbuka, F.ko = teks yang diketik untuk mencari atau menambah
 const terpilih=(F,k)=>k.fungsi==='sub'?F.pil[k.id]||[]:F.ket[k.id]?[F.ket[k.id]]:[];
-const cocokOpsi=(F,k)=>k.l.map((p,i)=>[p,i]).filter(([p])=>!F.ko||nk(p.nama).includes(nk(F.ko)));
+const cocokOpsi=(F,k)=>k.l.map((p,i)=>[p,i]).filter(([p])=>!F.ko||ERP.adaKata(p.nama,F.ko));
 const isiDd=(F,k)=>{const sub=k.fungsi==='sub',a=terpilih(F,k),l=cocokOpsi(F,k),baru=F.ko&&F.ko.split(',').some(x=>x.trim()&&!k.l.some(p=>nk(p.nama)===nk(x)));
   return (sub&&!F.ko&&k.l.length>1?`<button type="button" class="op smo" data-a="pd-semua" id="pl-${k.id}-s" aria-pressed="${a.length===k.l.length}"><i></i>Pilih semua</button>`:'')+l.map(([p,i])=>`<button type="button" class="op ${sub?'':'satu'}" id="pl-${k.id}-${i}" data-a="pd-pil" data-n="${esc(p.nama)}" aria-pressed="${a.includes(p.nama)}"><i></i>${esc(p.nama)}</button>`).join('')+(baru?`<button type="button" class="op tb" data-a="pd-opsi-ok" id="pl-${k.id}-b">${plus(`Tambah “${esc(F.ko.trim())}”`)}</button>`:'')+(!l.length&&!baru?'<p class="mut">Belum ada pilihan. Ketik untuk menambah.</p>':'')};
 const fokusDd=id=>{const x=id&&$(id)||$('i-opsi');x?.focus({preventScroll:true})};
