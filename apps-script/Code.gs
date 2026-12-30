@@ -1081,28 +1081,31 @@ function simpanPindah(isi) { jaga_();
 // Sheet Stock Opname di file 07. Gudang, dibuat sendiri saat pertama dipakai. Satu baris satu barang yang dihitung; barang yang tidak dihitung tidak dicatat dan stoknya tidak berubah.
 // Selama Dihitung, stok belum berubah. Saat Selesai: yang kurang mengurangi lot terlama di gudang itu, yang lebih menjadi lot baru bernomor sama dengan nomor opname. Rinciannya di kolom Rincian Lot: [[kode barang masuk, qty, nilai, akun persediaan]].
 // Selisih = hasil hitung dikurangi stok sistem saat barang itu dihitung, jadi barang yang keluar masuk setelahnya tetap benar.
+// Beberapa PIC boleh menghitung di satu nomor. Hitungan setiap PIC disimpan sendiri di Rincian PIC: [[nama, qty, stok sistem saat dihitung, keterangan]], dan Hasil Hitung adalah jumlahnya, jadi barang yang ada di dua rak boleh dihitung dua orang.
+// Status PIC: [[nama, 1 kalau bagiannya sudah selesai]], sama di setiap baris nomor itu.
 // Jurnal (disusun di web): kurang = debit akun selisih, kredit persediaan; lebih = kebalikannya. Lot "Tanpa jurnal" tetap tanpa jurnal.
-var OPNAME = 'Stock Opname', JUDUL_OP = ['Nomor Opname', 'Tanggal', 'Gudang', 'Kode Material', 'Nama Material', 'Satuan', 'Stok Sistem', 'Hasil Hitung', 'Selisih', 'Nilai Selisih', 'Keterangan', 'Petugas', 'Catatan', 'Status', 'Akun Selisih', 'Dibuat Oleh', 'Diselesaikan Oleh', 'Rincian Lot', 'Harga Pokok'], STATUS_OP = ['Dihitung', 'Selesai', 'Batal'];
+var OPNAME = 'Stock Opname', JUDUL_OP = ['Nomor Opname', 'Tanggal', 'Gudang', 'Kode Material', 'Nama Material', 'Satuan', 'Stok Sistem', 'Hasil Hitung', 'Selisih', 'Nilai Selisih', 'Keterangan', 'Petugas', 'Catatan', 'Status', 'Akun Selisih', 'Dibuat Oleh', 'Diselesaikan Oleh', 'Rincian Lot', 'Harga Pokok', 'Rincian PIC', 'Status PIC'], STATUS_OP = ['Dihitung', 'Selesai', 'Batal'];
 function sheetOp_(ss, buat) {
-  var sh = ss.getSheetByName(OPNAME); if (sh) return sheetBerjudul_(ss, OPNAME, JUDUL_OP, 'Gudang'); if (!buat) return null;
+  var sh = ss.getSheetByName(OPNAME); if (sh) { if (!teks_(sh.getRange(3, JUDUL_OP.length).getValue())) { kolomBaru_(ss, OPNAME, JUDUL_OP.slice(0, -1)); kolomBaru_(ss, OPNAME, JUDUL_OP); } return sheetBerjudul_(ss, OPNAME, JUDUL_OP, 'Gudang'); } if (!buat) return null;
   sh = ss.insertSheet(OPNAME); sh.getRange(1, 1).setValue('Stock Opname'); sh.getRange(2, 1).setValue('Diisi dari ERP. Stok berubah setelah statusnya Selesai. Jangan mengubah kolom Rincian Lot.');
   sh.getRange(3, 1, 1, JUDUL_OP.length).setValues([JUDUL_OP]); sh.setFrozenRows(3); return sh;
 }
 function bacaOpname_(ss, buat) {
   if (!sheetOp_(ss, buat)) return { l: [], sh: null, akhir: 0, tz: ss.getSpreadsheetTimeZone() };
-  return bacaBaris_(ss, OPNAME, JUDUL_OP, function (r, tz) { var lot = []; if (teks_(r[17])) try { lot = JSON.parse(r[17]); } catch (e) { throw new Error('Kolom Rincian Lot di sheet Stock Opname rusak, di nomor ' + teks_(r[0]) + '.'); } return {
-    x: { tanggal: tanggal_(r[1], tz), gd: bacaGd_(r[2]), petugas: teks_(r[11]), catatan: teks_(r[12]), status: STATUS_OP.indexOf(teks_(r[13])) < 0 ? 'Dihitung' : teks_(r[13]), akun: teks_(r[14]), oleh: teks_(r[15]), oleh2: teks_(r[16]) },
-    b: { kode: teks_(r[3]), nama: teks_(r[4]), satuan: teks_(r[5]), sis: Number(r[6]) || 0, hit: Number(r[7]) || 0, nilai: Number(r[9]) || 0, ket: teks_(r[10]), lot: lot, hpp: Number(r[18]) || 0 } }; });
+  var d = bacaBaris_(ss, OPNAME, JUDUL_OP, function (r, tz) { var urai = function (i) { if (!teks_(r[i])) return []; try { return JSON.parse(r[i]); } catch (e) { throw new Error('Kolom ' + JUDUL_OP[i] + ' di sheet Stock Opname rusak, di nomor ' + teks_(r[0]) + '.'); } }, lot = urai(17), pic = urai(19), tim = urai(20); if (!pic.length) pic = [[teks_(r[11]), Number(r[7]) || 0, Number(r[6]) || 0, teks_(r[10])]]; if (!tim.length) tim = [[teks_(r[11]), 0]]; return {
+    x: { tanggal: tanggal_(r[1], tz), gd: bacaGd_(r[2]), petugas: teks_(r[11]), catatan: teks_(r[12]), status: STATUS_OP.indexOf(teks_(r[13])) < 0 ? 'Dihitung' : teks_(r[13]), akun: teks_(r[14]), oleh: teks_(r[15]), oleh2: teks_(r[16]), tim: tim },
+    b: { kode: teks_(r[3]), nama: teks_(r[4]), satuan: teks_(r[5]), sis: Number(r[6]) || 0, hit: Number(r[7]) || 0, nilai: Number(r[9]) || 0, ket: teks_(r[10]), lot: lot, hpp: Number(r[18]) || 0, pic: pic } }; });
+  d.l.forEach(function (x) { x.barang = x.barang.filter(function (b) { return b.kode; }); }); return d; // opname yang baru dimulai belum punya barang, isinya satu baris tanpa kode
 }
-function kirimOpname_(l) { return JSON.stringify({ opname: polos_(l, ['nomor', 'tanggal', 'gd', 'petugas', 'catatan', 'status', 'akun', 'oleh', 'oleh2', 'barang']) }); }
+function kirimOpname_(l) { return JSON.stringify({ opname: polos_(l, ['nomor', 'tanggal', 'gd', 'petugas', 'catatan', 'status', 'akun', 'oleh', 'oleh2', 'tim', 'barang']) }); }
 function muatOpname() { jaga_(); return kirimOpname_(bacaOpname_(fileLuar_('Warehouse')).l); }
 /** Perubahan stok dari opname yang sudah selesai, satu isi per lot. q dan n negatif untuk yang kurang. */
 function gerakOp_() {
   var m = []; bacaOpname_(fileLuar_('Warehouse')).l.forEach(function (x) { if (x.status === 'Selesai') x.barang.forEach(function (b) { b.lot.forEach(function (o) { m.push({ nomor: x.nomor, tanggal: x.tanggal, gd: x.gd, kode: b.kode, nama: b.nama, satuan: b.satuan, por: o[0], q: o[1], n: o[2], akun: o[3] }); }); }); }); return m;
 }
 /**
- * isi: {opname: {k: {...}}}. buat: {tanggal, gd, petugas, catatan, akun, baris}; lanjut: isian yang sama dengan cek: 'Dihitung'; selesai: true untuk menyesuaikan stok; status: 'Batal'.
- * baris hanya yang berubah: [[kode, stok sistem saat dihitung, hasil hitung atau null kalau dihapus, keterangan, harga pokok]], jadi dua orang bisa menghitung rak yang berbeda di nomor yang sama.
+ * isi: {opname: {k: {...}}}. Menghitung: {buat atau cek: 'Dihitung', tanggal, gd, catatan, pic, siap, ikut: [nama], baris}. Menyelesaikan: {cek, selesai: true, akun, hpp: {kode: harga}, lihat: [jumlah barang, jumlah hitungan, jumlah stok sistem]}. Membatalkan: {status: 'Batal'}.
+ * baris hanya yang diubah PIC itu: [[kode, stok sistem saat dihitung, hasil hitung atau null kalau dihapus, keterangan]], jadi hitungan PIC lain tidak tertimpa.
  */
 function simpanOpname(isi) { jaga_();
   return terkunci_(function () {
@@ -1110,7 +1113,7 @@ function simpanOpname(isi) { jaga_();
     var stok = function (gd) { if (!K) K = semuaGd_(ss); return lotGd_(K, gd); }, jumlah = function (n, apa) { if (typeof n !== 'number' || !isFinite(n) || n < 0 || n > 1e12) throw new Error('Jumlah ' + apa + ' belum benar.'); return tiga_(n); };
     Object.keys(ubah).forEach(function (k) {
       var u = ubah[k], x = u.nomor && l.filter(function (x) { return x.nomor === teks_(u.nomor); })[0];
-      if (u.buat) { x = { status: 'Dihitung', gd: pakaiGd_(u.gd), barang: [], baris: [], oleh: SESI_.nama || SESI_.u, oleh2: '', akun: '' }; }
+      if (u.buat) { x = { status: 'Dihitung', gd: pakaiGd_(u.gd), barang: [], baris: [], oleh: SESI_.nama || SESI_.u, oleh2: '', akun: '', tim: [] }; }
       else { if (!x) throw new Error(u.nomor + ' tidak ditemukan. Muat ulang halaman.'); izinGd_(x.gd); if (u.cek && x.status !== u.cek) throw new Error('Status ' + x.nomor + ' baru saja diubah orang lain menjadi ' + x.status + '. Muat ulang halaman.'); }
       if (u.status === 'Batal') {
         if (x.status === 'Batal') return;
@@ -1120,19 +1123,25 @@ function simpanOpname(isi) { jaga_();
         x.status = 'Batal'; ringkas.push(x.nomor + ' dibatalkan');
       } else {
         if (x.status !== 'Dihitung') throw new Error(x.nomor + ' sudah ' + x.status.toLowerCase() + ', jadi tidak bisa diubah.');
-        x.tanggal = teks_(u.tanggal); if (!/^\d{4}-\d{2}-\d{2}$/.test(x.tanggal)) throw new Error('Tanggal opname belum benar.'); cekHari_(x.tanggal, d.tz, 'opname');
-        x.petugas = teks_(u.petugas); x.catatan = teks_(u.catatan); x.akun = akun_(u.akun, 'Akun selisih: ');
-        if (!x.petugas || x.petugas.length > 80 || x.catatan.length > 300) throw new Error('Nama petugas kosong atau isian terlalu panjang.');
-        var ada = {}; x.barang.forEach(function (b) { ada[b.kode] = b; });
-        (u.baris || []).forEach(function (r) {
-          var kode = teks_(r[0]), b = ada[kode]; if (r[2] === null) { delete ada[kode]; return; }
-          if (!b) { if (!mat) mat = petaMaterial_(); var m = mat[kode]; if (!m) throw new Error(kode + ' tidak ada di Database Produk atau Database Material.'); b = ada[kode] = { kode: kode, nama: teks_(m.nama + ' ' + (m.warna || '')), satuan: m.uk || konv_(m.satuan).uk }; }
-          b.sis = jumlah(r[1], b.nama); b.hit = jumlah(r[2], b.nama); b.ket = teks_(r[3]).slice(0, 200); b.hpp = Number(r[4]) > 0 ? Number(r[4]) : 0; b.nilai = 0; b.lot = [];
-        });
-        x.barang = Object.keys(ada).map(function (k) { return ada[k]; }); if (!x.barang.length) throw new Error('Belum ada barang yang dihitung.'); if (x.barang.length > 20000) throw new Error('Satu opname paling banyak 20.000 barang. Bagi per jenis barang.');
+        var orang = function (n) { n = teks_(n).replace(/,/g, ' ').replace(/ +/g, ' '); if (!n || n.length > 60) throw new Error('Isi nama PIC, paling panjang 60 huruf.'); var o = x.tim.filter(function (o) { return rapat_(o[0]) === rapat_(n); })[0]; if (!o) { if (x.tim.length >= 40) throw new Error('Satu opname paling banyak 40 PIC.'); x.tim.push(o = [n, 0]); } return o; };
+        if (!u.selesai) {
+          x.tanggal = teks_(u.tanggal); if (!/^\d{4}-\d{2}-\d{2}$/.test(x.tanggal)) throw new Error('Tanggal opname belum benar.'); cekHari_(x.tanggal, d.tz, 'opname');
+          x.catatan = teks_(u.catatan); if (x.catatan.length > 300) throw new Error('Catatan terlalu panjang.');
+          // yang hanya membuatkan nomor untuk PIC lain tidak ikut tercatat
+          var ada = {}, isi1 = u.baris || [], ikut = u.ikut || [], saya = isi1.length || u.siap || !ikut.length ? orang(u.pic) : null; ikut.forEach(orang); if (saya) saya[1] = u.siap ? 1 : 0; x.barang.forEach(function (b) { ada[b.kode] = b; });
+          isi1.forEach(function (r) {
+            var kode = teks_(r[0]), b = ada[kode], hapus = r[2] === null; if (!b) { if (hapus) return; if (!mat) mat = petaMaterial_(); var m = mat[kode]; if (!m) throw new Error(kode + ' tidak ada di Database Produk atau Database Material.'); b = ada[kode] = { kode: kode, nama: teks_(m.nama + ' ' + (m.warna || '')), satuan: m.uk || konv_(m.satuan).uk, hpp: 0, pic: [] }; }
+            b.pic = b.pic.filter(function (o) { return rapat_(o[0]) !== rapat_(saya[0]); }); if (!hapus) b.pic.push([saya[0], jumlah(r[2], b.nama), jumlah(r[1], b.nama), teks_(r[3]).slice(0, 200)]); if (!b.pic.length) { delete ada[kode]; return; }
+            b.hit = tiga_(b.pic.reduce(function (a, o) { return a + o[1]; }, 0)); b.sis = b.pic[b.pic.length - 1][2]; b.ket = b.pic.map(function (o) { return o[3]; }).filter(Boolean).join('; ').slice(0, 500); b.nilai = 0; b.lot = [];
+          });
+          x.barang = Object.keys(ada).map(function (k) { return ada[k]; }); if (x.barang.length > 20000) throw new Error('Satu opname paling banyak 20.000 barang. Bagi per jenis barang.');
+        }
+        if (u.selesai && !x.barang.length) throw new Error('Belum ada barang yang dihitung.'); x.petugas = x.tim.map(function (o) { return o[0]; }).join(', ');
         if (u.buat) { x.nomor = nomorUrut_('OP', x.tanggal, teks_(u.nomor), l); l.push(x); }
         if (u.selesai) {
-          if (!x.akun) throw new Error('Pilih akun selisihnya.');
+          x.akun = akun_(u.akun, 'Akun selisih: '); if (!x.akun) throw new Error('Pilih akun selisihnya.');
+          // yang menyelesaikan harus sudah melihat hitungan terakhir semua PIC
+          var T = [0, 0, 0]; x.barang.forEach(function (b) { T[0]++; T[1] = tiga_(T[1] + b.hit); T[2] = tiga_(T[2] + b.sis); if (u.hpp && Number(u.hpp[b.kode]) > 0) b.hpp = Number(u.hpp[b.kode]); }); if (!u.lihat || T.some(function (n, i) { return Math.abs(n - u.lihat[i]) > 0.0005; })) throw new Error('Ada hitungan baru dari PIC lain. Tutup, lalu periksa lagi sebelum diselesaikan.');
           var L = stok(x.gd), per = {}; Object.keys(L).forEach(function (i) { var o = L[i]; (per[o.kode] = per[o.kode] || []).push(o); });
           x.barang.forEach(function (b) {
             var s = tiga_(b.hit - b.sis), S = (per[b.kode] || []).sort(function (a, c) { return a.tanggal < c.tanggal ? -1 : a.tanggal > c.tanggal ? 1 : a.por < c.por ? -1 : a.por > c.por ? 1 : 0; }); b.lot = []; b.nilai = 0; if (!s) return;
@@ -1145,9 +1154,10 @@ function simpanOpname(isi) { jaga_();
         }
         ringkas.push((u.buat ? 'Tambah ' : u.selesai ? 'Selesai ' : 'Ubah ') + x.nomor + ' (' + x.barang.length + ' barang' + (u.selesai ? ', selisih ' + x.barang.filter(function (b) { return b.lot.length; }).length + ' barang' : '') + ')');
       }
-      x.barang.forEach(function (b, i) { if (x.baris.length <= i) x.baris.push(++d.akhir); var r = b.lot.length ? JSON.stringify(b.lot) : ''; if (r.length > 49000) throw new Error('Selisih ' + b.nama + ' diambil dari terlalu banyak kode barang masuk. Bagi menjadi dua opname.');
-        tulis[x.baris[i]] = [aman_(x.nomor), Utilities.parseDate(x.tanggal, d.tz, 'yyyy-MM-dd'), tulisGd_(x.gd), aman_(b.kode), aman_(b.nama), aman_(b.satuan), b.sis, b.hit, tiga_(b.hit - b.sis), b.nilai || '', aman_(b.ket), aman_(x.petugas), aman_(x.catatan), x.status, aman_(x.akun), aman_(x.oleh), aman_(x.oleh2), r, b.hpp || '']; });
-      x.baris.splice(x.barang.length).forEach(function (n) { tulis[n] = null; });
+      var B = x.barang.length ? x.barang : [{ kode: '', nama: '', satuan: '', sis: 0, hit: 0, ket: '', lot: [], pic: [] }];
+      B.forEach(function (b, i) { if (x.baris.length <= i) x.baris.push(++d.akhir); var r = b.lot.length ? JSON.stringify(b.lot) : ''; if (r.length > 49000) throw new Error('Selisih ' + b.nama + ' diambil dari terlalu banyak kode barang masuk. Bagi menjadi dua opname.');
+        tulis[x.baris[i]] = [aman_(x.nomor), Utilities.parseDate(x.tanggal, d.tz, 'yyyy-MM-dd'), tulisGd_(x.gd), aman_(b.kode), aman_(b.nama), aman_(b.satuan), b.sis, b.hit, tiga_(b.hit - b.sis), b.nilai || '', aman_(b.ket), aman_(x.petugas), aman_(x.catatan), x.status, aman_(x.akun), aman_(x.oleh), aman_(x.oleh2), r, b.hpp || '', JSON.stringify(b.pic), JSON.stringify(x.tim)]; });
+      x.baris.splice(B.length).forEach(function (n) { tulis[n] = null; });
     });
     tulisPeta_(d.sh, tulis, W); catat_('Stock Opname', ringkas); SpreadsheetApp.flush(); return kirimOpname_(l);
   });

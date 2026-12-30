@@ -80,7 +80,7 @@ globalThis.segarData=async()=>{const l=perluSini().filter(k=>data[k]),h=ERP.hala
 // data yang berubah karena penjualan POS diambil ulang saat pindah dari halaman kasir
 globalThis.basikan=l=>{for(const k of l)if(data[k]){kapan[k]=0;segarkan(k)}};
 // isian yang terbuka tidak boleh berubah datanya, kecuali stock opname: stoknya justru harus yang terbaru
-const dialog=()=>document.getElementById('dlg').open&&!(ERP.st.F?.k==='opname'&&!ERP.st.F.tahap);globalThis.segarStok=()=>{for(const k of PERLU.opname)segarkan(k)};
+const dialog=()=>document.getElementById('dlg').open&&!(ERP.st.F?.k==='opname');globalThis.segarOpname=async()=>{const k='opname',l=punyaku[k],x=await muatK(k);if(!sama(l,punyaku[k]))await terima(k,x)};globalThis.segarStok=()=>{for(const k of PERLU.opname)segarkan(k)};
 const segarkan=async k=>{const terbuka=()=>dialog()||TUNDA[k]?.length;if(!data[k]||Date.now()-kapan[k]<20000||terbuka())return;kapan[k]=Date.now();periksa++;gambarSegar();const l=punyaku[k],n=seri[k]||0;try{const x=await muatK(k);periksaGagal=false;if(!sama(l,punyaku[k])&&!terbuka()&&(seri[k]||0)===n)await terima(k,x)}catch{periksaGagal=true}finally{periksa--;if(!periksa){if(periksaGagal)ERP.status('Data belum bisa diperbarui. Periksa koneksi internet, lalu klik Perbarui.',1);else{jamData=jamKini();ERP.status(`Data diambil pukul ${jamData}`)}}gambarSegar()}};
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a){e.preventDefault();location.hash=a.getAttribute('href')}});
 })();
