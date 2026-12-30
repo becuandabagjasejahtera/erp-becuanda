@@ -2192,9 +2192,9 @@ function sudahCair_(ss, order, urut, tz) {
 function simpanSettle(isi) { jaga_();
   return terkunci_(function () {
     var cair = {}, u = JSON.parse(isi), ch = teks_(u.channel), H = u.hari || {}, T = Object.keys(H).sort(), ss = fileLuar_('Sales Order'), tz = ss.getSpreadsheetTimeZone(), ada = {}, hasil = { baru: 0, ubah: 0, sama: 0 }, POLA = /^[A-Za-z0-9_~-]{3,60}:-?\d{1,12}(,-?\d{1,12}){0,6}$/;
-    if (['Shopee', 'TikTok Shop'].indexOf(ch) < 0) throw new Error('Channel belum dikenal.'); if (['Rekap', 'Settlement'].indexOf(u.biaya) < 0) throw new Error('Pilih dari mana biaya platform dicatat.'); if (!T.length || T.length > 400) throw new Error('Tidak ada pencairan yang disimpan.');
+    if (['Shopee', 'TikTok Shop', 'Website'].indexOf(ch) < 0) throw new Error('Channel belum dikenal.'); if (['Rekap', 'Settlement'].indexOf(u.biaya) < 0) throw new Error('Pilih dari mana biaya platform dicatat.'); if (!T.length || T.length > 400) throw new Error('Tidak ada pencairan yang disimpan.');
     T.forEach(function (t) { if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) throw new Error('Tanggal pencairan belum benar.'); cekHari_(t, tz, 'pencairan'); });
-    var sh = sheetSt_(ss, true), n = banyakSt_(sh), tulis = {}, jam = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm'), oleh = SESI_.nama || SESI_.u, kd = ch === 'Shopee' ? 'SH' : 'TI';
+    var sh = sheetSt_(ss, true), n = banyakSt_(sh), tulis = {}, jam = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm'), oleh = SESI_.nama || SESI_.u, kd = { Shopee: 'SH', Website: 'WB' }[ch] || 'TI';
     (n ? sh.getRange(AWAL, 1, n, 1).getValues() : []).forEach(function (r, i) { if (teks_(r[0])) ada[teks_(r[0])] = i + 1; });
     T.forEach(function (t) {
       var no = 'ST-' + kd + '-' + t, b = ada[no], m = {}, urut = [], baca = function (s, baru) { teks_(s).split(';').forEach(function (x) { if (!x) return; if (baru && !POLA.test(x)) throw new Error('Rincian pencairan ' + balikTgl_(t) + ' belum benar: ' + x.slice(0, 60)); var i = x.indexOf(':'), k = 'k' + x.slice(0, i); if (m[k] === undefined) urut.push(k); if (baru) { if (m[k] === undefined) hasil.baru++; else if (m[k] === x.slice(i + 1)) hasil.sama++; else hasil.ubah++; } m[k] = x.slice(i + 1); }); };
