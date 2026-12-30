@@ -19,8 +19,9 @@ const isian=(label='Gudang',k=kerja(),id='i-gd')=>banyak()?f(label,`<select id="
 const cap=x=>banyak()?`<small class="mut str">${esc(nama(x.gd))}</small>`:'',rinci=x=>banyak()?d('Gudang',esc(nama(x.gd))):'';
 // jumlah satu barang di setiap gudang, dari kartu stoknya
 const perGudang=o=>{const m=new Map(),t=(k,q)=>m.set(k,b3((m.get(k)||0)+q));for(const g of o.gerak)t(norm(g.gd),g.arah*g.q);for(const g of o.pg||[])t(g.gd,g.arah*g.q);const j=[...m.values()].reduce((a,b)=>a+b,0),l=daftar().map(g=>({k:g.k,nama:g.nama,q:m.get(g.k)||0})),jl=b3(o.stok-j);return{l,jalan:jl}};
-ERP.gd={banyak,daftar,nama,norm,boleh,lihat,kerja,kena,bar,opsi,isian,nilai:nilaiGd,cap,rinci,perGudang,ket:()=>banyak()?`<p class="mut ket">Barang diambil dari <b>${esc(nama(kerja()))}</b>. Gantinya lewat pilihan gudang di atas daftar.</p>`:''};
-document.addEventListener('change',e=>{if(e.target.id!=='gd-lihat')return;pilihan=e.target.value;try{localStorage.setItem(SIMPAN,pilihan)}catch{}st.versi++;for(const h of Object.values(halaman))if(h.ui&&'hlm'in h.ui)h.ui.hlm=0;ERP.ulangAnim?.();render()});
+ERP.gd={punyaku,banyak,daftar,nama,norm,boleh,lihat,kerja,kena,bar,opsi,isian,nilai:nilaiGd,cap,rinci,perGudang,ket:()=>banyak()?`<p class="mut ket">Barang diambil dari <b>${esc(nama(kerja()))}</b>. Gantinya lewat pilihan gudang di atas daftar.</p>`:''};
+const pilihGd=k=>{pilihan=k;try{localStorage.setItem(SIMPAN,pilihan)}catch{}st.versi++;for(const h of Object.values(halaman))if(h.ui&&'hlm'in h.ui)h.ui.hlm=0;ERP.ulangAnim?.();render()};
+document.addEventListener('change',e=>{if(e.target.id==='gd-lihat')pilihGd(e.target.value)});aksi['gd-kartu']=b=>{pilihGd(b.dataset.k);document.querySelector('.gkt [aria-pressed=true]')?.focus({preventScroll:true})};
 // ========== Master Data > Gudang ==========
 const belumAktif=`<section class="awal"><h2>Fitur gudang belum aktif di PT ini</h2><p class="mut">Server PT ini belum diperbarui ke versi terbaru. Menu lain tetap bisa dipakai seperti biasa.</p></section>`;
 const tulisG=(k,x,ok,undo)=>simpan(DG,{gudang:{[k]:x}},ok,undo);

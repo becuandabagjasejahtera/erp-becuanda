@@ -3782,5 +3782,9 @@
 "¤ PIC belum selesai menghitung": "¤ PICs have not finished counting",
 "¤ barang dihitung lebih dari satu PIC": "¤ items counted by more than one PIC",
 "Cari nomor, PIC, atau barang": "Search number, PIC, or item",
-"Opname ini baru saja diubah orang lain.": "This count was just changed by someone else."
+"Opname ini baru saja diubah orang lain.": "This count was just changed by someone else.",
+"¤ barang ada stok": "¤ items in stock",
+"¤ barang ada stok, ¤ habis": "¤ items in stock, ¤ out of stock",
+"Belum ada stok di ¤": "No stock in ¤ yet",
+"Stoknya muncul setelah ada barang masuk atau pindah gudang ke sini.": "Stock appears after goods come in or are transferred here."
 }
