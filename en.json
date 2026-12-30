@@ -375,7 +375,7 @@
 "Bermasalah": "Has problems",
 "Bersih": "Net",
 "Biasanya karena saldo awal kas & bank baru diisi setelah bulan itu. Rasio di bulan tersebut bisa meleset, bulan sesudahnya sudah benar.": "Usually because the cash & bank opening balances were entered after those months. Ratios in those months may be off; later months are correct.",
-"Biasanya tanggal lahir atau yang diberikan bank. Kata sandi hanya dipakai untuk membuka file ini di perangkat Anda, tidak disimpan.": "Usually your date of birth or one given by the bank. The password is only used to open this file on your device and is not saved.",
+"Biasanya tanggal lahir atau yang diberikan bank. Kata sandi hanya dipakai sekali untuk membuka file ini di perangkat Anda. Tidak disimpan, tidak dikirim, dan tidak diingat, jadi harus diketik lagi setiap kali import.": "Usually your date of birth or the one given by the bank. The password is used once to open this file on your device. It is not saved, sent, or remembered, so it must be typed again for every import.",
 "Biaya": "Expense",
 "Biaya administrasi & umum": "Administrative & general expenses",
 "Biaya bahan": "Material cost",
