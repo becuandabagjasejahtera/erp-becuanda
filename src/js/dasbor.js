@@ -69,7 +69,7 @@ halaman['dash-keu']={judul:'Dashboard Keuangan',get gagal(){return gagal(SK)},si
 aksi['ds-kas']=b=>{halaman.kas.pilih(b.dataset.k,ui);location.hash='kas'};
 
 // ---- gudang ----
-const SG=['masuk','keluar','retur','po','material','rekap'];
+const SG=['masuk','keluar','retur','po','material','rekap','opname'];
 halaman['dash-gudang']={judul:'Dashboard Gudang',get gagal(){return gagal(SG)},siap:siap(SG),tampil(){const S=[...halaman.masuk.stok().values()],SP=[...halaman.masuk.stokPada({a:'',z:batas()}).values()],G=S.flatMap(o=>o.gerak),TG=G.map(g=>g.tanggal),atas=pilih();if(!G.length)ket='Belum ada pergerakan barang. Catat barang masuk dulu di Gudang, Barang Masuk.';
     const l=di(G),m=di(G,sebelum()),nl=(l,s)=>jml(l.filter(g=>g.arah===s),g=>g.n),K=R.kolom(ui,TG),ada=SP.filter(o=>o.stok>0),nilai=jml(SP,o=>o.nilai),hari=kini(),mundur=n=>{const d=new Date(hari);d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10)},b30=mundur(30),U=ERP.umum.pt,b90=mundur(U.lama);
     // kebutuhan harian dari barang keluar 30 hari terakhir, retur ikut mengurangi
