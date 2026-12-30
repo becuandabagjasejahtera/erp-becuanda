@@ -1753,6 +1753,7 @@ function simpanPasar(isi) { jaga_();
     if (g.length) { var blok = [], kosong = JUDUL_MP.map(function () { return ''; }); for (var i = g[0]; i <= g[g.length - 1]; i++) { var r = ganti[i] === undefined ? isiLama(i) : ganti[i]; blok.push(r && r[0] ? sel(r) : kosong); } sh.getRange(AWAL + g[0] - 1, 1, blok.length, W).setValues(blok); }
     if (tambah.length) { siapkan_(sh, n + tambah.length); sh.getRange(AWAL + n, 1, tambah.length, W).setValues(tambah.map(sel)); }
     tulisKirim_(ss, sh, tglKirim, tz);
+    if (urut.some(function (no) { return order[no][0][2] === 'Website'; })) { SpreadsheetApp.flush(); pisahOngkir_(ss); }
     if (putus.length) alurBatal_(ss, putus);
     if (balik.length) hasil.retur = catatBatal_(balik).length;
     if (hasil.ubah) versiMp_(1); // pesanan baru belum punya nomor keluar, jadi ringkasannya tetap sama
@@ -2183,6 +2184,25 @@ function selesaiCair_(ss, cair, hasil, web) {
     if (!sudah[k]) { sudah[k] = 1; if (v > 0) hasil.selesai++; else hasil.nol++; } if (v > 0) { st[i][0] = 'Selesai'; a = a || i + 1; z = i + 1; } });
   if (a) sh.getRange(AWAL + a - 1, 4, z - a + 1, 1).setValues(st.slice(a - 1, z));
 }
+/** Uang yang masuk Xendit termasuk ongkir dari pembeli, sedangkan pesanan website hanya berisi nilai barangnya. Selisihnya dipindah ke kolom Ongkos Kirim sebagai pengurang biaya.
+ *  Dijalankan setiap settlement atau pesanan website diimport, jadi urutannya bebas. Yang sudah dipisah tidak diubah lagi. */
+function pisahOngkir_(ss) {
+  var sh = sheetSt_(ss), n = banyakSt_(sh), so = sheetMp_(ss), m = Math.max(0, akhirKolom_(so, 1) - AWAL + 1), N = {}, tulis = {}, jml = 0; if (!n || !m) return 0;
+  var S = sh.getRange(AWAL, 1, n, LEBAR_ST).getValues(); if (!S.some(function (r) { return teks_(r[2]) === 'Website'; })) return 0;
+  var ch = so.getRange(AWAL, 3, m, 1).getValues(), br = so.getRange(AWAL, 13, m, 2).getValues(), mt = so.getRange(AWAL, 19, m, 1).getValues();
+  ch.forEach(function (r, i) { var k = teks_(r[0]) === 'Website' && kunciCair_('', r[0], mt[i][0]); if (k) N[k] = (N[k] || 0) + (Number(br[i][0]) || 0) - (Number(br[i][1]) || 0); });
+  S.forEach(function (r, i) {
+    if (teks_(r[2]) !== 'Website') return; var ubah = false, j = [0, 0, 0, 0, 0, 0, 0], p = [];
+    var s = r.slice(JUDUL_ST.length).map(teks_).join('').split(';').filter(Boolean).map(function (x) {
+      var a = x.indexOf(':'), k = x.slice(0, a), v = x.slice(a + 1).split(',').map(Number), o; while (v.length < 7) v.push(0);
+      if (N[k] > 0 && !v[2] && (o = Math.round(v[0] - N[k])) > 0) { v[0] -= o; v[2] = -o; ubah = true; jml++; }
+      v.forEach(function (y, q) { j[q] += y || 0; }); while (v.length > 1 && !v[v.length - 1]) v.pop(); return k + ':' + v.join(',');
+    }).join(';'); if (!ubah) return;
+    for (var q = 0; q < s.length; q += ISI_ST) p.push("'" + s.substr(q, ISI_ST)); while (p.length < RINCI_ST) p.push('');
+    tulis[i + 1] = r.slice(0, 4).concat(j, r.slice(11, JUDUL_ST.length).map(function (x, q) { return q ? aman_(teks_(x)) : x; }), p);
+  });
+  if (jml) tulisPeta_(sh, tulis, LEBAR_ST); return jml;
+}
 /** Kebalikannya: settlement diimport lebih dulu, pesanannya menyusul. Pesanan di order yang uangnya sudah pernah cair langsung menjadi Selesai. */
 function sudahCair_(ss, order, urut, tz) {
   var U = URUT_MP.indexOf('Selesai'), mau = {}, dari = '', cair = {}, sh = sheetSt_(ss), n = banyakSt_(sh), a = 0, z = 0; if (!n) return;
@@ -2207,7 +2227,7 @@ function simpanSettle(isi) { jaga_();
       for (var i = 0; i < s.length; i += ISI_ST) p.push("'" + s.substr(i, ISI_ST)); if (p.length > RINCI_ST) throw new Error('Pesanan yang cair ' + balikTgl_(t) + ' terlalu banyak untuk satu hari.'); while (p.length < RINCI_ST) p.push('');
       tulis[b || ++n] = [no, Utilities.parseDate(t, tz, 'yyyy-MM-dd'), ch, pesanan].concat(j, [j[0] - j[1] - j[2] - j[3] - j[4] - j[5] + j[6], u.biaya, aman_(teks_(u.file).slice(0, 150)), aman_(jam), aman_(oleh)], p);
     });
-    tulisPeta_(sh, tulis, LEBAR_ST); selesaiCair_(ss, cair, hasil, ch === 'Website'); catat_(SETTLE, [ch + ' ' + balikTgl_(T[0]) + ' sampai ' + balikTgl_(T[T.length - 1]) + ': ' + hasil.baru + ' baru, ' + hasil.ubah + ' diperbarui' + (hasil.selesai ? ', ' + hasil.selesai + ' pesanan menjadi Selesai' : '')]); SpreadsheetApp.flush();
+    tulisPeta_(sh, tulis, LEBAR_ST); selesaiCair_(ss, cair, hasil, ch === 'Website'); if (ch === 'Website') pisahOngkir_(ss); catat_(SETTLE, [ch + ' ' + balikTgl_(T[0]) + ' sampai ' + balikTgl_(T[T.length - 1]) + ': ' + hasil.baru + ' baru, ' + hasil.ubah + ' diperbarui' + (hasil.selesai ? ', ' + hasil.selesai + ' pesanan menjadi Selesai' : '')]); SpreadsheetApp.flush();
     return JSON.stringify(hasil);
   });
 }

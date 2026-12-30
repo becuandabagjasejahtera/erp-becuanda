@@ -7,4 +7,5 @@ var FILE_PT = '';
 // Nama dan logo bawaan PT di pt.json, dipakai selama nama atau logonya belum diisi di menu Pengaturan.
 var NAMA_PT = '', LOGO_PT = '';
 // Akun jurnal otomatis untuk PT yang COA-nya berbeda, diisi build.py --skrip dari pt.json.
-var AKUN_BEDA = {};
+// Yang tertulis di sini milik PT pertama, sama dengan akun bawaan tanpa PT di AKUN (src/js/inti.js).
+var AKUN_BEDA = {"jualCh": {"Shopee": "4.1-1-3 | Penjualan Shopee", "TikTok Shop": "4.1-1-4 | Penjualan TikTok Shop & Tokopedia", "Tokopedia": "4.1-1-4 | Penjualan TikTok Shop & Tokopedia", "Website": "4.1-1-5 | Penjualan Website"}};
