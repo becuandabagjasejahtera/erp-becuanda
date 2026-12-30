@@ -1635,6 +1635,7 @@ function simpanPasar(isi) { jaga_();
     var n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), hasil = { baru: 0, ubah: 0, sama: 0 }, tambah = [], ganti = {}, putus = [], balik = [], ar = arsipMp_(), sa = ar && sheetMp_(ar), na = sa ? Math.max(0, akhirKolom_(sa, 1) - AWAL + 1) : 0;
     (na ? sa.getRange(AWAL, 1, na, 1).getValues() : []).forEach(function (r) { var no = teks_(r[0]); if (order[no]) { delete order[no]; hasil.sama++; } }); // sudah ada di arsip
     urut = urut.filter(function (no) { return order[no]; });
+    if (!kirim.buat && !kirim.ubah) sudahCair_(ss, order, urut, tz);
     (n ? sh.getRange(AWAL, 1, n, 1).getValues() : []).forEach(function (r, i) { var no = teks_(r[0]); if (order[no]) { (letak[no] = letak[no] || []).push(i + 1); a = a || i + 1; z = i + 1; } });
     if (kirim.buat && (hasil.sama || a)) throw new Error('Nomor pesanan ' + teks_(masuk[0][0]) + ' sudah ada.'); // dicatat sendiri, bukan import
     if (kirim.ubah && !a) throw new Error('Pesanan ini sudah tidak bisa diubah. Muat ulang halaman.');
@@ -2077,6 +2078,14 @@ function selesaiCair_(ss, cair, hasil) {
   no.forEach(function (r, i) { var k = teks_(r[0]), v = cair[k], u = URUT_MP.indexOf(teks_(st[i][0])); if (!k || v === undefined || u < 0 || u >= S) return;
     if (!sudah[k]) { sudah[k] = 1; if (v > 0) hasil.selesai++; else hasil.nol++; } if (v > 0) { st[i][0] = 'Selesai'; a = a || i + 1; z = i + 1; } });
   if (a) sh.getRange(AWAL + a - 1, 4, z - a + 1, 1).setValues(st.slice(a - 1, z));
+}
+/** Kebalikannya: settlement diimport lebih dulu, pesanannya menyusul. Pesanan di order yang uangnya sudah pernah cair langsung menjadi Selesai. */
+function sudahCair_(ss, order, urut, tz) {
+  var U = URUT_MP.indexOf('Selesai'), mau = {}, dari = '', cair = {}, sh = sheetSt_(ss), n = banyakSt_(sh), a = 0, z = 0; if (!n) return;
+  urut.forEach(function (no) { var r = order[no][0]; if (URUT_MP.indexOf(r[3]) < U) { mau[no] = 1; if (!dari || r[1] < dari) dari = r[1]; } }); if (!dari) return;
+  var k = sh.getRange(AWAL, 1, n, 2).getValues().map(function (r, i) { var t = teks_(r[0]) && tanggal_(r[1], tz), ok = !!t && t >= dari; if (ok) { a = a || i + 1; z = i + 1; } return ok; }); if (!a) return;
+  sh.getRange(AWAL + a - 1, JUDUL_ST.length + 1, z - a + 1, RINCI_ST).getValues().forEach(function (r, i) { if (k[a - 1 + i]) r.map(teks_).join('').split(';').forEach(function (x) { var j = x.indexOf(':'), no = x.slice(0, j); if (j > 0 && mau[no]) cair[no] = (cair[no] || 0) + (parseFloat(x.slice(j + 1)) || 0); }); });
+  Object.keys(cair).forEach(function (no) { if (cair[no] > 0) order[no].forEach(function (r) { r[3] = 'Selesai'; }); });
 }
 /** isi: {channel, file, biaya: 'Rekap' atau 'Settlement', hari: {'yyyy-mm-dd': teks rincian}} */
 function simpanSettle(isi) { jaga_();
