@@ -2448,7 +2448,7 @@
 "Tampilkan yang batal": "Show cancelled",
 "Tampilkan yang habis": "Show out of stock",
 "Tampilkan yang lunas": "Show paid",
-"Tandai selesai": "Mark packed",
+"Tandai selesai": "Mark as finished",
 "Tanggal": "Date",
 "Tanggal PO belum benar.": "The PO date is not correct.",
 "Tanggal belum benar.": "The date is not correct.",
@@ -3671,5 +3671,14 @@
 "Langsung di Barang Keluar": "Directly in Goods Out",
 "Kalau langsung, pesanan yang masuk bisa dicatat di Barang Keluar (Terjual) tanpa kode penyiapan. Menu Penyiapan Pesanan dan Packing disembunyikan kalau keduanya langsung.": "If direct, incoming orders can be recorded in Goods Out (Sold) without a preparation code. The Order Preparation and Packing menus are hidden if both are direct.",
 "¤ pesanan perlu dikirim. Setelah import, scan resinya atau catat langsung di Barang Keluar (Terjual).": "¤ orders need to be shipped. After importing, scan the tracking numbers or record them directly in Goods Out (Sold).",
-"Penyiapan pesanan dimatikan di Aturan Perusahaan. Catat langsung di Barang Keluar.": "Order preparation is turned off in Company Rules. Record it directly in Goods Out."
+"Penyiapan pesanan dimatikan di Aturan Perusahaan. Catat langsung di Barang Keluar.": "Order preparation is turned off in Company Rules. Record it directly in Goods Out.",
+"Cari nomor SO, barang, atau customer": "Search SO number, item, or customer",
+"Tahun pesanan": "Order year",
+"Semua tahun": "All years",
+"¤ dari ¤ pesanan": "¤ of ¤ orders",
+"¤ pesanan berjalan": "¤ running orders",
+"Tampilkan ¤ pesanan lagi": "Show ¤ more orders",
+"Tidak ada pesanan berjalan yang cocok.": "No running orders match.",
+"Coba sebagian nomor SO atau nama barangnya.": "Try part of the SO number or item name.",
+"Pesanan yang sudah selesai ada di Pesanan Produksi.": "Finished orders are in Production Orders."
 }

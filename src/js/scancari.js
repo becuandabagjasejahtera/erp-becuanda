@@ -2,7 +2,7 @@
 // Form yang sudah punya alat scan sendiri (Pesanan, Laporan Produksi, Kirim ke Gudang, Pindah Gudang) tidak ditambah lagi.
 {
 const{$,esc,ik,btn,aksi,st}=ERP;
-const CARI=['q-al','q-br','q-bm','q-st','q-bk','q-rt','q-mp','q-mt','q-pg','q-po','q-pr','q-pd','q-sp','q-kbt','q-lp','q-kg','q-se','q-so','q-sopr','q-tg','q-um','q-jr','q-as','q-an'],ISI=/^(i-(order|brg|asal|po|pd)|(bb|sb)-\d+)$/;
+const CARI=['q-al','q-br','q-bm','q-st','q-bk','q-rt','q-mp','q-mt','q-pg','q-po','q-pr','q-pd','q-sp','q-kbt','q-lp','q-kg','q-pn','q-se','q-so','q-sopr','q-tg','q-um','q-jr','q-as','q-an'],ISI=/^(i-(order|brg|asal|po|pd)|(bb|sb)-\d+)$/;
 const tombol=e=>`<button type="button" class="scb" data-a="sc-cari" data-k="${e.id}" title="Scan barcode" aria-label="Scan barcode">${ik('kamera')}</button>`;
 function pasang(){for(const e of document.querySelectorAll('main input[type=search]'))if(CARI.includes(e.id)&&e.nextElementSibling?.dataset?.a!=='sc-cari')e.insertAdjacentHTML('afterend',tombol(e));
   const d=$('dlg');if(!d?.open||d.querySelector('.alsc'))return;for(const e of d.querySelectorAll('input[id]')){if(!ISI.test(e.id)||e.disabled||e.parentElement.classList.contains('scw'))continue;const fokus=document.activeElement===e,w=document.createElement('span');w.className='scw';e.replaceWith(w);w.append(e);w.insertAdjacentHTML('beforeend',tombol(e));if(fokus)e.focus()}}
