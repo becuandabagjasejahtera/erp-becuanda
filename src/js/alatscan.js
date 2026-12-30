@@ -17,5 +17,5 @@ function gambar(){const w=$('as-hp'),b=$('as-hpb');if(!w||!U)return;const P=ERP.
   :`<div class="hpqr"><div class="hpk">${P.qr||'<span class="mut">Membuat QR…</span>'}</div><div><b>Hubungkan HP</b><ol><li>Buka kamera HP, arahkan ke QR ini, lalu buka alamatnya.</li><li>Tekan Mulai scan di HP.</li></ol>${P.galat?`<p class="neg">${esc(P.galat)}</p>`:''}${btn('hp-putus','Batal','l')}</div></div>`}
 aksi['as-hp']=()=>ERP.pindai.hubung(U.n);
 const pasang=u=>ERP.pindai.tujuan(u.n,{hidup:u.hidup||(()=>location.hash===u.hash),siap:u.siap,terima:s=>{U=u;return hasil(s)},gambar});
-ERP.alatScan={html,ket,gambar,tujuan(n,x){D[n]={n,kenal:()=>true,...x};if(ERP.pindai)pasang(D[n])},daftar(){Object.values(D).forEach(pasang)}};   // daftar dipanggil pindai.js; tujuan yang dimuat setelahnya langsung dipasang
+ERP.alatScan={html,ket,gambar,mati:()=>{if(ERP.kamera.nyala()&&$('as-v'))mati()},tujuan(n,x){D[n]={n,kenal:()=>true,...x};if(ERP.pindai)pasang(D[n])},daftar(){Object.values(D).forEach(pasang)}};   // daftar dipanggil pindai.js; tujuan yang dimuat setelahnya langsung dipasang
 }
