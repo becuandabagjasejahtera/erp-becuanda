@@ -34,7 +34,7 @@ const posisi=(kabar,cukup=25)=>new Promise((ok,g)=>{if(!navigator.geolocation)re
   t=setTimeout(usai,12000);w=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(!b||c.accuracy<b.ak){b={lat:c.latitude,lng:c.longitude,ak:Math.round(c.accuracy)};kabar?.(b)}if(c.accuracy<=cukup)usai()},e=>{if(e.code===1||!b&&e.code!==3)usai(e)},{enableHighAccuracy:true,maximumAge:0,timeout:12000})});
 // koordinat dari tulisan "-6.9, 107.6" atau alamat Google Maps yang panjang
 const dariTulisan=s=>{s=String(s||'').trim();const m=/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(s)||/@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(s)||/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i.exec(s)||/^(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)$/.exec(s);if(!m)return null;const a=+m[1],b=+m[2];return Math.abs(a)<=90&&Math.abs(b)<=180&&(a||b)?[a,b]:null};
-ERP.sdm={DOK,HARI,URUT,atur,mnt,jamT,hariKe,jadwalHari,jadwalK,liburan,orang,aktifDi,belum,peta,posisi,dariTulisan,ringkasJ,namaL:id=>id==='*'?'Bebas lokasi':id?atur().lokasi.find(l=>l.id===id)?.nama||'Lokasi sudah dihapus':'Semua lokasi'};
+ERP.sdm={DOK,HARI,URUT,atur,mnt,jamT,hariKe,jadwalHari,jadwalK,liburan,orang,aktifDi,belum,peta,posisi,dariTulisan,ringkasJ,namaL:id=>id==='*'?'Di mana saja':id?atur().lokasi.find(l=>l.id===id)?.nama||'Lokasi sudah dihapus':'Semua titik terdaftar'};
 halaman.sdm={tanpaMenu:true,judul:'Pengaturan HRIS',dok:DOK,siap:()=>!!A,daftar:()=>[],tampil:()=>'',muat:ERP.sdmMuat('sdm',{sdm:{...KOSONG}},x=>{A=x})};
 
 // ---- menu Aturan HRIS ----

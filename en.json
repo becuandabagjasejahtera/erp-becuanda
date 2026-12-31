@@ -4377,5 +4377,9 @@
 "Belum bisa absen masuk": "Could not clock in",
 "Belum bisa absen pulang": "Could not clock out",
 "Pengajuan terkirim": "Request sent",
-"Belum bisa ditarik": "Could not withdraw"
+"Belum bisa ditarik": "Could not withdraw",
+"Semua titik terdaftar (harus di dekatnya)": "All registered points (must be nearby)",
+"Di mana saja (jarak tidak diperiksa)": "Anywhere (distance not checked)",
+"Semua titik terdaftar": "All registered points",
+"Di mana saja": "Anywhere"
 }
