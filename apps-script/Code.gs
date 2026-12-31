@@ -1645,19 +1645,19 @@ function tulisPadat_(ss, kol, kunci, t) { // setiap potongan diawali ~ supaya ti
   if (sh.getMaxRows() < l.length + 1) sh.insertRowsAfter(sh.getMaxRows(), l.length + 1 - sh.getMaxRows());
   sh.getRange(1, kol).setValue(''); sh.getRange(2, kol, l.length, 1).setValues(l); sh.getRange(1, kol).setValue(kunci + '|' + l.length); return { kunci: kunci, t: t };
 }
-function padat_() { // kumpulkan(nomor, kode, wilayah, qty) lalu teks(order)
+function padatWil_() { // kumpulkan(nomor, kode, wilayah, qty) lalu teks(order)
   var K = kamus_(), V = kamus_(), m = {}, urut = [];
   return { isi: function (no, kode, w, q) { if (!no || !kode) return; var o = m[no], a = K.no(kode), b = V.no(w); if (!o) { o = m[no] = {}; urut.push(no); } o = o[a] = o[a] || {}; o[b] = (o[b] || 0) + q; },
     teks: function (order) { return JSON.stringify({ k: K.isi, w: V.isi, o: order || {} }) + '\n' + urut.map(function (no) { return no + '|' + Object.keys(m[no]).map(function (a) { var o = m[no][a]; return Number(a).toString(36) + ':' + Object.keys(o).map(function (b) { return Number(b).toString(36) + (o[b] === 1 ? '' : '*' + o[b]); }).join(','); }).join(';'); }).join('\n'); } };
 }
 function padatUtama_(satu) {
-  var sh = sheetMp_(fileLuar_('Sales Order')), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), order = {}, P = padat_(); if (!n) return P.teks(order);
+  var sh = sheetMp_(fileLuar_('Sales Order')), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), order = {}, P = padatWil_(); if (!n) return P.teks(order);
   var kol = function (k, w) { return sh.getRange(AWAL, k, n, w).getValues(); }, awal = kol(1, 1), brg = kol(8, 1), qty = kol(10, 1), prov = kol(17, 2), nk = kol(JUDUL_MP.length, 1);
   awal.forEach(function (r, i) { var k = teks_(nk[i][0]); if (!k) return; var no = teks_(r[0]), w = teks_(prov[i][1]) + '\t' + teks_(prov[i][0]); if (satu[no]) order[no] = w; else P.isi(k, teks_(brg[i][0]), w, Number(qty[i][0]) || 0); }); // satu: dicatat keluar sendiri, bukan rombongan
   return P.teks(order);
 }
 function padatArsip_() {
-  var ar = arsipMp_(), sw = ar && sheetBerjudul_(ar, 'Wilayah', JUDUL_AW, 'Arsip Marketplace'), n = sw ? Math.max(0, akhirKolom_(sw, 1) - AWAL + 1) : 0, P = padat_();
+  var ar = arsipMp_(), sw = ar && sheetBerjudul_(ar, 'Wilayah', JUDUL_AW, 'Arsip Marketplace'), n = sw ? Math.max(0, akhirKolom_(sw, 1) - AWAL + 1) : 0, P = padatWil_();
   (n ? sw.getRange(AWAL, 1, n, 5).getValues() : []).forEach(function (r) { P.isi(teks_(r[0]), teks_(r[1]), teks_(r[3]) + '\t' + teks_(r[2]), Number(r[4]) || 0); }); return P.teks();
 }
 /** Provinsi dan kota pembeli untuk Dashboard Penjualan. Alamat dan nama pembeli tidak ikut dikirim. baru: 1 membaca ulang semuanya, 2 hanya pesanan berjalan. Hasil lama: 1 berarti ada pesanan baru yang belum masuk ringkasan, browser memintanya lagi di belakang. */
