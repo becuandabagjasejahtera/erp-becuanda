@@ -1664,8 +1664,8 @@ function padatArsip_() {
 function muatWilayah(cara, baru) { jaga_();
   var cust = [], satu = {}, sk = sheetKontak_('customer'), ss = fileLuar_('Warehouse'), id = alamatFile_('Arsip Marketplace'), a = null;
   bacaKontak_('customer', sk).daftar.forEach(function (c) { if (c.prov) cust.push([c.kode, c.nama, c.prov, c.kota]); });
-  bacaKeluar_(ss).l.forEach(function (x) { if (x.status === 'Keluar' && x.jenis === 'Terjual' && pasar_(x.order) && x.order.indexOf('Marketplace ') !== 0) satu[x.order] = 1; });
-  var kunci = versiMp_() + '#' + heks_(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, Object.keys(satu).sort().join('|'))).slice(0, 12), u = bacaPadat_(ss, 1);
+  var KL = bacaKeluar_(ss).l, SM = fileLuar_('Sales Order').getSheetByName('SO Marketplace'); KL.forEach(function (x) { if (x.status === 'Keluar' && x.jenis === 'Terjual' && pasar_(x.order) && x.order.indexOf('Marketplace ') !== 0) satu[x.order] = 1; });
+  var kunci = versiMp_() + '#' + heks_(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, Object.keys(satu).sort().join('|'))).slice(0, 12) + '#' + KL.length + '#' + (SM ? SM.getLastRow() : 0), u = bacaPadat_(ss, 1); // jumlah barisnya ikut, jadi data yang ditulis langsung di sheet juga memicu ringkasan baru
   if (!u || baru) u = tulisPadat_(ss, 1, kunci, padatUtama_(satu));
   if (id) { a = bacaPadat_(ss, 2); if (!a || a.kunci.indexOf(id[0]) !== 0 || baru === 1 && a.kunci === id[0]) a = tulisPadat_(ss, 2, id[0], padatArsip_()); }
   return JSON.stringify({ cust: cust, padat: [u.t].concat(a ? a.t : []), lama: u.kunci === kunci ? 0 : 1 });

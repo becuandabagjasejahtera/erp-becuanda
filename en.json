@@ -4459,5 +4459,8 @@
 "Izin yang diisi di sini langsung disetujui. Kalau izinnya di awal jam kerja, telatnya dihitung dari akhir izin.": "Leave entered here is approved immediately. If it is at the start of the shift, lateness counts from the end of the leave.",
 "Bukan hari kerjanya.": "Not a working day.",
 "Isi jamnya dalam format 24 jam, misalnya 13:00.": "Enter the time in 24-hour format, for example 13:00.",
-"Yang digaji per jam hanya dibayar untuk jam yang dikerjakan.": "Hourly employees are only paid for the hours worked."
+"Yang digaji per jam hanya dibayar untuk jam yang dikerjakan.": "Hourly employees are only paid for the hours worked.",
+"Penjualan di tanggal ini belum punya wilayah": "Sales in this period have no region yet",
+"Wilayah diambil dari provinsi dan kota di Database Customer, atau dari file pesanan marketplace. Penjualan ke pembeli umum tidak punya wilayah, jadi petanya kosong.": "Regions come from the province and city in the Customer Database, or from marketplace order files. Sales to general buyers have no region, so the map is empty.",
+"Buka Database Customer": "Open Customer Database"
 }

@@ -14,7 +14,8 @@ const potret=k=>{const isi=gabung(TUNDA[k]||[]);return{exists:true,data:()=>isi,
 // Data yang barisnya banyak dikirim per 1.000 transaksi (lihat potong_ di Code.gs). Yang diunduh hanya potongan yang berubah, sisanya memakai yang sudah ada.
 const POTONG=new Set(['kas','manual','masuk','keluar','retur','so','po','pr','rekap','settle','aset','pindah','produksi','opname','absen','gaji']), punyaku={}, seri={};   // punyaku[k]: {h:[sidik], m:Map sidik -> isi}
 // potongan yang dikirim padat (padat_ di Code.gs) dibuka menjadi daftar transaksi seperti biasa
-const bukaPadat=x=>{if(!x?.padat)return x;const S=x.s,T=t=>{const L=Array.from({length:t.n},()=>t.a?[]:{});t.k.forEach((k,j)=>{const c=t.v[j];if(c.t===1)c.v.forEach((i,r)=>{if(i>=0)L[r][k]=S[i]});else if(c.t===2){const B=T(c.v);let p=0;c.n.forEach((n,r)=>{L[r][k]=B.slice(p,p+=n)})}else{const u=new Set(c.u);c.v.forEach((v,r)=>{if(!u.has(r))L[r][k]=v})}});return L};return T(x.t)};
+const bukaPadat=x=>{if(x?.padat!==1)return x;   // jawaban wilayah juga punya isian bernama padat, tetapi berupa daftar teks
+const S=x.s,T=t=>{const L=Array.from({length:t.n},()=>t.a?[]:{});t.k.forEach((k,j)=>{const c=t.v[j];if(c.t===1)c.v.forEach((i,r)=>{if(i>=0)L[r][k]=S[i]});else if(c.t===2){const B=T(c.v);let p=0;c.n.forEach((n,r)=>{L[r][k]=B.slice(p,p+=n)})}else{const u=new Set(c.u);c.v.forEach((v,r)=>{if(!u.has(r))L[r][k]=v})}});return L};return T(x.t)};
 const pasang=async(k,s,lama)=>{let x=JSON.parse(s),p=x.potong,m;if(!p)return x;const kenal=new Map(lama?.m);
   for(;;){p.h.forEach((h,i)=>{if(p.isi[i])kenal.set(h,bukaPadat(p.isi[i]))});if(!p.isi.includes(0))break;p=JSON.parse(await mintaP('muat'+M[k],[],{[k]:[...kenal.keys()]})).potong}   // terlalu besar untuk satu kiriman: minta sisanya
   m=new Map(p.h.map(h=>{if(!kenal.has(h))throw{code:'gsheet',pesan:'Data tidak lengkap. Muat ulang halaman.'};return[h,kenal.get(h)]}));punyaku[k]={h:p.h,m};titip(k);return rakit(k,p.h.map(h=>m.get(h)))};
