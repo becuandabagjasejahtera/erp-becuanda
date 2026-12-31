@@ -17,6 +17,11 @@ terapkan(){ # <deployment> <nama>
 node -e 'const fs=require("fs"),f="apps-script/appsscript.json",m=JSON.parse(fs.readFileSync(f));m.webapp={executeAs:"USER_DEPLOYING",access:"ANYONE_ANONYMOUS"};delete m.executionApi;fs.writeFileSync(f,JSON.stringify(m));const g="apps-script/Mode.gs",t=fs.readFileSync(g,"utf8"),b=t.replace("ANONIM = false","ANONIM = true");if(b===t)throw Error("Mode.gs");fs.writeFileSync(g,b)'
 echo "BECUANDA System" > apps-script/Index.html
 terapkan "${2:-}" web
+# Pernah terjadi: Google melaporkan berhasil, tetapi alamatnya menolak semua orang (31/12/2026, Rashawl). Karena itu alamatnya dibuka tanpa login dan dipasang ulang kalau ditolak
+hidup(){ curl -sL -m 40 "https://script.google.com/macros/s/$1/exec" | grep -q "BECUANDA System"; }
+if [ -n "${2:-}" ]; then for i in 1 2 3; do sleep 4; if hidup "$2"; then echo "web: bisa dibuka"; break; fi
+  if [ "$i" = 3 ]; then echo "::error::web $2 tidak bisa dibuka tanpa login"; break; fi
+  echo "web: ditolak, dipasang ulang"; clasp push --force; clasp update-deployment "$2" --description "web $(cat apps-script/* | sha256sum | cut -c1-12)"; done; fi
 # 2. versi untuk link Apps Script dan pengaturan Superadmin (login Google)
 pulih
 terapkan "${3:-}" link
