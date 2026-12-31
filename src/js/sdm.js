@@ -3,7 +3,11 @@
 const{$,esc,N,nk,ik,plus,btn,pill,halaman,aksi,form,st,render,bisa,pesan,simpan,bukaForm,tutup}=ERP,{rapi,rp,kepala,f,tgl,kini}=ERP.gudang;
 const DOK='hris/sdm',HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],URUT=[1,2,3,4,5,6,0],v=i=>rapi($(i).value),salah=t=>{$('salah').textContent=t};
 // data HRIS dimuat sendiri-sendiri. Server lama atau akun tanpa akses dianggap belum ada isinya
-const lama={};ERP.sdmMuat=(k,kosong,pasang)=>async()=>{try{const r=await fetch(`data/${k}.json`);if(!r.ok)throw 0;pasang(await r.json());lama[k]=false}catch(e){if(e&&e.pesan&&!/tidak dikenal/.test(e.pesan)&&e.code!=='izin')throw e;pasang(kosong);lama[k]=/tidak dikenal/.test(e?.pesan||'')}};
+// Absen, kasbon, dan gaji tidak ikut dimuat saat ERP dibuka, supaya halaman lain tidak menunggu. Dimuat begitu menu HRIS dibuka, atau di belakang setelah data lain selesai
+const lama={},TUNDA=new Set(['absen','kasbon','pokok','gaji']),sudah=new Set(),diHris=()=>['absensi','kasbon','penggajian'].includes(location.hash.slice(1));
+const susul=()=>{for(const k of TUNDA)if(!sudah.has(k)&&halaman[k])Promise.resolve(halaman[k].muat(1)).catch(e=>{halaman[k].gagal=e?.pesan||'Muat ulang halaman.'}).finally(()=>{st.versi++;if(!$('dlg').open)render()})};
+addEventListener('hashchange',()=>{if(diHris())susul()});{const t=setInterval(()=>{if(st.siap){clearInterval(t);setTimeout(susul,4000)}},1000)}
+ERP.sdmMuat=(k,kosong,pasang)=>async paksa=>{if(TUNDA.has(k)&&!sudah.has(k)&&!paksa&&!diHris())return;sudah.add(k);try{const r=await fetch(`data/${k}.json`);if(!r.ok)throw 0;pasang(await r.json());lama[k]=false}catch(e){if(e&&e.pesan&&!/tidak dikenal/.test(e.pesan)&&e.code!=='izin')throw e;pasang(kosong);lama[k]=/tidak dikenal/.test(e?.pesan||'')}};
 const belum=(...k)=>k.some(x=>lama[x])?'<section class="awal"><h2>Menu ini belum aktif di PT ini</h2><p class="mut">Server PT ini belum diperbarui ke versi terbaru. Muat ulang halaman beberapa menit lagi. Menu lain tetap bisa dipakai.</p></section>':'';
 const KOSONG={jadwal:[],lokasi:[],libur:[],bayar:{izin:0,sakit:1,cuti:1},lembur:{cara:'aturan',tarif:0,min:30},telat:{cara:'tidak',n:0},bpjs:{},akun:{},mulai:'',belum:true};let A=null;
 const atur=ERP.ingat(()=>({...KOSONG,...(A?.sdm||{}),...(st.doc[DOK]?.isi?.atur?.a||{})}));
