@@ -23,10 +23,9 @@ sidik(){ cat apps-script/*.gs apps-script/*.json | sha256sum | cut -c1-12; }
 if [ -n "${2:-}" ]; then sleep 4; if hidup "$2"; then echo "web: bisa dibuka"; else
   echo "web: ditolak, dibuatkan versi baru"; clasp list-versions | head -1 || :
   clasp push --force && clasp update-deployment "$2" --description "web $(sidik)" || :; sleep 8
-  if hidup "$2"; then echo "web: pulih"; else rusak=1; echo "::error::web $2 masih ditolak"
-    # alamat baru, untuk dicatat di WEB_ID (kirim-apps-script.yml dan src/js/masuk.js) atau pt.json
-    clasp create-deployment --description "web $(sidik)" | tee /tmp/baru.txt || :; w=$(grep -oE 'AKfyc[A-Za-z0-9_-]+' /tmp/baru.txt | head -1 || :); sleep 8
-    if [ -n "$w" ] && hidup "$w"; then echo "alamat baru BISA dibuka: $w"; else echo "alamat baru juga ditolak: ${w:-tidak jadi dibuat}"; fi; fi; fi; fi
+  if hidup "$2"; then echo "web: pulih"; else rusak=1; echo "::error::web $2 masih ditolak. Pemilik perlu membuka alamat link (/exec) dengan akun Google-nya dan memberi izin lagi"; fi; fi; fi
+# alamat percobaan 31/12/2026, tidak dipakai siapa pun
+B=AKfycbwZXb79odZnA3Sbt-9oO5Ek5jVYalqObvlQeYpVWRUFz6T7o_pZSYXYeV2kLKOhiMDQXw; if grep -qF "$B" /tmp/daftar.txt; then clasp delete-deployment "$B" || :; fi
 # 2. versi untuk link Apps Script dan pengaturan Superadmin (login Google)
 pulih
 terapkan "${3:-}" link || { rusak=1; echo "::error::link gagal dipasang"; }
