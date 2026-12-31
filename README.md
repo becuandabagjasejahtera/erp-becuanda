@@ -14,6 +14,7 @@ Repo ini hanya menyimpan kode. Data usaha tidak disimpan di sini, tetapi di spre
 | `index.html` | Halaman alamat pendek (GitHub Pages) yang mengarahkan ke web ERP |
 | `src/js/pos.js`, `src/js/lapkeu.js` | Layar kasir (`?pos`), dan laporan Laba Rugi, Arus Kas, Neraca |
 | `apps-script/Code.gs` | Penghubung ke Google Sheets (baca dan simpan) |
+| `apps-script/Sdm.gs` | HRIS: absensi, kasbon, dan penggajian. Sheetnya (Absensi, Kasbon Karyawan, Penggajian) dibuat sendiri di file 01 |
 | `apps-script/Index.html` | Hasil gabungan `src/`. Jangan diubah langsung, jalankan `python3 build.py` |
 
 `situs-lain/` berisi halaman kecil per PT untuk dipasang di hosting atau domain lain (petunjuk di `PANDUAN.txt`). Halaman itu selalu mengambil ERP terbaru, jadi tidak perlu diunggah ulang.
@@ -21,7 +22,7 @@ Repo ini hanya menyimpan kode. Data usaha tidak disimpan di sini, tetapi di spre
 ## Memasang di spreadsheet
 
 1. Buka spreadsheet database ERP, lalu **Extensions > Apps Script**.
-2. Hapus isi `Code.gs` di sana, lalu tempel isi `apps-script/Code.gs`.
+2. Hapus isi `Code.gs` di sana, lalu tempel isi `apps-script/Code.gs`. Buat file skrip `Sdm` dan tempel isi `apps-script/Sdm.gs`.
 3. Klik **+ > HTML**, beri nama `Index`, lalu ganti isinya dengan isi `apps-script/Index.html`.
 4. Simpan. Klik **Deploy > New deployment > Web app**.
 5. **Execute as**: *User accessing the web app*. **Who has access**: *Anyone with Google account*.
