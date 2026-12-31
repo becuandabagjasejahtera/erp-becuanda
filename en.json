@@ -4381,5 +4381,18 @@
 "Semua titik terdaftar (harus di dekatnya)": "All registered points (must be nearby)",
 "Di mana saja (jarak tidak diperiksa)": "Anywhere (distance not checked)",
 "Semua titik terdaftar": "All registered points",
-"Di mana saja": "Anywhere"
+"Di mana saja": "Anywhere",
+"Lihat lokasi": "See location",
+"Lihat lokasinya": "See the location",
+"Lihat di peta": "See on map",
+"Koordinat": "Coordinates",
+"Buka di Google Maps": "Open in Google Maps",
+"Mencari alamatnya…": "Finding the address…",
+"Alamatnya belum ditemukan. Lihat titiknya di peta.": "Address not found yet. See the point on the map.",
+"Absen ini diisi admin, jadi tidak ada lokasinya.": "This was entered by an admin, so it has no location.",
+"Absen hari ini": "Today's attendance",
+"Rincian absen": "Attendance details",
+"¤, ¤ m dari titiknya": "¤, ¤ m from its point",
+"Lihat lokasi absen masuk": "See clock-in location",
+"Lihat lokasi absen pulang": "See clock-out location"
 }

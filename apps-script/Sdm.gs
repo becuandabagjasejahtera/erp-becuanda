@@ -2,7 +2,7 @@
 // Semua sheetnya di file 01, dibuat sendiri saat pertama dipakai: Absensi, Kasbon Karyawan, Penggajian. Pengaturan karyawan ada di kolom tambahan sheet Database Karyawan.
 // Lokasi, jadwal, hari libur, dan aturan gaji disimpan di Script Properties (SDM).
 // Absen lewat HP tidak memakai username: HP karyawan dihubungkan sekali dengan link dari admin, lalu memegang kunci acak yang di sini hanya disimpan sidiknya.
-var ABSEN = 'Absensi', JUDUL_AB = ['Tanggal', 'Nama Karyawan', 'Status', 'Jam Masuk', 'Jam Pulang', 'Telat (menit)', 'Jam Kerja', 'Lebih Jam (menit)', 'Lembur Disetujui (jam)', 'Hari', 'Lokasi Masuk', 'Jarak Masuk (m)', 'Titik Masuk', 'Lokasi Pulang', 'Jarak Pulang (m)', 'Titik Pulang', 'Dicatat Lewat', 'Persetujuan', 'Catatan', 'Diubah Oleh'];
+var ABSEN = 'Absensi', JUDUL_AB = ['Tanggal', 'Nama Karyawan', 'Status', 'Jam Masuk', 'Jam Pulang', 'Telat (menit)', 'Jam Kerja', 'Lebih Jam (menit)', 'Lembur Disetujui (jam)', 'Hari', 'Lokasi Masuk', 'Jarak Masuk (m)', 'Titik Masuk', 'Lokasi Pulang', 'Jarak Pulang (m)', 'Titik Pulang', 'Dicatat Lewat', 'Persetujuan', 'Catatan', 'Diubah Oleh', 'Alamat Masuk', 'Alamat Pulang'];
 var KASBON = 'Kasbon Karyawan', JUDUL_KB = ['Nomor', 'Tanggal', 'Nama Karyawan', 'Jenis', 'Jumlah', 'Potongan per Gajian', 'Keterangan', 'Nomor Kas', 'Status', 'Dibuat Oleh'];
 var GAJI = 'Penggajian', JUDUL_GJ = ['Nomor', 'Tanggal Gajian', 'Dari', 'Sampai', 'Dibayar', 'Bulan Pajak', 'Nama Karyawan', 'Divisi', 'Dasar Gaji', 'Tarif', 'Penghasilan', 'Potongan Absen dan Lainnya', 'Gaji Bruto', 'Potong Kasbon', 'BPJS Karyawan', 'PPh 21', 'Gaji Bersih', 'Sudah Dicatat di Produksi', 'BPJS Perusahaan', 'Akun Beban', 'Akun Tunjangan', 'Rincian', 'Status', 'Nomor Kas', 'Dibuat Oleh', 'Disetujui Oleh'];
 var STATUS_AB = ['Hadir', 'Izin', 'Sakit', 'Cuti', 'Alpa'], STATUS_GJ = ['Draf', 'Disetujui', 'Dibayar', 'Batal'], JENIS_KB = ['Kasbon', 'Saldo Awal', 'Bayar Tunai'], DASAR_ = ['bulan', 'hari', 'jam', 'pcs'], PTKP_ = ['TK/0', 'TK/1', 'TK/2', 'TK/3', 'K/0', 'K/1', 'K/2', 'K/3'];
@@ -76,12 +76,12 @@ function bacaAbsen_(buat, terakhir) {
   var ss = induk_(), sh = sheetProd_(ss, ABSEN, JUDUL_AB, 'Diisi dari ERP dan dari HP karyawan, satu baris satu orang satu hari.', buat), tz = zona_(), l = []; if (!sh) return { l: l, sh: null, akhir: 0, tz: tz };
   var n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1), a = terakhir ? Math.max(0, n - terakhir) : 0;
   if (n) sh.getRange(AWAL + a, 1, n - a, JUDUL_AB.length).getValues().forEach(function (r, i) { var t = tanggal_(r[0], tz), nama = teks_(r[1]); if (!t || !nama) return; var no = function (q) { return Number(r[q]) || 0; }, jam = function (v) { return v instanceof Date ? Utilities.formatDate(v, tz, 'HH:mm') : teks_(v); };
-    l.push({ t: t, n: nama, s: STATUS_AB.indexOf(teks_(r[2])) < 0 ? 'Hadir' : teks_(r[2]), m: jam(r[3]), p: jam(r[4]), tl: no(5), j: no(6), l: no(7), lb: no(8), h: teks_(r[9]) === 'Libur' ? 'Libur' : 'Kerja', lm: teks_(r[10]), jm: no(11), xm: teks_(r[12]), lp: teks_(r[13]), jp: no(14), xp: teks_(r[15]), d: teks_(r[16]), st: teks_(r[17]) || 'Disetujui', c: teks_(r[18]), o: teks_(r[19]), baris: a + i + 1 }); });
+    l.push({ t: t, n: nama, s: STATUS_AB.indexOf(teks_(r[2])) < 0 ? 'Hadir' : teks_(r[2]), m: jam(r[3]), p: jam(r[4]), tl: no(5), j: no(6), l: no(7), lb: no(8), h: teks_(r[9]) === 'Libur' ? 'Libur' : 'Kerja', lm: teks_(r[10]), jm: no(11), xm: teks_(r[12]), lp: teks_(r[13]), jp: no(14), xp: teks_(r[15]), d: teks_(r[16]), st: teks_(r[17]) || 'Disetujui', c: teks_(r[18]), o: teks_(r[19]), am: teks_(r[20]), ap: teks_(r[21]), baris: a + i + 1 }); });
   return { l: l, sh: sh, akhir: n, tz: tz };
 }
-function barisAbsen_(x, tz) { return [Utilities.parseDate(x.t, tz, 'yyyy-MM-dd'), aman_(x.n), x.s, aman_(x.m), aman_(x.p), x.tl || '', x.j || '', x.l || '', x.lb || '', x.h, aman_(x.lm), x.lm ? x.jm : '', aman_(x.xm), aman_(x.lp), x.lp ? x.jp : '', aman_(x.xp), x.d, x.st, aman_(x.c), aman_(x.o)]; }
-function absenBaru_(t, n) { return { t: t, n: n, s: 'Hadir', m: '', p: '', tl: 0, j: 0, l: 0, lb: 0, h: 'Kerja', lm: '', jm: 0, xm: '', lp: '', jp: 0, xp: '', d: '', st: 'Disetujui', c: '', o: '' }; }
-function kirimAbsen_(l) { var batas = Number(hariIni_(zona_()).slice(0, 4)) - 1 + '-01-01'; return JSON.stringify({ absen: polos_(l.filter(function (x) { return x.t >= batas; }), ['t', 'n', 's', 'm', 'p', 'tl', 'j', 'l', 'lb', 'h', 'lm', 'jm', 'lp', 'jp', 'xm', 'xp', 'd', 'st', 'c', 'o']) }); }
+function barisAbsen_(x, tz) { return [Utilities.parseDate(x.t, tz, 'yyyy-MM-dd'), aman_(x.n), x.s, aman_(x.m), aman_(x.p), x.tl || '', x.j || '', x.l || '', x.lb || '', x.h, aman_(x.lm), x.lm ? x.jm : '', aman_(x.xm), aman_(x.lp), x.lp ? x.jp : '', aman_(x.xp), x.d, x.st, aman_(x.c), aman_(x.o), aman_(x.am), aman_(x.ap)]; }
+function absenBaru_(t, n) { return { t: t, n: n, s: 'Hadir', m: '', p: '', tl: 0, j: 0, l: 0, lb: 0, h: 'Kerja', lm: '', jm: 0, xm: '', lp: '', jp: 0, xp: '', d: '', st: 'Disetujui', c: '', o: '', am: '', ap: '' }; }
+function kirimAbsen_(l) { var batas = Number(hariIni_(zona_()).slice(0, 4)) - 1 + '-01-01'; return JSON.stringify({ absen: polos_(l.filter(function (x) { return x.t >= batas; }), ['t', 'n', 's', 'm', 'p', 'tl', 'j', 'l', 'lb', 'h', 'lm', 'jm', 'lp', 'jp', 'xm', 'xp', 'am', 'ap', 'd', 'st', 'c', 'o']) }); }
 function muatAbsen() { jaga_(); return kirimAbsen_(bacaAbsen_().l); }
 function capAbsen_(x) { return [x.s, x.m, x.p, x.lb, x.st, x.c].join('~'); } // sama dengan cap di web (src/js/sdm.js)
 /** Tanggal yang gajinya sudah disetujui tidak boleh berubah absennya. */
@@ -116,7 +116,7 @@ function lokasiKr_(A, x) { return A.lokasi.filter(function (l) { return !x.lokas
 function terbukaHp_(l, n, t, jam, kemarin) { var c = function (h) { return l.filter(function (y) { return y.t === h && y.n.toLowerCase() === n; })[0]; }, x = c(t), y = c(kemarin); return !x && y && y.s === 'Hadir' && y.m && !y.p && mnt_(jam) + 1440 - mnt_(y.m) <= 1080 ? y : x; }
 function infoHp_(x, l) {
   var A = aturSdm_(), tz = zona_(), kini = new Date(), t = hariIni_(tz), jam = Utilities.formatDate(kini, tz, 'HH:mm'), n = x.nama.toLowerCase(), j = jadwalHari_(A, x, t), kemarin = Utilities.formatDate(new Date(kini.getTime() - 864e5), tz, 'yyyy-MM-dd'), b = terbukaHp_(l, n, t, jam, kemarin), dari = Utilities.formatDate(new Date(kini.getTime() - 45 * 864e5), tz, 'yyyy-MM-dd'), J = A.jadwal.filter(function (y) { return y.id === x.jadwal; })[0] || A.jadwal[0], lb = A.libur.filter(function (y) { return y.t === t; })[0];
-  return JSON.stringify({ nama: x.nama, divisi: x.divisi, hari: t, waktu: kini.getTime(), jadwal: j ? { a: J.h[new Date(t + 'T00:00:00Z').getUTCDay()][0], z: J.h[new Date(t + 'T00:00:00Z').getUTCDay()][1] } : null, libur: lb ? lb.n : '', bebas: x.lokasi === '*', lokasi: x.lokasi === '*' ? [] : lokasiKr_(A, x), kini: b ? polos_([b], ['t', 's', 'm', 'p', 'tl', 'st', 'c'])[0] : null, l: polos_(l.filter(function (y) { return y.t >= dari && y.n.toLowerCase() === n; }), ['t', 's', 'm', 'p', 'tl', 'lb', 'st', 'c', 'd', 'h']).sort(function (a, b) { return a.t < b.t ? 1 : -1; }) });
+  return JSON.stringify({ nama: x.nama, divisi: x.divisi, hari: t, waktu: kini.getTime(), jadwal: j ? { a: J.h[new Date(t + 'T00:00:00Z').getUTCDay()][0], z: J.h[new Date(t + 'T00:00:00Z').getUTCDay()][1] } : null, libur: lb ? lb.n : '', bebas: x.lokasi === '*', lokasi: x.lokasi === '*' ? [] : lokasiKr_(A, x), kini: b ? polos_([b], ['t', 's', 'm', 'p', 'tl', 'st', 'c'])[0] : null, l: polos_(l.filter(function (y) { return y.t >= dari && y.n.toLowerCase() === n; }), ['t', 's', 'm', 'p', 'tl', 'lb', 'st', 'c', 'd', 'h', 'lm', 'jm', 'xm', 'am', 'lp', 'jp', 'xp', 'ap']).sort(function (a, b) { return a.t < b.t ? 1 : -1; }) });
 }
 var BARIS_HP = 4000; // HP hanya membaca baris terakhir, supaya absen pagi yang bersamaan tetap cepat
 function absenInfo(token) { var x = dariHp_(token); return infoHp_(x, bacaAbsen_(0, BARIS_HP).l); }
@@ -130,11 +130,24 @@ function absenCatat(token, jenis, lat, lng, ak) {
     var d = bacaAbsen_(1, BARIS_HP), kini = new Date(), t = hariIni_(d.tz), jam = Utilities.formatDate(kini, d.tz, 'HH:mm'), kemarin = Utilities.formatDate(new Date(kini.getTime() - 864e5), d.tz, 'yyyy-MM-dd'), titik = Math.round(lat * 1e5) / 1e5 + ',' + Math.round(lng * 1e5) / 1e5, tempat = bebas ? 'Bebas lokasi' : dekat.l.nama, m = bebas ? 0 : dekat.m, b;
     if (jenis === 'masuk') {
       b = d.l.filter(function (y) { return y.t === t && y.n.toLowerCase() === n; })[0]; if (b && b.s === 'Hadir') { if (b.m) throw new Error('Anda sudah absen masuk hari ini pukul ' + b.m + '.'); } else if (b && b.st === 'Disetujui') throw new Error('Hari ini Anda tercatat ' + b.s.toLowerCase() + '. Hubungi admin kalau ternyata masuk.');
-      if (!b) { b = absenBaru_(t, x.nama); b.baris = ++d.akhir; d.l.push(b); } b.s = 'Hadir'; b.st = 'Disetujui'; b.c = ''; b.m = jam; b.lm = tempat; b.jm = m; b.xm = titik; b.d = 'HP';
-    } else { b = terbukaHp_(d.l, n, t, jam, kemarin); if (!b || b.s !== 'Hadir' || !b.m) throw new Error('Anda belum absen masuk hari ini.'); b.p = jam; b.lp = tempat; b.jp = m; b.xp = titik; }
+      if (!b) { b = absenBaru_(t, x.nama); b.baris = ++d.akhir; d.l.push(b); } b.s = 'Hadir'; b.st = 'Disetujui'; b.c = ''; b.m = jam; b.lm = tempat; b.jm = m; b.xm = titik; b.am = ''; b.d = 'HP';
+    } else { b = terbukaHp_(d.l, n, t, jam, kemarin); if (!b || b.s !== 'Hadir' || !b.m) throw new Error('Anda belum absen masuk hari ini.'); b.p = jam; b.lp = tempat; b.jp = m; b.xp = titik; b.ap = ''; }
     hitungAbsen_(b, x, A); var w = {}; w[b.baris] = barisAbsen_(b, d.tz); tulisPeta_(d.sh, w, JUDUL_AB.length); SpreadsheetApp.flush(); return infoHp_(x, d.l);
   });
 }
+/** Nama alamat dari titik koordinat, dari layanan peta Google milik Apps Script. Kosong kalau belum ketemu atau jatah hariannya habis. */
+function alamat_(titik) {
+  try { var q = titik.split(',').map(Number), l = Maps.newGeocoder().setLanguage('id').setRegion('id').reverseGeocode(q[0], q[1]).results || [], x = l.filter(function (y) { return (y.types || []).indexOf('plus_code') < 0; })[0] || l[0];
+    return x ? teks_(x.formatted_address).replace(/^[A-Z0-9]{4,8}\+[A-Z0-9]{2,3},?\s*/, '').replace(/,\s*Indonesia$/, '').slice(0, 250) : ''; } catch (e) { return ''; }
+}
+/** Mengisi alamat yang masih kosong, paling banyak 10 titik. Alamatnya dicari sebelum mengunci, jadi tidak menahan orang lain yang sedang absen. */
+function isiAlamat_(cocok) {
+  var perlu = {}, ada = {}, n = 0; bacaAbsen_(0, BARIS_HP).l.reverse().forEach(function (x) { if (x.s === 'Hadir' && cocok(x)) [[x.xm, x.am], [x.xp, x.ap]].forEach(function (y) { if (y[0] && !y[1] && !perlu[y[0]] && n < 10) { perlu[y[0]] = 1; n++; } }); });
+  Object.keys(perlu).forEach(function (k) { var a = alamat_(k); if (a) ada[k] = a; }); if (!Object.keys(ada).length) return '{"alamat":{}}';
+  return terkunci_(function () { var d = bacaAbsen_(0, BARIS_HP), w = {}; d.l.forEach(function (x) { if (x.s !== 'Hadir' || !cocok(x)) return; var q = 0; if (x.xm && !x.am && ada[x.xm]) { x.am = ada[x.xm]; q = 1; } if (x.xp && !x.ap && ada[x.xp]) { x.ap = ada[x.xp]; q = 1; } if (q) w[x.baris] = barisAbsen_(x, d.tz); }); tulisPeta_(d.sh, w, JUDUL_AB.length); SpreadsheetApp.flush(); return JSON.stringify({ alamat: ada }); });
+}
+function absenAlamat(token) { var n = dariHp_(token).nama.toLowerCase(); return isiAlamat_(function (x) { return x.n.toLowerCase() === n; }); }
+function lengkapiAlamat(t, nama) { jaga_(); var n = teks_(nama).toLowerCase(); return isiAlamat_(function (x) { return x.t === t && x.n.toLowerCase() === n; }); }
 /** Pengajuan izin, sakit, atau cuti. Hanya hari kerjanya yang dicatat, menunggu persetujuan di menu Absensi. */
 function absenIzin(token, isi) {
   return terkunci_(function () {
