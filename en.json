@@ -4343,5 +4343,11 @@
 "Min, ¤ Sep": "Sun, ¤ Sep",
 "Min, ¤ Okt": "Sun, ¤ Oct",
 "Min, ¤ Nov": "Sun, ¤ Nov",
-"Min, ¤ Des": "Sun, ¤ Dec"
+"Min, ¤ Des": "Sun, ¤ Dec",
+"Tempat absen": "Clock-in location",
+"Posisi Anda": "Your position",
+"Perbarui posisi": "Update position",
+"Mencari posisi Anda…": "Finding your position…",
+"Posisi Anda belum terbaca.": "Your position could not be read.",
+"Posisi Anda sudah terbaca. Anda bisa absen di mana saja.": "Your position was found. You can clock in anywhere."
 }
