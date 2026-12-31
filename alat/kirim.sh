@@ -29,4 +29,6 @@ B=AKfycbwZXb79odZnA3Sbt-9oO5Ek5jVYalqObvlQeYpVWRUFz6T7o_pZSYXYeV2kLKOhiMDQXw; if
 # 2. versi untuk link Apps Script dan pengaturan Superadmin (login Google)
 pulih
 terapkan "${3:-}" link || { rusak=1; echo "::error::link gagal dipasang"; }
+# jumlah versi yang tersimpan (batas Google 200) dan versi yang sedang dipakai
+clasp list-versions > /tmp/versi.txt 2>/dev/null || :; echo "versi: $(grep -oE 'Found [0-9]+' /tmp/versi.txt | tr -dc 0-9) dari 200, terakhir $(grep -oE '^[0-9]+ ' /tmp/versi.txt | sort -n | tail -1)"; clasp list-deployments 2>/dev/null | grep -oE '@[0-9]+' | tr '\n' ' '; echo
 exit $rusak
