@@ -16,6 +16,8 @@ Repo ini hanya menyimpan kode. Data usaha tidak disimpan di sini, tetapi di spre
 | `apps-script/Code.gs` | Penghubung ke Google Sheets (baca dan simpan) |
 | `apps-script/Index.html` | Hasil gabungan `src/`. Jangan diubah langsung, jalankan `python3 build.py` |
 
+`situs-lain/` berisi halaman kecil per PT untuk dipasang di hosting atau domain lain (petunjuk di `PANDUAN.txt`). Halaman itu selalu mengambil ERP terbaru, jadi tidak perlu diunggah ulang.
+
 ## Memasang di spreadsheet
 
 1. Buka spreadsheet database ERP, lalu **Extensions > Apps Script**.

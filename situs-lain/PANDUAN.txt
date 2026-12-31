@@ -1,0 +1,22 @@
+MEMASANG ERP DI SITUS LAIN
+
+Setiap folder berisi 2 file: index.html dan cetak.html.
+
+1. Unggah kedua file itu ke hosting Anda, dalam folder yang sama.
+   Satu ERP boleh di alamat utama (erp.contoh.com) atau di dalam folder (contoh.com/erp/prtbl/).
+2. Situsnya harus memakai https. Tanpa https, kamera untuk scan tidak bisa menyala.
+3. Buka alamatnya dan login seperti biasa. Username, password, dan datanya sama dengan ERP yang sekarang.
+
+PEMBARUAN
+Halaman ini selalu mengambil ERP terbaru saat dibuka, jadi tidak perlu diunggah ulang.
+Karena itu alamat GitHub yang sekarang harus tetap ada.
+
+YANG TETAP LEWAT ALAMAT LAMA
+Mengatur ulang password Superadmin (halaman ?pemilik) tetap dilakukan di alamat github.io.
+
+TIDAK BISA DITEMPEL DI DALAM HALAMAN LAIN
+Demi keamanan login, ERP tidak tampil di dalam bingkai (iframe). Pakai tautan atau tombol yang membukanya.
+
+KODE LENGKAP
+https://github.com/becuandabagjasejahtera/erp-becuanda/archive/refs/heads/main.zip
+Isinya selalu kode terbaru. Bagian servernya ada di folder apps-script, tampilannya di folder src.

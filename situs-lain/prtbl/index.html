@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<!-- ERP PRTBL untuk dipasang di situs lain. Unggah file ini dan cetak.html ke folder yang sama. Tidak perlu diunggah ulang saat ERP diperbarui. Tidak ada data atau password di file ini. -->
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><title>PRTBL</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px system-ui,sans-serif;color:#1c2230;background:#eef1f6;text-align:center}button{font:600 15px system-ui,sans-serif;min-height:44px;padding:8px 20px;border:0;border-radius:9px;background:#2b50e0;color:#fff;cursor:pointer}</style></head>
+<body><div><p id="ket">Memuat ERP PRTBL…</p><button type="button" id="ulang" hidden>Coba lagi</button></div>
+<script>
+(()=>{const ALAMAT='https://becuandabagjasejahtera.github.io/erp-becuanda/prtbl/',$=i=>document.getElementById(i);
+async function muat(){$('ulang').hidden=true;$('ket').textContent='Memuat ERP PRTBL…';
+  try{const r=await fetch(ALAMAT,{cache:'no-cache',credentials:'omit'});if(!r.ok)throw 0;let t=await r.text();if(!t.includes('globalThis.serverWeb='))throw 0;
+    t=t.replace(/<link rel="manifest"[^>]*>\n?/g,'').replace("(globalThis.PT?'../':'')+'cetak.html","'cetak.html").replace(/href="((?:\.\.\/)?kasir\/[^"]*)"/g,(_,u)=>`href="${new URL(u,ALAMAT)}"`);
+    document.open();document.write(t);document.close()}
+  catch{$('ket').textContent='ERP belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.';$('ulang').hidden=false}}
+$('ulang').onclick=muat;muat()})();
+</script></body></html>

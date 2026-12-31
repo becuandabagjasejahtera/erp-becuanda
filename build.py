@@ -14,7 +14,7 @@ def js(m):
     return '<script>\n' + t + '\n</script>'
 h = re.sub(r'<script src="(js/[^"]+)"></script>', js, h)
 DAFTAR = json.loads((R / 'pt.json').read_text())
-assert all(re.fullmatch(r'[a-z0-9][a-z0-9-]{1,30}', p['kode']) and p['kode'] not in ('src', 'web', 'kasir', 'alat', 'apps-script') for p in DAFTAR) and len({p['kode'] for p in DAFTAR}) == len(DAFTAR)
+assert all(re.fullmatch(r'[a-z0-9][a-z0-9-]{1,30}', p['kode']) and p['kode'] not in ('src', 'situs-lain', 'rashawl', 'web', 'kasir', 'alat', 'apps-script') for p in DAFTAR) and len({p['kode'] for p in DAFTAR}) == len(DAFTAR)
 def untuk(t, p):  # halaman yang sama, dengan penunjuk server PT itu di paling depan
     x = json.dumps({k: p[k] for k in ('kode', 'web', 'link', 'akun') if k in p}, ensure_ascii=False)
     return t.replace('<script>\n', '<script>\nglobalThis.PT=' + x + ';\n</script>\n' + js(re.match(r'(.*)', 'js/pt.js')) + '\n<script>\n', 1)
@@ -43,3 +43,11 @@ for p in DAFTAR:
     m = json.loads((R / 'kasir/manifest.json').read_text()); m.update(name='Kasir ' + p['nama'], start_url='./?pos', scope='./')
     for i in m['icons']: i['src'] = '../kasir/' + i['src']
     (d / 'manifest.json').write_text(json.dumps(m, ensure_ascii=False)); (d / 'index.html').write_text(t); print(p['kode'] + '/index.html', len(t))
+# situs-lain/: halaman kecil untuk dipasang di hosting atau domain lain. Setiap dibuka mengambil halaman ERP terbaru dari GitHub Pages, jadi cukup diunggah sekali
+SITUS = 'https://becuandabagjasejahtera.github.io/erp-becuanda/'
+MUAT = (S / 'muat.html').read_text()
+for kode, nama, jalur in [('rashawl', 'Rashawl', '')] + [(p['kode'], p['nama'], p['kode'] + '/') for p in DAFTAR if p['web']]:
+    d = R / 'situs-lain' / kode; d.mkdir(parents=True, exist_ok=True)
+    (d / 'index.html').write_text(MUAT.replace('{{NAMA}}', nama).replace('{{ALAMAT}}', SITUS + jalur))
+    (d / 'cetak.html').write_text((R / 'cetak.html').read_text())
+print('situs-lain/')
