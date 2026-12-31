@@ -4394,5 +4394,6 @@
 "Rincian absen": "Attendance details",
 "¤, ¤ m dari titiknya": "¤, ¤ m from its point",
 "Lihat lokasi absen masuk": "See clock-in location",
-"Lihat lokasi absen pulang": "See clock-out location"
+"Lihat lokasi absen pulang": "See clock-out location",
+"Batas membuka link pertama kali 3 hari. Setelah terhubung, absennya bisa dipakai terus. Satu orang satu HP: kalau HP baru terhubung, HP lamanya otomatis berhenti.": "The link must be first opened within 3 days. Once connected, it keeps working. One person, one phone: when a new phone connects, the old one stops."
 }

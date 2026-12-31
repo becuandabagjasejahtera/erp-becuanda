@@ -52,8 +52,8 @@ function hitungAbsen_(x, k, A) {
 
 // ---------- karyawan ----------
 function sdmKaryawan_(tambah) { var d = bacaKaryawan_(tambah ? 1 : 0, tambah), tz = zona_(); d.l.forEach(function (x) {
-  var g = function (n) { return d.k[n] === undefined ? '' : x.r[d.k[n]]; }, h = teks_(g('HP Absen')), m = /hp:(\w+) sejak:([\d\/ :]+?)(?= kode:|$)/.exec(h), c = /kode:(\w+) sampai:(\d+)/.exec(h);
-  x.masuk = tanggal_(g('Tanggal Masuk'), tz); x.keluar = tanggal_(g('Tanggal Keluar'), tz); x.wajib = !/^tidak$/i.test(teks_(g('Wajib Absen'))); x.jadwal = teks_(g('Jadwal Kerja')); x.lokasi = teks_(g('Lokasi Absen')); x.hp = m ? m[2].trim() : ''; x.hpH = m ? m[1] : ''; x.hpK = c ? c[1] : ''; x.hpS = c ? Number(c[2]) : 0; x.g = g;
+  var g = function (n) { return d.k[n] === undefined ? '' : x.r[d.k[n]]; }, h = teks_(g('HP Absen')), m = /hp:(\w+) sejak:([\d\/ :]+?)(?= kode:|$)/.exec(h);
+  x.masuk = tanggal_(g('Tanggal Masuk'), tz); x.keluar = tanggal_(g('Tanggal Keluar'), tz); x.wajib = !/^tidak$/i.test(teks_(g('Wajib Absen'))); x.jadwal = teks_(g('Jadwal Kerja')); x.lokasi = teks_(g('Lokasi Absen')); x.hp = m ? m[2].trim() : ''; x.hpH = m ? m[1] : ''; x.hpK = kodeHp_(g('HP Absen')); x.g = g;
 }); return d; }
 /** Bagian absensi dari isian karyawan, dipanggil simpanKaryawan. Kosong kalau isiannya tidak memuatnya. */
 function isiSdm_(u, tz) {
@@ -64,10 +64,12 @@ function dipakaiSdm_(n) { n = n.toLowerCase(); return bacaAbsen_().l.some(functi
 function satuKr_(d, nama) { var n = teks_(nama).toLowerCase(), x = d.l.filter(function (y) { return y.nama.toLowerCase() === n; })[0]; if (!x) throw new Error(teks_(nama) + ' tidak ada di Database Karyawan.'); return x; }
 function tulisKr_(d, x, isi) { Object.keys(isi).forEach(function (c) { d.sh.getRange(AWAL + x.baris - 1, d.k[c] + 1).setValue(isi[c]); }); }
 var UMUR_KODE = 3 * 864e5;
-/** Kode sekali pakai untuk menghubungkan HP, berlaku 3 hari. HP lama tetap jalan sampai HP baru terhubung. */
+/** Kode link yang belum dipakai: [[sidik, berlaku sampai]]. Membuat link baru tidak mematikan link sebelumnya; semuanya hangus begitu salah satunya terhubung. */
+function kodeHp_(t) { return (teks_(t).match(/kode:[0-9a-f]+ sampai:\d+/g) || []).map(function (k) { var m = /kode:(\w+) sampai:(\d+)/.exec(k); return [m[1], Number(m[2])]; }); }
+/** Kode sekali pakai untuk menghubungkan HP, berlaku 3 hari, disimpan 6 yang terakhir. HP lama tetap jalan sampai HP baru terhubung. */
 function hubungkanHp(nama) { jaga_();
   return terkunci_(function () { var d = sdmKaryawan_(KR_ABSEN), x = satuKr_(d, nama), kode = acakan_().slice(0, 24), h = teks_(x.g('HP Absen')).replace(/\s*kode:.*$/, ''); if (!x.aktif) throw new Error(x.nama + ' nonaktif. Aktifkan dulu.');
-    tulisKr_(d, x, { 'HP Absen': (h ? h + ' ' : '') + 'kode:' + sidik_('absen', kode).slice(0, 40) + ' sampai:' + (Date.now() + UMUR_KODE) }); catat_('Karyawan', ['Link absen dibuat untuk ' + x.nama]); SpreadsheetApp.flush(); return JSON.stringify({ kode: kode }); });
+    var L = x.hpK.filter(function (k) { return k[1] > Date.now() - UMUR_KODE; }).slice(-5).concat([[sidik_('absen', kode).slice(0, 40), Date.now() + UMUR_KODE]]); tulisKr_(d, x, { 'HP Absen': [h].concat(L.map(function (k) { return 'kode:' + k[0] + ' sampai:' + k[1]; })).filter(Boolean).join(' ') }); catat_('Karyawan', ['Link absen dibuat untuk ' + x.nama]); SpreadsheetApp.flush(); return JSON.stringify({ kode: kode }); });
 }
 function putusHp(nama) { jaga_(); return terkunci_(function () { var d = sdmKaryawan_(KR_ABSEN), x = satuKr_(d, nama); tulisKr_(d, x, { 'HP Absen': '' }); catat_('Karyawan', ['HP absen ' + x.nama + ' diputus']); SpreadsheetApp.flush(); return '{}'; }); }
 
@@ -107,7 +109,7 @@ function jarak_(a, b, c, d) { var r = Math.PI / 180, x = Math.sin((c - a) * r / 
 function dariHp_(token) { var h = /^[0-9a-f]{40,80}$/.test(String(token)) ? sidik_('absen', token).slice(0, 40) : '-', x = sdmKaryawan_().l.filter(function (y) { return y.hpH === h; })[0]; if (!x) throw new Error('HP: HP ini sudah tidak terhubung. Minta link absen yang baru ke admin.'); if (!x.aktif || x.jenis === KERJA_[1]) throw new Error('HP: ' + x.nama + ' sudah nonaktif. Hubungi admin.'); SESI_ = SESI_ || { u: 'hp ' + x.nama, menu: [] }; return x; }
 function absenHubung(kode) {
   return terkunci_(function () {
-    var h = /^[0-9a-f]{24}$/.test(String(kode)) ? sidik_('absen', kode).slice(0, 40) : '-', d = sdmKaryawan_(KR_ABSEN), x = d.l.filter(function (y) { return y.hpK === h; })[0]; if (!x || x.hpS < Date.now()) throw new Error('Link ini sudah dipakai atau sudah lewat 3 hari. Minta link absen yang baru ke admin.'); if (!x.aktif) throw new Error(x.nama + ' nonaktif. Hubungi admin.');
+    var h = /^[0-9a-f]{24}$/.test(String(kode)) ? sidik_('absen', kode).slice(0, 40) : '-', d = sdmKaryawan_(KR_ABSEN), s = 0, x = d.l.filter(function (y) { return y.hpK.some(function (k) { if (k[0] === h) s = k[1]; return k[0] === h; }); })[0]; if (!x) throw new Error('Link ini sudah pernah dipakai atau sudah dibatalkan. Kalau sudah dipakai di HP ini, buka lagi di browser yang sama seperti waktu itu. Kalau belum, minta link baru ke admin.'); if (s < Date.now()) throw new Error('Link ini sudah lewat 3 hari. Minta link absen yang baru ke admin.'); if (!x.aktif) throw new Error(x.nama + ' nonaktif. Hubungi admin.');
     var token = acakan_(); tulisKr_(d, x, { 'HP Absen': 'hp:' + sidik_('absen', token).slice(0, 40) + ' sejak:' + Utilities.formatDate(new Date(), zona_(), 'dd/MM/yyyy HH:mm') }); SESI_ = { u: 'hp ' + x.nama, menu: [] }; catat_('Karyawan', ['HP absen ' + x.nama + ' terhubung']); SpreadsheetApp.flush(); return JSON.stringify({ token: token, nama: x.nama });
   });
 }
