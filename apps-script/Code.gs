@@ -2114,7 +2114,7 @@ function simpanKas(isi) { jaga_();
     Object.keys(ubah).forEach(function (k) {
       var u = ubah[k], x = l.filter(function (y) { return y.nomor === teks_(u.nomor); })[0];
       if (!u.buat && !x) throw new Error(u.nomor + ' tidak ditemukan. Muat ulang halaman.');
-      if (!punyaMenu_(['kas']) && [u.buat || u.isi ? u.lawan : x.lawan, x ? x.lawan : u.lawan].some(function (s) { return [akunPt_('umj'), akunPt_('umb')].map(kodeAkun_).indexOf(kodeAkun_(s)) < 0; })) throw new Error('Akun ini hanya boleh mencatat uang muka.');
+      if (!POS_ && !punyaMenu_(['kas']) && [u.buat || u.isi ? u.lawan : x.lawan, x ? x.lawan : u.lawan].some(function (s) { return [akunPt_('umj'), akunPt_('umb')].map(kodeAkun_).indexOf(kodeAkun_(s)) < 0; })) throw new Error('Akun ini hanya boleh mencatat uang muka.');
       if (!u.buat && u.cek && capKas_(x) !== u.cek) throw new Error(x.nomor + ' baru saja diubah orang lain. Muat ulang halaman.');
       if (u.buat || u.isi) {
         coa = coa || bacaCoa_(sheet_()); if (!u.buat && (u.jenis !== x.jenis || x.status !== 'Aktif')) throw new Error(x.nomor + ' tidak bisa diubah.');
