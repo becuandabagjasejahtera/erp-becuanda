@@ -19,12 +19,14 @@ echo "BECUANDA System" > apps-script/Index.html
 rusak=0; terapkan "${2:-}" web || { rusak=1; echo "::error::web gagal dipasang. Kalau batas 200 versi, hapus versi lama di Riwayat proyek Apps Script"; }
 # Pernah terjadi: Google melaporkan berhasil, tetapi alamatnya menolak semua orang (31/12/2026, Rashawl). Karena itu alamatnya dibuka tanpa login dan dipasang ulang kalau ditolak
 hidup(){ curl -sL -m 40 "https://script.google.com/macros/s/$1/exec" | grep -q "BECUANDA System"; }
-versi(){ clasp list-deployments | grep -F -- "$1" | grep -oE '@[0-9]+' | tr -d @ | head -1; }
+sidik(){ cat apps-script/*.gs apps-script/*.json | sha256sum | cut -c1-12; }
 if [ -n "${2:-}" ]; then sleep 4; if hidup "$2"; then echo "web: bisa dibuka"; else
-  n=$(versi "$2" || :); echo "web: ditolak di versi ${n:-?}"; clasp list-versions | sed 's/^/  /' | head -12 || :
-  # memakai versi yang sudah ada, jadi tidak menambah jumlah versi. Versi web dan link berselang-seling, jadi versi web sebelumnya adalah n-2
-  for v in "$n" $((n-2)) "$n"; do clasp update-deployment "$2" -V "$v" --description "$([ "$v" = "$n" ] && echo "web $(cat apps-script/*.gs apps-script/*.json | sha256sum | cut -c1-12)" || echo "web pulih $v")" || :; sleep 8; if hidup "$2"; then echo "web: pulih di versi $v"; break; fi; echo "web: versi $v masih ditolak"; done
-  hidup "$2" || echo "::error::web $2 tidak bisa dibuka tanpa login"; fi; fi
+  echo "web: ditolak, dibuatkan versi baru"; clasp list-versions | head -1 || :
+  clasp push --force && clasp update-deployment "$2" --description "web $(sidik)" || :; sleep 8
+  if hidup "$2"; then echo "web: pulih"; else rusak=1; echo "::error::web $2 masih ditolak"
+    # alamat baru, untuk dicatat di WEB_ID (kirim-apps-script.yml dan src/js/masuk.js) atau pt.json
+    clasp create-deployment --description "web $(sidik)" | tee /tmp/baru.txt || :; w=$(grep -oE 'AKfyc[A-Za-z0-9_-]+' /tmp/baru.txt | head -1 || :); sleep 8
+    if [ -n "$w" ] && hidup "$w"; then echo "alamat baru BISA dibuka: $w"; else echo "alamat baru juga ditolak: ${w:-tidak jadi dibuat}"; fi; fi; fi; fi
 # 2. versi untuk link Apps Script dan pengaturan Superadmin (login Google)
 pulih
 terapkan "${3:-}" link || { rusak=1; echo "::error::link gagal dipasang"; }
