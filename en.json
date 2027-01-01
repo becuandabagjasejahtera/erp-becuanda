@@ -4497,5 +4497,22 @@
 "Uang masuk ¤ tidak dicatat di sini, tetapi ¤ hari belum sama dengan settlement: ¤. Import settlement tanggal itu di Settlement Marketplace.": "Money in of ¤ is not recorded here, but ¤ days do not match the settlements yet: ¤. Import the settlements for those dates in Marketplace Settlement.",
 "Saldo akhir ¤ di file ¤. Di ERP setelah import juga sama.": "Closing balance ¤ in the file ¤. The ERP balance after import is the same.",
 "Saldo akhir ¤ di file ¤. Di ERP setelah import ¤, selisih ¤.": "Closing balance ¤ in the file ¤. ERP balance after import ¤, difference ¤.",
-"Settlement tetap bisa diimport. Untuk mencatat penarikannya, import file yang sama di Kas & Bank.": "The settlement can still be imported. To record the withdrawals, import the same file in Cash & Bank."
+"Settlement tetap bisa diimport. Untuk mencatat penarikannya, import file yang sama di Kas & Bank.": "The settlement can still be imported. To record the withdrawals, import the same file in Cash & Bank.",
+"¤ penarikan ¤, ¤": "¤ ¤ withdrawals, ¤",
+"Uang keluar dari ¤, ¤ sampai ¤. Ikut dicatat di Kas & Bank sebagai pindah buku.": "Money out of ¤, ¤ to ¤. Also recorded in Cash & Bank as a transfer.",
+"Uang keluar dari ¤ ke rekening berakhiran ¤, ¤ sampai ¤. Ikut dicatat di Kas & Bank sebagai pindah buku.": "Money out of ¤ to the account ending ¤, ¤ to ¤. Also recorded in Cash & Bank as a transfer.",
+"Uang keluar dari ¤, ¤ sampai ¤. Belum ada di Kas & Bank. Minta pengguna yang punya akses Kas & Bank untuk mengimport file ini.": "Money out of ¤, ¤ to ¤. Not yet in Cash & Bank. Ask a user with Cash & Bank access to import this file.",
+"Uang keluar dari ¤ ke rekening berakhiran ¤, ¤ sampai ¤. Belum ada di Kas & Bank. Minta pengguna yang punya akses Kas & Bank untuk mengimport file ini.": "Money out of ¤ to the account ending ¤, ¤ to ¤. Not yet in Cash & Bank. Ask a user with Cash & Bank access to import this file.",
+"Masuk ke bank": "Paid into bank",
+"Pilih bank": "Choose a bank",
+"Jangan dicatat sekarang": "Do not record now",
+"Semua penarikan ¤ di file ini (¤) sudah ada di Kas & Bank.": "All ¤ withdrawals in this file (¤) are already in Cash & Bank.",
+"File Shopee hanya berisi uang masuk. Untuk uang keluarnya, import laporan Saldo Saya di Kas & Bank.": "The Shopee file only contains money in. For money out, import the My Balance report in Cash & Bank.",
+"Pilih dulu penarikan ¤ masuk ke bank mana.": "First choose which bank the ¤ withdrawals go to.",
+"Penarikan belum bisa dicatat. ¤ Pilih bank lain, atau Jangan dicatat sekarang.": "The withdrawals cannot be recorded yet. ¤ Choose another bank, or Do not record now.",
+"Settlement sudah tersimpan, tetapi penarikannya belum. Klik Import lagi, tidak akan dobel.": "The settlement is saved, but the withdrawals are not. Click Import again, nothing will be duplicated.",
+"Mencatat penarikan…": "Recording withdrawals…",
+"¤ penarikan tercatat di Kas & Bank.": "¤ withdrawals recorded in Cash & Bank.",
+"¤ penarikan dibatalkan.": "¤ withdrawals cancelled.",
+"laporan Saldo Saya Shopee, yang dicatat hanya penarikan dan uang keluarnya. Penarikan TikTok Shop sudah ikut tercatat saat settlement-nya diimport.": "the Shopee My Balance report. Only withdrawals and money out are recorded. TikTok Shop withdrawals are already recorded when its settlement is imported."
 }
