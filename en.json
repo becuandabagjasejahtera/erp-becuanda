@@ -4514,5 +4514,17 @@
 "Mencatat penarikan…": "Recording withdrawals…",
 "¤ penarikan tercatat di Kas & Bank.": "¤ withdrawals recorded in Cash & Bank.",
 "¤ penarikan dibatalkan.": "¤ withdrawals cancelled.",
-"laporan Saldo Saya Shopee, yang dicatat hanya penarikan dan uang keluarnya. Penarikan TikTok Shop sudah ikut tercatat saat settlement-nya diimport.": "the Shopee My Balance report. Only withdrawals and money out are recorded. TikTok Shop withdrawals are already recorded when its settlement is imported."
+"laporan Saldo Saya Shopee, yang dicatat hanya penarikan dan uang keluarnya. Penarikan TikTok Shop sudah ikut tercatat saat settlement-nya diimport.": "the Shopee My Balance report. Only withdrawals and money out are recorded. TikTok Shop withdrawals are already recorded when its settlement is imported.",
+"Dusnya": "The boxes",
+"Dusnya rusak, jadi stok tidak bertambah dan nilainya menjadi kerugian.": "The box is damaged, so stock does not increase and its value becomes a loss.",
+"Kemasan pesanan online": "Online order packaging",
+"Masih baik, masuk stok lagi": "Still good, back into stock",
+"Pilih keadaan ¤.": "Choose the condition of ¤.",
+"Pilih keadaannya": "Choose the condition",
+"Rusak": "Damaged",
+"Rusak semua": "All damaged",
+"Stok dus di ERP kurang": "Box stock in the ERP is short",
+"belum tercatat keluar. Catat dus yang masuk, lalu kekurangannya dipotong di barang keluar berikutnya.": "not yet recorded as used. Record the boxes received, then the shortage is deducted at the next goods out.",
+"¤ belum tercatat keluar. Catat dus yang masuk, lalu kekurangannya dipotong di barang keluar berikutnya.": "¤ not yet recorded as used. Record the boxes received, then the shortage is deducted at the next goods out.",
+"¤ rusak": "¤ damaged"
 }

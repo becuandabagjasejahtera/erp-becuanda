@@ -9,3 +9,5 @@ var NAMA_PT = '', LOGO_PT = '';
 // Akun jurnal otomatis untuk PT yang COA-nya berbeda, diisi build.py --skrip dari pt.json.
 // Yang tertulis di sini milik PT pertama, sama dengan akun bawaan tanpa PT di AKUN (src/js/inti.js).
 var AKUN_BEDA = {"jualCh": {"Shopee": "4.1-1-3 | Penjualan Shopee", "TikTok Shop": "4.1-1-4 | Penjualan TikTok Shop & Tokopedia", "Tokopedia": "4.1-1-4 | Penjualan TikTok Shop & Tokopedia", "Website": "4.1-1-5 | Penjualan Website"}};
+// Kemasan pesanan online yang stoknya berkurang sendiri mengikuti barang keluar, satu dari setiap kode untuk setiap pcs. Diisi build.py --skrip dari "kemas" di pt.json, null kalau tidak dipakai.
+var KEMASAN = null;
