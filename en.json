@@ -4489,5 +4489,13 @@
 "Baris ¤: kas asal dan tujuan tidak boleh sama.": "Row ¤: source and destination cannot be the same.",
 "Baris ¤: isi keterangan.": "Row ¤: enter a description.",
 "Baris ¤: isi dulu transaksinya.": "Row ¤: enter a transaction first.",
-"Baris ¤: Akun CF untuk akun ini belum ada. Isi dulu di Master Data, COA.": "Row ¤: this account has no CF account yet. Set it in Master Data, COA."
+"Baris ¤: Akun CF untuk akun ini belum ada. Isi dulu di Master Data, COA.": "Row ¤: this account has no CF account yet. Set it in Master Data, COA.",
+"atau seret filenya ke sini. E-statement PDF dari semua bank dan Saldo Saya Shopee bisa langsung dipakai.": "or drag the file here. E-statement PDFs from any bank and Shopee My Balance reports can be used directly.",
+"Saldo marketplace:": "Marketplace balance:",
+"laporan Saldo Saya Shopee atau settlement TikTok Shop, yang dicatat hanya penarikan dan uang keluarnya.": "a Shopee My Balance report or TikTok Shop settlement file. Only withdrawals and money out are recorded.",
+"Uang masuk ¤ sudah sama dengan settlement, jadi tidak dicatat lagi. Yang diimport hanya uang keluarnya.": "Money in of ¤ matches the settlements, so it is not recorded again. Only money out is imported.",
+"Uang masuk ¤ tidak dicatat di sini, tetapi ¤ hari belum sama dengan settlement: ¤. Import settlement tanggal itu di Settlement Marketplace.": "Money in of ¤ is not recorded here, but ¤ days do not match the settlements yet: ¤. Import the settlements for those dates in Marketplace Settlement.",
+"Saldo akhir ¤ di file ¤. Di ERP setelah import juga sama.": "Closing balance ¤ in the file ¤. The ERP balance after import is the same.",
+"Saldo akhir ¤ di file ¤. Di ERP setelah import ¤, selisih ¤.": "Closing balance ¤ in the file ¤. ERP balance after import ¤, difference ¤.",
+"Settlement tetap bisa diimport. Untuk mencatat penarikannya, import file yang sama di Kas & Bank.": "The settlement can still be imported. To record the withdrawals, import the same file in Cash & Bank."
 }
