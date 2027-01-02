@@ -6,11 +6,14 @@ name: Kirim ke Apps Script
 on:
   push:
     branches: [main]
-    paths: ['apps-script/**', 'pt.json', 'alat/**', '.github/workflows/kirim-apps-script.yml']
+    paths: ['apps-script/**', 'pt.json', 'alat/**', 'layanan/**', '.github/workflows/kirim-apps-script.yml']
   workflow_dispatch:
     inputs:
       file:
         description: 'Hanya untuk PT baru: ID file 01. Membuat proyek Apps Script yang menempel di file itu'
+        default: ''
+      layanan:
+        description: 'Isi "baru" untuk membuat proyek BECUANDA Layanan, cukup sekali'
         default: ''
 
 permissions:
@@ -65,14 +68,14 @@ jobs:
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
 
       - name: Kirim dan terapkan versi baru
-        if: steps.cek.outputs.siap == 'ya' && !inputs.file
+        if: steps.cek.outputs.siap == 'ya' && !inputs.file && !inputs.layanan
         env:
           SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
         run: bash alat/kirim.sh "$SCRIPT_ID" "$WEB_ID" "$DEPLOYMENT_ID"
 
       # kode yang sama untuk PT lain (pt.json), tetap jalan walaupun PT pertama gagal
       - name: Kirim ke PT lain
-        if: ${{ !cancelled() && steps.cek.outputs.siap == 'ya' && !inputs.file }}
+        if: ${{ !cancelled() && steps.cek.outputs.siap == 'ya' && !inputs.file && !inputs.layanan }}
         run: bash alat/semua-pt.sh
 
       - name: Buat proyek Apps Script untuk PT baru
@@ -83,6 +86,20 @@ jobs:
           mkdir /tmp/baru; cd /tmp/baru
           clasp create-script --title "BECUANDA System" --parentId "$FILE"
           echo "::notice title=skrip::$(node -p 'JSON.parse(require("fs").readFileSync(".clasp.json")).scriptId')"
+
+      - name: Buat proyek BECUANDA Layanan
+        if: steps.cek.outputs.siap == 'ya' && inputs.layanan == 'baru'
+        run: |
+          mkdir /tmp/ly; cd /tmp/ly
+          clasp create-script --title "BECUANDA Layanan"
+          echo "::notice title=layanan::$(node -p 'JSON.parse(require("fs").readFileSync(".clasp.json")).scriptId')"
+
+      # email, lampiran, dan salinan harian (folder layanan/). Gagal di sini tidak mengganggu ERP
+      - name: Kirim layanan
+        if: ${{ !cancelled() && steps.cek.outputs.siap == 'ya' && !inputs.file && !inputs.layanan && hashFiles('layanan/layanan.json') != '' }}
+        run: |
+          S=$(node -p 'JSON.parse(require("fs").readFileSync("layanan/layanan.json")).skrip'); W=$(node -p 'JSON.parse(require("fs").readFileSync("layanan/layanan.json")).web'); L=$(node -p 'JSON.parse(require("fs").readFileSync("layanan/layanan.json")).link')
+          [ -z "$S" ] || bash alat/layanan.sh "$S" "$W" "$L"
 
       - name: Hapus file login
         if: always()
