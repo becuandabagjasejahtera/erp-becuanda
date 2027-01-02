@@ -4756,5 +4756,12 @@
 "¤ libur lagi.": "¤ is a holiday again.",
 "¤ menjadi hari kerja.": "¤ is now a working day.",
 "Di tanggal libur karyawan tidak dianggap alpa, dan yang masuk dihitung lembur hari libur.": "On holidays employees are not marked absent, and work counts as holiday overtime.",
-"Belum ada hari libur di tahun ini.": "No holidays this year yet."
+"Belum ada hari libur di tahun ini.": "No holidays this year yet.",
+"Jadwal dan hari libur": "Schedule and holidays",
+"Libur terdekat": "Upcoming holidays",
+"Libur di bulan ini": "Holidays this month",
+"Tidak ada tanggal merah di bulan ini.": "No public holidays this month.",
+"Tidak ada libur mingguan": "No weekly day off",
+"¤ hari kerja, ¤ hari libur.": "¤ working days, ¤ days off.",
+"Jadwalnya belum terbaca. Periksa internet, lalu buka lagi.": "The schedule could not be read. Check your connection, then open it again."
 }
