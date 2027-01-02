@@ -4,6 +4,8 @@ var ANONIM = false;
 
 // ID file 01, diisi build.py --skrip untuk PT di pt.json. Kosong untuk PT pertama, yang dikenali dari file tempat program ini menempel.
 var FILE_PT = '';
+// Kode PT di alamat web, kosong untuk PT pertama. Diisi build.py --skrip.
+var KODE_PT = '';
 // Nama dan logo bawaan PT di pt.json, dipakai selama nama atau logonya belum diisi di menu Pengaturan.
 var NAMA_PT = '', LOGO_PT = '';
 // Akun jurnal otomatis untuk PT yang COA-nya berbeda, diisi build.py --skrip dari pt.json.

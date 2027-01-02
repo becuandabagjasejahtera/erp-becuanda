@@ -16,6 +16,7 @@ const mp='marketplace',T=[
  ['absensi','','ab-isi ab-ubah ab-hapus ab-penuh ab-putus ab-lb ab-lbsemua ab-lbtolak ij-isi ij-putus impor:absensi'],['atur-sdm','','sd-atur sd-lokasi sd-jadwal sd-libur sd-hapusl sd-hapusj sd-hapusb'],['kasbon','kb2-tambah kb2-bayar','kb2-cicil kb2-batal'],['data-gaji','','gj-pokok dg-ubah dg-hapus'],['penggajian','','gj-buat gj-ubah gj-bayar gj-ke gj-kembali'],
  ['aset','poa-tambah','poa-ubah poa-batal poa-ke poa-terima poa-buka as-ubah'],['gudang','','gd-tambah gd-ubah gd-aktif gd-hapus'],['pindah','pg-kirim pg-terima','pg-batal pg-sisa'],['opname','op-tambah op-lanjut op-siap','op-akhir op-batal op-grup op-ulang']];
 // menu yang bisa dipakai menyimpan, dan di antaranya yang masuk akal dibatasi mencatat baru saja
+T.push(['cair','pj-tambah pj-mirip','pj-ubah pj-batal pj-ke pj-cairkan pj-urung'],['kas','bkt-tambah','bkt-hapus']);
 const TULIS=new Set(T.flatMap(x=>x[0].split(' '))),CATAT=new Set(T.filter(x=>x[1]).flatMap(x=>x[0].split(' ')));CATAT.delete('siapkan');CATAT.delete('karyawan');CATAT.delete('piutang');
 const TINGKAT=k=>TULIS.has(k)?[['','Lihat dan ubah'],...(CATAT.has(k)?[['catat','Lihat dan catat baru']]:[]),['lihat','Lihat saja']]:null;
 let A=null;
@@ -24,7 +25,7 @@ function pasang(akun){A=akun.semua?null:akun.akses||null;document.getElementById
   for(const[m,baru,ubah]of T){if(baru&&!bisa(m))L.push(...baru.split(' '));if(ubah&&!bisa(m,1))L.push(...ubah.split(' '))}
   const c=document.createElement('style');c.id='akses-css';c.textContent=L.length?L.map(pilih).join(',')+'{display:none!important}':'';document.head.append(c)}
 // ---- kunci periode ----
-let K={t:''},muat=false;const KF=new Set(['kas','keluar','retur','masuk','manual','produksi','kirim','pindah','pindahterima','opname','kasbon','gajiby','batalterima','bataltutup','poaterima']);
+let K={t:''},muat=false;const KF=new Set(['kas','keluar','retur','masuk','manual','produksi','kirim','pindah','pindahterima','opname','kasbon','gajiby','batalterima','bataltutup','poaterima','cairbayar']);
 const ambil=async()=>{if(!panggil)return;try{K=JSON.parse(await panggil('muatKunci'));halaman.kunci.gagal=''}catch(e){if(st.semua)halaman.kunci.gagal=/tidak dikenal/.test(e?.pesan||'')?'Server PT ini belum diperbarui.':e?.pesan||'Periksa koneksi.'}finally{muat=true;if(location.hash==='#kunci')render()}};
 ERP.akses={TINGKAT,pasang,ambil,get kunci(){return K.t||''},tingkat:k=>A?.[k]||'',
   tanggal(F){const i=KF.has(F.k)&&$('i-tgl');return i&&K.t&&i.value&&i.value<=K.t?`Tanggal ${tgl(i.value)} ada di periode yang sudah dikunci, sampai ${tgl(K.t)}. Pakai tanggal setelah itu, atau minta Superadmin membuka kuncinya.`:''}};
