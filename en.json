@@ -4763,5 +4763,15 @@
 "Tidak ada tanggal merah di bulan ini.": "No public holidays this month.",
 "Tidak ada libur mingguan": "No weekly day off",
 "¤ hari kerja, ¤ hari libur.": "¤ working days, ¤ days off.",
-"Jadwalnya belum terbaca. Periksa internet, lalu buka lagi.": "The schedule could not be read. Check your connection, then open it again."
+"Jadwalnya belum terbaca. Periksa internet, lalu buka lagi.": "The schedule could not be read. Check your connection, then open it again.",
+"Cetak / PDF": "Print / PDF",
+"Bentuk": "Layout",
+"Jumlah satu periode": "Total for the period",
+"Posisi akhir": "Closing position",
+"Bagian": "Section",
+"Semua bagian": "All sections",
+"Sertakan cara baca": "Include how to read",
+"Rincian per akun": "Details per account",
+"Akun yang nilainya nol": "Accounts with zero value",
+"Kolom tanda tangan": "Signature columns"
 }

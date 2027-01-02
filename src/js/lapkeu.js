@@ -5,7 +5,7 @@ const{$,esc,btn,ik,pill,halaman,aksi,st,render,csv}=ERP, R=ERP.rentang, {tgl,kin
 const kd=s=>String(s||'').split('|')[0].trim(), nm=s=>String(s||'').split('|').slice(1).join('|').trim(), P=(a,b)=>b?new Intl.NumberFormat('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1}).format(a/b*100)+'%':'–';
 const SJ=['kas','masuk','keluar','retur','manual','jurnal','coa','rekap'], siap=l=>()=>l.every(k=>halaman[k]?.siap()), gagal=l=>l.map(k=>halaman[k]?.gagal).find(Boolean), jumlah=(a,b)=>a.map((x,i)=>r2(x+b[i])), total=a=>r2(a.reduce((x,y)=>x+(y||0),0)), urut=(a,b)=>a.localeCompare(b,'id',{numeric:true});
 const tahunIni=()=>R.tahun(kini()), saku=(id,u)=>`<label class="f c"><input type="checkbox" id="lk-${id}-nol" ${u.nol?'checked':''}>Tampilkan akun yang nilainya nol</label>`;
-const alat=(id,u,x='')=>`<div class="aksi">${R.pilih(id,u)}${saku(id,u)}${x}${st.dl?btn('lk-csv',ik('unduh')+'Unduh CSV','',`data-k="${id}"`):''}</div>`;
+const alat=(id,u,x='')=>`<div class="aksi">${R.pilih(id,u)}${saku(id,u)}${x}${ERP.cetakLap(id)}${st.dl?btn('lk-csv',ik('unduh')+'Unduh CSV','',`data-k="${id}"`):''}</div>`;
 const kepalaT=(K,x='')=>`<thead><tr><th>Keterangan</th>${K.map(k=>`<th class="r">${esc(k.s)}</th>`).join('')}${x}</tr></thead>`;
 let hasil={};   // baris terakhir yang tampil, untuk CSV
 const barisJ=ERP.ingat(()=>halaman.jurnal.buku().map(b=>({...b,n:-b.n}))), tglData=()=>halaman.jurnal.ujung();   // n: kredit dikurangi debit
@@ -66,7 +66,7 @@ halaman.neraca={judul:'Neraca',get gagal(){return gagal(SJ)},siap:siap(SJ),tampi
     ${alat('nr',un)}<section><div class="kpala"><h2>Neraca per ${tgl(per)}</h2><span class="mut">Dalam rupiah. Setiap kolom adalah posisi di akhir ${K[0].k.length===4?'tahun':'bulan'} itu</span></div><div class="scroll"><table class="bkl arus lapk">${kepalaT(K)}<tbody>${o.map(b=>b.v?`<tr class="${b.c||''}"><td>${b.a?namaAkun(b.a,'nr'):b.t}</td>${b.v.map(v=>`<td class="r">${x(v)}</td>`).join('')}</tr>`:`<tr class="${b.c}"><td colspan="${K.length+1}">${b.t}</td></tr>`).join('')}<tr class="sld"><td>Pemeriksaan</td>${selisih.map(v=>`<td class="r">${v==null?'–':Math.abs(v)<1?'<span class="nk">BALANCE</span>':`<span class="neg">${kurung(v)}</span>`}</td>`).join('')}</tr></tbody></table></div>
     <p class="mut" style="margin-top:10px">Laba Periode Berjalan dihitung dari Laba Rugi sejak 1 Januari di tahun kolomnya. Laba tahun-tahun sebelumnya masuk ke Laba Ditahan.</p></section>`},ganti};
 
-ERP.lapkeu={labaRugi,neraca,barisCf};
+ERP.lapkeu={labaRugi,neraca,barisCf,ui:{lr:ul,cf:ua,nr:un}};
 function ganti(t){const m=/^lk-(lr|cf|nr)-(nol|persen)$/.exec(t.id);if(!m)return;({lr:ul,cf:ua,nr:un})[m[1]][m[2]]=t.checked;render()}
 aksi['lk-lipat']=b=>{const k=b.dataset.k;if(k)tutup.delete(k)||tutup.add(k);else if(tutup.size)tutup.clear();else BAGIAN.forEach(([k])=>tutup.add(k));try{localStorage.setItem('erp-lr-tutup',JSON.stringify([...tutup]))}catch{}render()};
 aksi['lk-jurnal']=b=>{const u=b.dataset.u==='lr'?ul:{a:'',z:un.z},a=halaman.coa.akunSub().find(a=>a.kode===b.dataset.k);if(b.dataset.k==='3.1-1-5'){location.hash='laba-rugi';return}if(!st.izin||st.izin.has('buku-besar')){halaman['buku-besar'].pilih(b.dataset.k,b.dataset.u==='lr'?ul:un);location.hash='buku-besar';return}if(!st.izin.has('jurnal'))return ERP.pesan('Akun ini tidak punya akses ke menu Jurnal.');halaman.jurnal.pilih(a?`${a.kode} | ${a.nama}`:b.dataset.k,u);location.hash='jurnal'};
