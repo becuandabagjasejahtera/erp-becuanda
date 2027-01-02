@@ -1876,9 +1876,14 @@ function muatPesananRetur(isi) { jaga_();
   var u = JSON.parse(isi), mau = {}, sisa = 0, resi = {}, baris = [], W = JUDUL_MP.length; (u.no || []).slice(0, 6000).forEach(function (k) { k = rapatKode_(k); if (k && !mau[k]) { mau[k] = 1; sisa++; } });
   [fileLuar_('Sales Order'), null].forEach(function (ss, ke) {
     if (!sisa || ke && !(ss = arsipMp_())) return; var sh = sheetMp_(ss), tz = ss.getSpreadsheetTimeZone(), n = Math.max(0, akhirKolom_(sh, 1) - AWAL + 1); if (!n) return;
-    var a = sh.getRange(AWAL, 1, n, 1).getValues(), z = sh.getRange(AWAL, 20, n, 1).getValues(), dapat = {};
-    a.forEach(function (r, i) {
-      var no = teks_(r[0]), rs = teks_(z[i][0]), k = rapatKode_(no), j = rapatKode_(rs); if (!no) return; if (mau[k] === 1) k = k; else if (u.rinci && j && mau[j] === 1) k = j; else return;
+    var a, z, dapat = {}, geser = 0, cari = u.rinci && teks_(u.no[0]);
+    if (cari) { // satu pesanan: dicari langsung di sheetnya, jauh lebih cepat daripada membaca semua baris. Kalau tidak ketemu persis, baru dibaca semuanya
+      var s = [1, 20].reduce(function (s, k) { return s.length ? s : sh.getRange(AWAL, k, n, 1).createTextFinder(cari).matchEntireCell(true).findAll().map(function (x) { return x.getRow(); }); }, []).sort(function (x, y) { return x - y; });
+      if (s.length && s[s.length - 1] - s[0] < 3000) { geser = s[0] - AWAL; var q = s[s.length - 1] - s[0] + 1; a = sh.getRange(s[0], 1, q, 1).getValues(); z = sh.getRange(s[0], 20, q, 1).getValues(); }
+    }
+    if (!a) { a = sh.getRange(AWAL, 1, n, 1).getValues(); z = sh.getRange(AWAL, 20, n, 1).getValues(); }
+    a.forEach(function (r, i) { i += geser;
+      var no = teks_(r[0]), rs = teks_(z[i - geser][0]), k = rapatKode_(no), j = rapatKode_(rs); if (!no) return; if (mau[k] === 1) k = k; else if (u.rinci && j && mau[j] === 1) k = j; else return;
       dapat[k] = 1; if (!resi[no]) resi[no] = rs; if (!u.rinci || baris.length >= 200) return;
       var o = sh.getRange(AWAL + i, 1, 1, W).getValues()[0], tg = tanggal_(o[1], tz); o = o.map(function (x, i) { return ANGKA_MP.indexOf(i) < 0 ? teks_(x) : Number(x) || 0; }); o[1] = tg; o.splice(14, 1); baris.push(o);
     });

@@ -138,7 +138,11 @@ let KM=[], KJ=false;   // hasil scan mode kemas {o,s:'tunggu'|'ok'|'gg',t}
 async function antarKemas(){if(KJ)return;KJ=true;try{for(;;){const l=KM.filter(x=>x.s==='tunggu').slice(0,200);if(!l.length)break;let x;try{x=await panggil('simpanAlur',JSON.stringify({aksi:'kemas',nomor:l.map(k=>k.o.nomor)}))}catch(e){for(const k of l){k.s='gg';k.t='Belum tersimpan. '+(e?.pesan||'Periksa koneksi.')}bunyi(false);break}
   const ok=new Set(x.ok);for(const k of l)if(ok.has(k.o.nomor)){k.s='ok';k.o.alur=[k.o.alur?.[0]||'','Dikemas']}else{k.s='gg';k.t=x.gagal[k.o.nomor]||'Tidak tersimpan.';bunyi(false)}ERP.alur.basi();gambarK()}}finally{KJ=false;gambarK()}}
 const gambarK=()=>{if(st.F?.k==='mpscan'&&st.F.m==='kemas')form.mpscan.gambar()};
-ERP.pasar={basi(){D=null;kotori()},kelompok,KOL,isi:x=>isi(x),WCH,infoTitip:()=>infoTitip(),kemas(){if(bisa()){KM=KM.filter(x=>x.s==='tunggu');bukaForm('mpscan',{muat:true,m:'kemas'})}},
+// pesanan dua bulan terakhir disiapkan di latar belakang saat form retur dibuka, supaya kode order atau resi langsung ketemu tanpa menunggu server
+let CP={l:[],t:0,p:null};
+const siapkan=()=>{if(!ERP.panggil||!ERP.boleh('marketplace')||D&&!D.sisa&&!D.gagal&&Date.now()-jamMuat<18e4||CP.p||Date.now()-CP.t<18e4)return CP.p;const z=kini(),a=ERP.rentang.geser(z,-62);return CP.p=panggil('muatPasar',a,z,1).then(x=>{CP.l=urai(x).l;CP.t=Date.now()},()=>{CP.t=Date.now()-15e4}).finally(()=>{CP.p=null})};
+const lokalP=s=>{const k=rapat(s),c=l=>k?l.find(x=>x.keluar&&(rapat(x.nomor)===k||rapat(x.resi)===k)):null;return c(D?.l||[])||c(CP.l)||null};
+ERP.pasar={siapkan,cari:lokalP,basi(){D=null;CP={l:[],t:0,p:CP.p};kotori()},kelompok,KOL,isi:x=>isi(x),WCH,infoTitip:()=>infoTitip(),kemas(){if(bisa()){KM=KM.filter(x=>x.s==='tunggu');bukaForm('mpscan',{muat:true,m:'kemas'})}},
   keluarkan(kode){if(!bisa())return;if(!halaman.masuk?.siap()||!halaman.keluar?.siap()||!halaman.retur?.siap())return pesan('Data gudang belum termuat. Tunggu sebentar.');bukaForm('mpscan',{muat:true,dikemas:kode||'*'})}};
 aksi['mp-kmulang']=()=>{for(const k of KM)if(k.s==='gg'&&/^Belum tersimpan/.test(k.t)){k.s='tunggu';k.t=''}gambarK();antarKemas()};
 addEventListener('beforeunload',e=>{if(KM.some(x=>x.s==='tunggu')||TB.some(x=>x.s==='tunggu')){e.preventDefault();e.returnValue=''}});
