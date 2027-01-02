@@ -4738,5 +4738,7 @@
 "Dicetak di kolom Bank Asal": "Printed in the Bank Asal column",
 "Format surat tersimpan.": "Letter format saved.",
 "Kode nomor hanya boleh huruf, angka, dan tanda hubung, 2 sampai 20 huruf.": "The code may only use letters, numbers, and hyphens, 2 to 20 characters.",
-"Format surat hanya bisa diubah Superadmin.": "Only a Superadmin can change the letter format."
+"Format surat hanya bisa diubah Superadmin.": "Only a Superadmin can change the letter format.",
+"Ukuran kertas": "Paper size",
+"Arah kertas": "Orientation"
 }
