@@ -4526,5 +4526,18 @@
 "Stok dus di ERP kurang": "Box stock in the ERP is short",
 "belum tercatat keluar. Catat dus yang masuk, lalu kekurangannya dipotong di barang keluar berikutnya.": "not yet recorded as used. Record the boxes received, then the shortage is deducted at the next goods out.",
 "¤ belum tercatat keluar. Catat dus yang masuk, lalu kekurangannya dipotong di barang keluar berikutnya.": "¤ not yet recorded as used. Record the boxes received, then the shortage is deducted at the next goods out.",
-"¤ rusak": "¤ damaged"
+"¤ rusak": "¤ damaged",
+"Isi keadaan dus": "Fill in box condition",
+"Cari nomor retur, kode order, resi, atau barang": "Search return number, order code, tracking number, or item",
+"Kode order, no resi, atau nomor barang keluar": "Order code, tracking number, or goods-out number",
+"Scan resi, atau tempel kode order": "Scan the tracking label, or paste the order code",
+"Mencari pesanannya…": "Looking for the order…",
+"Membuka isian barang kembali…": "Opening the returned-goods form…",
+"Dus": "Boxes",
+"¤ tidak ditemukan di pesanan atau barang keluar.": "¤ was not found in orders or goods out.",
+"Pesanan ¤ belum dicatat keluar, jadi tidak ada yang bisa diretur.": "Order ¤ has not been recorded as goods out, so there is nothing to return.",
+"Pesanan ¤ sudah ditunggu kembali, jadi isian barang kembalinya yang dibuka.": "Order ¤ is already awaiting its goods, so its returned-goods form was opened.",
+"Retur ¤ tersimpan.": "Return ¤ saved.",
+"Pesanan ¤, ¤, resi ¤, keluar di ¤. Periksa jumlah yang diretur.": "Order ¤, ¤, tracking ¤, sent out in ¤. Check the quantity returned.",
+"Pesanan ¤, ¤, keluar di ¤. Periksa jumlah yang diretur.": "Order ¤, ¤, sent out in ¤. Check the quantity returned."
 }
