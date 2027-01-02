@@ -4740,5 +4740,21 @@
 "Kode nomor hanya boleh huruf, angka, dan tanda hubung, 2 sampai 20 huruf.": "The code may only use letters, numbers, and hyphens, 2 to 20 characters.",
 "Format surat hanya bisa diubah Superadmin.": "Only a Superadmin can change the letter format.",
 "Ukuran kertas": "Paper size",
-"Arah kertas": "Orientation"
+"Arah kertas": "Orientation",
+"Ikuti libur nasional SKB 3 Menteri": "Follow national holidays (SKB 3 Menteri)",
+"Cuti bersama ikut libur": "Collective leave days are off",
+"Libur nasional ¤ belum ada di sistem.": "National holidays for ¤ are not in the system yet.",
+"Libur nasional": "National holiday",
+"Cuti bersama": "Collective leave",
+"Libur perusahaan": "Company holiday",
+"Liburkan": "Make it a holiday",
+"Jadikan hari kerja": "Make it a working day",
+"Libur nasional dipakai.": "National holidays are on.",
+"Libur nasional tidak dipakai.": "National holidays are off.",
+"Cuti bersama ikut libur.": "Collective leave days are off.",
+"Cuti bersama menjadi hari kerja.": "Collective leave days are working days.",
+"¤ libur lagi.": "¤ is a holiday again.",
+"¤ menjadi hari kerja.": "¤ is now a working day.",
+"Di tanggal libur karyawan tidak dianggap alpa, dan yang masuk dihitung lembur hari libur.": "On holidays employees are not marked absent, and work counts as holiday overtime.",
+"Belum ada hari libur di tahun ini.": "No holidays this year yet."
 }
