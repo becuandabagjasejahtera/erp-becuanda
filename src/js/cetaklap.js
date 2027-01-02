@@ -26,7 +26,7 @@ function laporan(d,kop,kr){const Z=C.KERTAS[kr.kertas]||C.KERTAS.A4,tg=kr.arah==
     if(b.judul){t(b.judul,L,y+3,10.5,1);y+=5.6;if(b.ket){t(b.ket,L,y+1.6,8.5,0,'l',MUT);y+=4.4}y+=.6}kep();
     for(const[i,q]of(b.baris||[]).entries()){const jd=!q.v,tb=q.c&&q.c!=='sub'?1:0,ind=(q.ind||0)*4,Lt=lipat(bersih(q.t),q.c==='hd'?9:8.5,tb,(jd?B-L:lab)-ind-2),V=q.v?K.map((k,j)=>lipat(String(q.v[j]??''),8.5,tb,k.w-(k.al==='l'?5:1))):[],n=Math.max(1,Lt.length,...V.map(v=>v.length)),garis=/tot|sbt|akh/.test(q.c||'');let h=n*3.7+1.2;const atas=q.c==='hd'&&i?2.4:0;
       if(y+atas+h+(jd?12:garis?1.5:0)>BWH){baru();kep()}else y+=atas;if(garis&&V.length)for(const k of K)if(k.al!=='l')kt(k.x+1.5,y,k.w-1.5,.2);
-      const by=y+3.5;Lt.forEach((v,j)=>t(v,L+1.5+ind,by+j*3.7,q.c==='hd'?9:8.5,tb));K.forEach((k,j)=>V[j]?.forEach((v,g)=>t(v,k.al==='l'?k.x+4:k.x+k.w-1.5,by+g*3.7,8.5,tb,k.al,/^-$/.test(v)?MUT:INK)));y+=h;if(/akh/.test(q.c||'')){for(const k of K)if(k.al!=='l'){kt(k.x+1.5,y+.1,k.w-1.5,.2);kt(k.x+1.5,y+.9,k.w-1.5,.2)}y+=2}else if(garis)y+=.9}
+      const by=y+3.5;Lt.forEach((v,j)=>t(v,L+1.5+ind,by+j*3.7,q.c==='hd'?9:8.5,tb));K.forEach((k,j)=>V[j]?.forEach((v,g)=>t(v,k.al==='l'?k.x+4:k.x+k.w-1.5,by+g*3.7,8.5,tb,k.al,/^-$/.test(v)?MUT:C.minus(v)?C.MR:INK)));y+=h;if(/akh/.test(q.c||'')){for(const k of K)if(k.al!=='l'){kt(k.x+1.5,y+.1,k.w-1.5,.2);kt(k.x+1.5,y+.9,k.w-1.5,.2)}y+=2}else if(garis)y+=.9}
     if(K.length&&b.baris?.length&&!/akh/.test(b.baris.at(-1).c||'')){kt(L,y+.5,B-L,.25);y+=1}
     for(const p of b.pj||[]){const l=lipat(bersih(p),8.5,0,B-L-4);y+=b.baris?1.6:.6;if(y+l.length*3.7>BWH)baru();l.forEach((v,j)=>{if(!j)t('-',L,y+2.6,8.5,0,'l',MUT);t(v,L+3,y+2.6,8.5,0,'l',b.baris?MUT:INK);y+=3.7})}y+=2}
   tanda();

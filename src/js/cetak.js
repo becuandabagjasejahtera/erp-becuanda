@@ -8,13 +8,13 @@ const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','S
 const SAT=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
 const kata=n=>n<12?SAT[n]:n<20?kata(n-10)+' belas':n<100?kata(Math.floor(n/10))+' puluh '+kata(n%10):n<200?'seratus '+kata(n-100):n<1000?kata(Math.floor(n/100))+' ratus '+kata(n%100):n<2000?'seribu '+kata(n-1000):n<1e6?kata(Math.floor(n/1e3))+' ribu '+kata(n%1e3):n<1e9?kata(Math.floor(n/1e6))+' juta '+kata(n%1e6):n<1e12?kata(Math.floor(n/1e9))+' miliar '+kata(n%1e9):kata(Math.floor(n/1e12))+' triliun '+kata(n%1e12);
 const terbilang=n=>{const s=(kata(Math.round(n)).replace(/\s+/g,' ').trim()||'nol')+' rupiah';return s[0].toUpperCase()+s.slice(1)};
-const ukur=(s,z,b)=>ERP.ukurTeks(s,z,b);
+const ukur=(s,z,b)=>ERP.ukurTeks(s,z,b),minus=v=>/^(\((Rp)?[\d.,]+\)%?|-(Rp)?\d[\d.,]*(%|x| (rb|jt|M|hari))?)$/.test(v);   // angka minus dicetak merah
 function lipat(s,z,b,w){const o=[];for(const br of String(s??'').split('\n')){let k='';for(let q of br.split(/\s+/).filter(Boolean)){while(ukur(q,z,b)>w){let i=q.length;while(i>1&&ukur(q.slice(0,i),z,b)>w)i--;if(k){o.push(k);k=''}o.push(q.slice(0,i));q=q.slice(i)}const c=k?k+' '+q:q;if(k&&ukur(c,z,b)>w){o.push(k);k=q}else k=c}if(k)o.push(k)}return o}
 
 // ---- susunan halaman ----
 // d: {judul,nomor,tanda,kiri:{judul,nama,baris[]},info:[[label,nilai]],kolom,baris,jumlah:[[label,nilai]],terbilang,catatan:[[judul,teks]],ttd:[{judul,nama,waktu,ket}]}
 function susun(d,kop){const hal=[];let op,y;
-  const t=(s,x,py,z=9,b=0,al='l',w=INK)=>{if(s!==''&&s!=null)op.push(['t',x,py,z,b,String(s),al,w])},kt=(x,py,w,h,c=GRS)=>op.push(['r',x,py,w,h,c]);
+  const t=(s,x,py,z=9,b=0,al='l',w=INK)=>{if(s!==''&&s!=null)op.push(['t',x,py,z,b,String(s),al,al==='r'&&w===INK&&minus(String(s))?MR:w])},kt=(x,py,w,h,c=GRS)=>op.push(['r',x,py,w,h,c]);
   const judulTabel=()=>{kt(L,y,R-L,7.4,LMB);for(const k of d.kolom)t(k.l,k.al==='r'?k.x+k.w:k.al==='c'?k.x+k.w/2:k.x,y+4.9,8,1,k.al||'l',MUT);y+=7.4};
   const lanjut=tabel=>{op=[];hal.push(op);y=18;t(d.judul,L,y,10,1);t(d.nomor,R,y,9.5,0,'r',MUT);kt(L,y+3,R-L,.25);y+=8;if(tabel)judulTabel()};
   op=[];hal.push(op);
@@ -190,5 +190,5 @@ async function cetakLepas({html,css,lebar,tinggi,judul}){for(const i of['ctk-p',
   b.onload=()=>{const w=b.contentWindow,d=w?.document;if(!d?.getElementById('isi'))return;d.head.append(beda(d,kertas(d.getElementById('isi'))));w.addEventListener('afterprint',()=>setTimeout(()=>b.remove(),500));setTimeout(()=>{const j=document.title;document.title=judul;w.focus();w.print();document.title=j},50)};
   b.srcdoc=`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>${esc(judul)}</title><style>*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000}${css}</style><\/head><body><div id="isi">${html}</div></body></html>`;document.body.append(b)}
 aksi['cetak-print']=()=>{const F=st.F;if(F?.hal)cetakLepas({lebar:F.hal[0].W||W,tinggi:F.hal[0].H||H,judul:JENIS[F.j].namaFile?.()||F.nomor,css:`.hlc{display:block;width:${F.hal[0].W||W}mm;height:${(F.hal[0].H||H)-.2}mm;font-family:Arial,Helvetica,sans-serif;stroke:none;break-after:page}.hlc:last-child{break-after:auto}`,html:F.hal.map(o=>svg(o,KOP).replace('<svg ','<svg class="hlc" ')).join('')})};
-ERP.cetak={KERTAS,tambah(k,J){JENIS[k]=J},ulang(F){for(const b of document.querySelectorAll('[data-a=krt-arah]'))b.setAttribute('aria-pressed',b.dataset.k===kertasKu(JENIS[F.j],F).arah);if(KOP)form.cetak.gambar(F)},ambilKop,susun,svg,pdf,lipat,cetakLepas,terbilang,lupaKop(k){KOP=k||null},tombol:(j,n,k='',l='')=>btn('cetak',ikm('cetak')+(l||(j==='sj'?'Surat jalan':'Cetak')),k,`data-j="${j}" data-k="${n}"`)};
+ERP.cetak={MR,minus,KERTAS,tambah(k,J){JENIS[k]=J},ulang(F){for(const b of document.querySelectorAll('[data-a=krt-arah]'))b.setAttribute('aria-pressed',b.dataset.k===kertasKu(JENIS[F.j],F).arah);if(KOP)form.cetak.gambar(F)},ambilKop,susun,svg,pdf,lipat,cetakLepas,terbilang,lupaKop(k){KOP=k||null},tombol:(j,n,k='',l='')=>btn('cetak',ikm('cetak')+(l||(j==='sj'?'Surat jalan':'Cetak')),k,`data-j="${j}" data-k="${n}"`)};
 }
