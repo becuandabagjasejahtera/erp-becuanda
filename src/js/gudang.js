@@ -21,7 +21,7 @@ const terima=ERP.ingat(()=>{const m=new Map();if(A)for(const x of data().l)if(x.
 const isiPo=(x,m=terima())=>{const h=ERP.hitungPo(x),g=new Map();x.barang.forEach((b,i)=>{const o=g.get(b.kode)||{kode:b.kode,nama:b.nama,satuan:b.satuan,qty:0,total:0,tppn:0};o.qty=b3(o.qty+b.qty);o.total+=h.br[i].total-h.br[i].ppn;o.tppn+=h.br[i].ppn;g.set(b.kode,o)});
   return[...g.values()].map(o=>{const s=m.get(x.nomor+'|'+o.kode)||{qty:0,nilai:0,ppn:0};return{...o,sudah:s.qty,sudahNilai:s.nilai,sudahPpn:s.ppn,retur:s.retur||0,sisa:Math.max(0,b3(o.qty-s.qty))}})};
 const kiriman=()=>ERP.produksi?.kiriman?.()||[], semuaSiap=()=>[...kiriman(),...poSiap()], asalMasuk=n=>dariProd({po:n})?kiriman(true).find(x=>x.nomor===n):null;
-const bagian=(t,s,o,q)=>Math.max(0,Math.round(t*Math.min(1,(o.sudah+q)/o.qty))-s), nilaiTerima=(o,q)=>o.modal?{nilai:o.modal(q),ppn:0}:({nilai:bagian(o.total,o.sudahNilai,o,q),ppn:bagian(o.tppn,o.sudahPpn,o,q)});   // sama dengan nilaiTerima_ di Code.gs
+const bagian=(t,s,o,q)=>Math.max(0,Math.round(t*Math.min(1,(o.sudah+q)/o.qty))-s), nilaiTerima=(o,q)=>o.modal?{nilai:o.modal(q),ppn:0}:ERP.umum&&!ERP.umum.pt.ppn?{nilai:bagian(o.total+o.tppn,o.sudahNilai+o.sudahPpn,o,q),ppn:0}:({nilai:bagian(o.total,o.sudahNilai,o,q),ppn:bagian(o.tppn,o.sudahPpn,o,q)});   // sama dengan nilaiTerima_ di Code.gs
 const poDaftar=()=>halaman.po?.daftar?.()||[], poSiap=(m=terima())=>poDaftar().filter(x=>x.status==='Disetujui').map(x=>({...x,br:isiPo(x,m)})).filter(x=>x.br.some(b=>b.sisa>0));
 const barangDaftar=()=>halaman.material?.daftar?.()||[];
 // satuan pembelian -> satuan terkecil untuk stok

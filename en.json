@@ -4798,5 +4798,10 @@
 "Total beban": "Total expenses",
 "Piutang tertagih": "Receivables collected",
 "Stok terjual": "Stock sold",
-"Hutang dibayar": "Payables paid"
+"Hutang dibayar": "Payables paid",
+"PPN penjualan": "Sales VAT",
+"Semua akun, ketik untuk mencari": "All accounts, type to search",
+"Pilih akun dari daftar.": "Choose an account from the list.",
+"Berlaku untuk marketplace, kasir, dan Pesanan Non Marketplace yang baru. Isi PPN 0 kalau perusahaan belum PKP: penjualan dicatat tanpa PPN, dan PPN dari vendor masuk ke harga perolehan barang. Yang sudah tercatat tidak berubah.": "Applies to marketplace, cashier, and new non-marketplace orders. Enter 0 if the company is not VAT-registered: sales are recorded without VAT, and vendor VAT goes into the cost of goods. Existing records do not change.",
+"Netto belum dipotong biaya marketplace.": "Net is before marketplace fees."
 }

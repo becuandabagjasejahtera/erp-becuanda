@@ -10,7 +10,7 @@ const terima=s=>{pt=lengkap(JSON.parse(s));F=null;ubah=false;galat='';ERP.bahasa
 ERP.umum={get pt(){return pt},siapkan:j=>j?!!pt.siap[j]:!!(pt.siap.mp||pt.siap.so),awal:()=>baca('awal')};
 // isian: kunci, tulisan, satuan, batas bawah, batas atas, boleh koma
 const KOLOM=[
- ['Penjualan',[['ppn','PPN bawaan','%',0,100,1],['tempo','Tempo bawaan','hari',1,365]],'Terisi otomatis di Pesanan Non Marketplace yang baru, dan masih bisa diubah per pesanan. Pesanan lama tidak berubah.'],
+ ['Penjualan',[['ppn','PPN penjualan','%',0,100,1],['tempo','Tempo bawaan','hari',1,365]],'Berlaku untuk marketplace, kasir, dan Pesanan Non Marketplace yang baru. Isi PPN 0 kalau perusahaan belum PKP: penjualan dicatat tanpa PPN, dan PPN dari vendor masuk ke harga perolehan barang. Yang sudah tercatat tidak berubah.'],
  ['Perkiraan pencairan marketplace',Object.keys(AWAL.pasar).map(k=>['pasar.'+k,k==='Lainnya'?'Channel lain':k,'hari',0,120]),'Dihitung sejak barang keluar. Dipakai untuk jatuh tempo marketplace di menu Piutang.'],
  ['Stok',[['tipis','Stok menipis kalau cukup','hari ke bawah',1,365],['lama','Stok lama kalau lebih dari','hari',7,1000]],'Dipakai di Dashboard Gudang.'],
  ['Patokan Analisis Laporan',[['patok.bersih','Margin laba bersih, minimal','%',0,100,1],['patok.kotor','Margin laba kotor, minimal','%',0,100,1],['patok.lancar','Kemampuan bayar hutang, minimal','x',0,20,1],['patok.hutang','Hutang dibanding modal, maksimal','x',0,20,1],['patok.siklus','Siklus kas, maksimal','hari',1,1000]],'Menentukan warna hijau, kuning, dan merah di menu Analisis Laporan.']];

@@ -13,3 +13,5 @@ var NAMA_PT = '', LOGO_PT = '';
 var AKUN_BEDA = {"jualCh": {"Shopee": "4.1-1-3 | Penjualan Shopee", "TikTok Shop": "4.1-1-4 | Penjualan TikTok Shop & Tokopedia", "Tokopedia": "4.1-1-4 | Penjualan TikTok Shop & Tokopedia", "Website": "4.1-1-5 | Penjualan Website"}};
 // Kemasan pesanan online yang stoknya berkurang sendiri mengikuti barang keluar, satu dari setiap kode untuk setiap pcs. Diisi build.py --skrip dari "kemas" di pt.json, null kalau tidak dipakai.
 var KEMASAN = null;
+// PPN bawaan PT ini dalam persen, 0 untuk PT yang belum PKP. Diisi build.py --skrip dari "ppn" di pt.json, dan bisa diganti di Aturan Perusahaan.
+var PPN_PT = 11;

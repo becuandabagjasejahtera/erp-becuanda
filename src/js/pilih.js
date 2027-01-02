@@ -13,7 +13,7 @@ function buka(e,s=''){if(e.disabled||e.readOnly)return;if(e.hasAttribute('list')
 function pilih(i){const e=E,o=L[i];if(!e||!o)return;tutup();e.value=o.v;diam=true;e.dispatchEvent(new Event('input',{bubbles:true}));if(e.isConnected)e.dispatchEvent(new Event('change',{bubbles:true}));diam=false}
 let diam=false;
 // dibuka saat isiannya dipilih: semua pilihan tampil. Saat mengetik: disaring
-document.addEventListener('focusin',e=>{if(punya(e.target)){if(!diam)buka(e.target,'')}else if(E&&!W?.contains(e.target))tutup()});
+document.addEventListener('focusin',e=>{if(punya(e.target)){if(!diam)buka(e.target,'');if(e.target.classList.contains('cra'))e.target.select()}else if(E&&!W?.contains(e.target))tutup()});
 document.addEventListener('focusout',e=>{if(e.target===E)tutup()});
 document.addEventListener('mousedown',e=>{if(punya(e.target)&&e.target===document.activeElement&&(!E||W?.hidden))buka(e.target,'')});
 document.addEventListener('input',e=>{const t=e.target;if(diam||!punya(t))return;if(t===document.activeElement)queueMicrotask(()=>{if(t.isConnected&&t===document.activeElement&&t.value)buka(t,t.value);else if(t.isConnected&&t===document.activeElement)buka(t,'')})});

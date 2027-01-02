@@ -26,6 +26,7 @@ if sys.argv[1:2] == ['--skrip']:
     t, n = re.subn(r"var KODE_PT = '[^']*';", "var KODE_PT = '" + P['kode'] + "';", t); assert n == 1
     t, n = re.subn(r"var AKUN_BEDA = .*;", lambda _: 'var AKUN_BEDA = ' + json.dumps(P.get('akun', {}), ensure_ascii=False) + ';', t); assert n == 1
     t, n = re.subn(r"var KEMASAN = .*;", lambda _: 'var KEMASAN = ' + json.dumps(P.get('kemas'), ensure_ascii=False) + ';', t); assert n == 1
+    t, n = re.subn(r"var PPN_PT = \d+;", 'var PPN_PT = %d;' % P.get('ppn', 11), t); assert n == 1
     g = R / 'logo' / (P['kode'] + '.jpg'); x = g.read_bytes() if g.exists() else b''
     if x:
         i = 2  # ukuran gambar dari penanda SOF di JPEG
